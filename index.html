@@ -23,6 +23,14 @@
   .g b{display:block;font:600 22px/1.15 Fredoka,system-ui,sans-serif;margin-bottom:2px}
   .g span{display:block;font-size:14px;color:var(--mut)}
   .go{margin-left:auto;flex:none;font:600 26px Fredoka,system-ui,sans-serif;opacity:.5}
+  .search{position:relative;margin:0 0 18px}
+  .search input{width:100%;font:700 17px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:16px;padding:13px 44px 13px 46px}
+  .search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+  .search input{-webkit-appearance:none;appearance:none}
+  .search input:focus{outline:none;border-color:#d9432b}
+  .search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:20px;height:20px;opacity:.55;pointer-events:none}
+  .search button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;line-height:1;color:var(--mut);cursor:pointer;padding:6px;display:none}
+  .empty{text-align:center;color:var(--mut);padding:22px 10px;display:none}
   footer{text-align:center;color:var(--mut);font-size:12px;margin-top:28px}
 </style>
 </head>
@@ -30,6 +38,11 @@
 <div class="wrap">
   <h1>Gry Julii</h1>
   <p class="sub">Wybierz grę</p>
+  <div class="search" role="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Szukaj gry…" autocomplete="off" aria-label="Szukaj gry">
+    <button id="qx" aria-label="Wyczyść">×</button>
+  </div>
   <div class="games">
     <a class="g" href="zgadnij/">
       <div class="ico" style="background:#2b2740">
@@ -60,8 +73,24 @@
       <div class="go">›</div>
     </a>
   </div>
+  <p class="empty" id="empty">Nie ma gry pasującej do „<b id="qv"></b>”.</p>
+  <div id="extra"></div>
   <footer>Zaloguj się kontem Google (☁️ w prawym górnym rogu), a postęp w grach będzie się sam zapisywał na wszystkich Twoich urządzeniach.</footer>
 </div>
+<script>
+{
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();
+const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza'};
+const cards=[...document.querySelectorAll('a.g')].map(a=>({a,t:norm(a.textContent+' '+(KW[a.getAttribute('href')]||''))}));
+const q=document.getElementById('q'),qx=document.getElementById('qx');
+function run(){const v=norm(q.value),words=v.split(' ').filter(Boolean);let n=0;
+  cards.forEach(c=>{const ok=words.every(w=>c.t.includes(w));c.a.style.display=ok?'':'none';if(ok)n++});
+  qx.style.display=q.value?'block':'none';
+  document.getElementById('qv').textContent=q.value.trim();document.getElementById('empty').style.display=n||!v?'none':'block';
+  if(window.UKRYTE)window.UKRYTE(v.replace(/ /g,''));}
+q.addEventListener('input',run);qx.onclick=()=>{q.value='';run();q.focus()};
+}
+</script>
 <script type="module" src="konto.js"></script>
 </body>
 </html>
