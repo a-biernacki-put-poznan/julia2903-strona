@@ -369,7 +369,7 @@ function buildHtml(){
     .replace(/\/\*BASE\*\/[\s\S]*?\/\*END\*\//,()=>'/*BASE*/'+J(data)+'/*END*/')
     .replace(/\/\*NS\*\/[\s\S]*?\/\*ENDNS\*\//,()=>"/*NS*/'_"+Date.now().toString(36)+"'/*ENDNS*/")
     .replace(/\/\*SET\*\/[\s\S]*?\/\*ENDSET\*\//,()=>'/*SET*/'+J({rows:settings.rows,cols:settings.cols,cats:settings.cats})+'/*ENDSET*/');
-  return '<!DOCTYPE html>\n<html lang="pl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">\n<title>'+esc(APP_TITLE)+'</title>\n<style id="appcss">'+APP_CSS+'</style>\n</head>\n<body>\n<div class="wrap" id="app">'+APP_HTML+'</div>\n<script id="appjs">'+js+'</scr'+'ipt>\n</body>\n</html>\n';
+  return '<!DOCTYPE html>\n<html lang="pl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">\n<title>'+esc(APP_TITLE)+'</title>\n<style id="appcss">'+APP_CSS+'</style>\n</head>\n<body>\n<div class="wrap" id="app">'+APP_HTML+'</div>\n<script id="appjs">'+js+'</scr'+'ipt>\n'+(document.querySelector('script[src$="konto.js"]')?'<script type="module" src="../konto.js"></scr'+'ipt>\n':'')+'</body>\n</html>\n';
 }
 function smsg(t,bad){$('saveMsg').textContent=t;$('saveMsg').style.color=bad?'#ff7b7b':'var(--acc)';}
 $('saveHtml').onclick=async()=>{
@@ -388,7 +388,19 @@ $('saveHtml').onclick=async()=>{
   catch(e){smsg('Ta przeglądarka nie pozwala zapisać pliku.',true);}
 };
 
+/* zapis w chmurze (konto.js) */
+window.KONTO_GRA={id:'zgadnij',
+  get:()=>({custom,overrides,removed:[...removed].sort(),settings:{rows:settings.rows,cols:settings.cols,cats:settings.cats}}),
+  set:d=>{if(!d)return;
+    custom=(Array.isArray(d.custom)?d.custom:[]).filter(validP).map(p=>({n:p.n.slice(0,40),img:p.img,c:clean(p.c).length?clean(p.c):['Inne']}));
+    overrides=Object.fromEntries(Object.entries(d.overrides||{}).map(([k,v])=>[k,clean(v)]).filter(([k,v])=>v.length));
+    removed=new Set((Array.isArray(d.removed)?d.removed:[]).filter(k=>typeof k==='string'));
+    const st=d.settings||{};settings={rows:Math.min(8,Math.max(2,+st.rows||5)),cols:Math.min(8,Math.max(2,+st.cols||5)),cats:Array.isArray(st.cats)?st.cats.filter(c=>typeof c==='string'):null};
+    persist();LS.set('zka_set',settings);rebuild();},
+  isEmpty:d=>!d.custom.length&&!Object.keys(d.overrides).length&&!d.removed.length,
+  summary:d=>`${d.custom.length} dodanych osób, ${d.removed.length} usuniętych, plansza ${d.settings.rows}×${d.settings.cols}`};
 load(LS.get('zka_num',0)||1+Math.floor(Math.random()*999999));
 </script>
+<script type="module" src="../konto.js"></script>
 </body>
 </html>

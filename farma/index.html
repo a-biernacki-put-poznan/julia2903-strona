@@ -107,7 +107,7 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
   <div class="panel" id="panel"></div>
   <div class="saverow"><button class="btn gold" data-savegame>💾 Zapisz grę</button><button class="btn sec" data-loadgame>📂 Wczytaj grę</button></div>
   <input type="file" id="loadFile" accept=".txt,.json,text/plain,application/json" hidden>
-  <p class="note">Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Postęp zapisuje się sam w tej przeglądarce. Żeby grać na innym urządzeniu, kliknij 💾 Zapisz grę, a tam 📂 Wczytaj grę.</p>
+  <p class="note">Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Postęp zapisuje się sam w tej przeglądarce. Zaloguj się (☁️ w prawym górnym rogu), a farma będzie się sama zapisywać na wszystkich Twoich urządzeniach. Bez logowania możesz przenieść grę przyciskami 💾 i 📂.</p>
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div id="mbody"></div></div>
@@ -484,11 +484,12 @@ function tryLoad(t){const d=parseSave(t);
  pendingSave=d;
  $('loadInfo').innerHTML=`<p><b>Znaleziono zapis:</b> poziom ${esc(d.lv||1)}, ${zl(Math.floor(d.money))}, dom: ${esc((HOUSE[d.dom||0]||HOUSE[0]).n)}, zebrane plony: ${esc((d.stats&&d.stats.harv)||0)}.<br>Teraz masz: poziom ${S.lv}, ${zl(S.money)}.</p>`;
  $('loadBtns').innerHTML='<button class="btn gold" data-doload>Tak, wczytaj ten zapis</button><button class="btn sec" data-close>Anuluj</button>'}
-function doLoad(){if(!pendingSave)return;S=pendingSave;pendingSave=null;
+function applyState(d){S=d;
  S.lv=S.lv||1;S.xp=S.xp||0;S.stats=S.stats||{harv:0,earned:0};S.homes=S.homes||{};S.mach=S.mach||{};S.orders=Array.isArray(S.orders)?S.orders:[];
  S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});
  if(!S.orders.length)S.orders=[newOrder(),newOrder(),newOrder()];S.orders.forEach(o=>o.seen=1);
- $('modal').classList.remove('show');clockCheck();decay();tab='sklep';render();sig=stateSig();toast('Wczytano zapis farmy ✔')}
+ S.enAt=S.enAt||now();S.last=now();clockCheck();decay();render();sig=stateSig()}
+function doLoad(){if(!pendingSave)return;const d=pendingSave;pendingSave=null;$('modal').classList.remove('show');tab='sklep';applyState(d);toast('Wczytano zapis farmy ✔')}
 $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  const r=new FileReader();r.onload=()=>{$('loadTxt').value=String(r.result).trim().slice(0,2e6);tryLoad($('loadTxt').value)};r.readAsText(f)};
 
@@ -510,8 +511,15 @@ clockCheck();if(!S.orders.length)S.orders=[newOrder(),newOrder(),newOrder()];
 S.orders.forEach(o=>o.seen=1);
 decay();render();sig=stateSig();setInterval(tick,1000);setInterval(save,10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else save()});
+/* zapis w chmurze (konto.js) */
+window.KONTO_GRA={id:'farma',
+ get:()=>{const o=Object.assign({},S);delete o.last;if(o.en>=o.max)o.enAt=0;return o},
+ set:d=>{if(parseSave(JSON.stringify(d)))applyState(d)},
+ isEmpty:d=>(!d.stats||!d.stats.harv)&&!d.tiles.some(t=>t.t||t.c)&&(d.lv||1)===1&&!(d.an||[]).length,
+ summary:d=>`poziom ${d.lv||1}, ${zl(Math.floor(d.money))}, dom: ${(HOUSE[d.dom||0]||HOUSE[0]).n}`};
 if(S.stats.harv===0&&!S.tiles.some(t=>t.t))modal(`<h2>Witaj na farmie, farmerze!</h2><p>Dziadek zostawił Ci zarośnięte pole i starą ruinę. Odbuduj dom, a potem rozbudowuj go w willę, pałac i zamek. Płacisz juleczkami (Jl).</p><ul><li>Motyką zaorz trawę, a potem posiej nasiona.</li><li>Podlej konewką. Od tej chwili roślina rośnie naprawdę: rzodkiewka 30 s, dynia 45 min.</li><li>Za sianie, zbiory i sprzedaż dostajesz XP. Nowe poziomy odblokowują rośliny, zwierzęta i maszyny.</li><li>Energia odnawia się sama: 1 punkt co 15 s.</li><li>Uważaj: roślina niepodlana albo niezebrana przez 3 dni zwiędnie, a zwierzę niekarmione przez miesiąc ucieknie.</li></ul><button class="btn" data-close>Do roboty!</button>`);
 }
 </script>
+<script type="module" src="../konto.js"></script>
 </body>
 </html>
