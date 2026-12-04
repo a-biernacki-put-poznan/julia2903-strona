@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdf3e4;--ink:#2b2118;--card:#fffaf2;--line:#ead8bc;--mut:#8a7a66;--acc:#e8505b;--acc2:#f7b733;--cell:#fff;--mark:#e8505b;--win:#ffe08a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1814;--ink:#f4ead9;--card:#28221c;--line:#40362b;--mut:#b3a48f;--cell:#2f2821;--win:#6b5420}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:620px;margin:0 auto;padding:12px 12px 40px;position:relative}
+h1{font:700 34px/1 Fredoka,system-ui,sans-serif;margin:4px 0 12px;letter-spacing:1px}
+h1 span{color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:9px 10px}
+select{flex:1 1 160px;font-weight:700}
+input[type=text]{flex:1 1 200px;font-weight:700}
+button{font:800 14px Nunito,system-ui,sans-serif;border:0;border-radius:12px;padding:10px 14px;background:var(--line);color:var(--ink);cursor:pointer;min-height:44px}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--acc);color:#fff;box-shadow:0 3px 0 #b8323c}
+button.gold{background:var(--acc2);color:#3a2a10;box-shadow:0 3px 0 #c18a12}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.modes{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:10px}
+.modes button{background:transparent;min-height:42px;font-size:15px}
+.modes button.on{background:var(--card);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.lbl{font-size:13px;color:var(--mut);font-weight:800;margin:0 0 6px}
+.sizes{display:flex;gap:6px;flex-wrap:wrap}
+.sizes button{min-width:52px;font:700 16px Fredoka,system-ui,sans-serif}
+.sizes button.on{background:var(--ink);color:var(--bg)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer;margin-top:10px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tools button{flex:1 1 auto;font-size:13px}
+.status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-weight:800}
+.status .big{font:700 22px Fredoka,system-ui,sans-serif}
+.board{display:grid;gap:6px;background:var(--acc);padding:8px;border-radius:18px;box-shadow:0 6px 0 #b8323c;user-select:none}
+.head{display:grid;gap:6px;margin-bottom:6px}
+.head b{font:700 28px/1 Fredoka,system-ui,sans-serif;color:var(--acc);text-align:center}
+.c{position:relative;aspect-ratio:1;background:var(--cell);border:0;border-radius:10px;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;color:var(--ink);font-weight:800;line-height:1.12;overflow:hidden;word-break:break-word;hyphens:auto;min-height:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08);transition:transform .1s}
+.c:active{transform:scale(.95)}
+.c span{position:relative;z-index:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.c.empty span{color:var(--mut);font-weight:700;opacity:.6}
+.c.free{background:var(--acc2);color:#3a2a10}
+.c.m::after{content:"";position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle,rgba(232,80,91,.55) 0 58%,rgba(232,80,91,.85) 60% 66%,transparent 68%);z-index:2;animation:stamp .25s ease-out}
+.c.m span{opacity:.75}
+.c.w{background:var(--win)}
+.c.free.w{background:var(--acc2)}
+@keyframes stamp{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
+.note{font-size:13px;color:var(--mut);margin:12px 2px 0;line-height:1.45}
+.banner{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.3);font:700 64px/1 Fredoka,system-ui,sans-serif;color:var(--acc);text-shadow:0 4px 0 #fff,0 8px 20px rgba(0,0,0,.25);pointer-events:none;opacity:0;z-index:20;white-space:nowrap}
+.banner.show{animation:bang 1.6s ease-out}
+@keyframes bang{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}35%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:19;width:100%;height:100%}
+.modal{position:fixed;inset:0;background:rgba(20,14,8,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal.show{display:flex}
+.modal>div{background:var(--card);border-radius:18px;padding:16px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
+.modal h2{font:700 22px Fredoka,system-ui,sans-serif;margin:0 0 8px}
+.modal textarea{width:100%;min-height:96px;resize:vertical;font-weight:700}
+.modal .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modal .btns button{flex:1 1 auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.back{display:inline-block;margin-bottom:6px;color:var(--mut);font-weight:800;text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">‹ Wszystkie gry</a>
+  <h1>BIN<span>GO</span></h1>
+  <div class="row">
+    <select id="boards" aria-label="Wybierz planszę"></select>
+    <button id="newB">＋ Nowa</button>
+    <button id="delB" aria-label="Usuń planszę">🗑</button>
+  </div>
+  <div class="modes"><button id="mEdit">✏️ Przygotuj planszę</button><button id="mPlay">🎯 Graj</button></div>
+
+  <div class="panel" id="editPanel">
+    <p class="lbl">Nazwa planszy</p>
+    <div class="row" style="margin-bottom:12px"><input type="text" id="name" maxlength="40" placeholder="np. Bingo świąteczne"></div>
+    <p class="lbl">Rozmiar planszy</p>
+    <div class="sizes" id="sizes"></div>
+    <label class="chk" id="freeWrap"><input type="checkbox" id="free"> Darmowe pole w środku (od razu skreślone)</label>
+    <div class="tools">
+      <button id="bulk">📋 Wpisz listę naraz</button>
+      <button id="shuffle">🔀 Wymieszaj pola</button>
+      <button id="clearT">🧹 Wyczyść teksty</button>
+    </div>
+    <p class="note" style="margin-top:10px">Stuknij pole, żeby wpisać tekst. Gdy wszystko gotowe, przejdź do „🎯 Graj”.</p>
+  </div>
+
+  <div id="playBar" class="status">
+    <span>Skreślone: <span id="cnt">0</span></span>
+    <span class="big" id="lines">0 linii</span>
+    <button id="resetM">↺ Od nowa</button>
+  </div>
+
+  <div class="head" id="head"></div>
+  <div class="board" id="board"></div>
+  <p class="note" id="foot"></p>
+</div>
+<div class="banner" id="banner">BINGO!</div>
+<canvas id="fx"></canvas>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div id="mbody"></div></div>
+
+<script>
+{
+const KEY='bingo-v1',$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const newBoard=(name,size)=>({id:uid(),name:name||'Moje bingo',size:size||5,cells:Array((size||5)**2).fill(''),marked:Array((size||5)**2).fill(false),free:false});
+function valid(d){return d&&Array.isArray(d.boards)&&d.boards.length&&d.boards.every(b=>b&&typeof b.id==='string'&&b.size>=3&&b.size<=7&&Array.isArray(b.cells)&&b.cells.length===b.size*b.size)}
+function normalize(d){d.boards.forEach(b=>{b.name=String(b.name||'Bingo').slice(0,40);b.cells=b.cells.map(t=>String(t||'').slice(0,80));
+  if(!Array.isArray(b.marked)||b.marked.length!==b.cells.length)b.marked=Array(b.cells.length).fill(false);b.marked=b.marked.map(Boolean);b.free=!!b.free&&b.size%2===1});
+  if(!d.boards.some(b=>b.id===d.cur))d.cur=d.boards[0].id;d.mode=d.mode==='play'?'play':'edit';return d}
+let S=null;try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))S=normalize(d)}catch(e){}
+if(!S){const b=newBoard('Moje bingo',5);S={boards:[b],cur:b.id,mode:'edit'}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const B=()=>S.boards.find(b=>b.id===S.cur);
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2000)};
+const modal=h=>{$('mbody').innerHTML=h;$('modal').classList.add('show')},close=()=>$('modal').classList.remove('show');
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+
+const centre=b=>b.free&&b.size%2?Math.floor(b.size*b.size/2):-1;
+const isOn=(b,i)=>b.marked[i]||i===centre(b);
+function lines(b){const n=b.size,L=[];
+  for(let r=0;r<n;r++)L.push([...Array(n)].map((_,c)=>r*n+c));
+  for(let c=0;c<n;c++)L.push([...Array(n)].map((_,r)=>r*n+c));
+  L.push([...Array(n)].map((_,k)=>k*n+k));L.push([...Array(n)].map((_,k)=>k*n+n-1-k));
+  return L.filter(l=>l.every(i=>isOn(b,i)))}
+function fontFor(n,t){const base={3:20,4:17,5:14,6:12,7:10.5}[n],len=t.length;
+  return Math.max(8,base*(len>40?.62:len>26?.74:len>16?.86:1))}
+
+/* ---------- rysowanie ---------- */
+function render(){
+  const b=B(),n=b.size,play=S.mode==='play',win=new Set(lines(b).flat()),ce=centre(b);
+  $('boards').innerHTML=S.boards.map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>${esc(x.name)} (${x.size}×${x.size})</option>`).join('');
+  $('delB').disabled=S.boards.length<2;
+  $('mEdit').classList.toggle('on',!play);$('mPlay').classList.toggle('on',play);
+  $('editPanel').style.display=play?'none':'block';$('playBar').style.display=play?'flex':'none';
+  if(document.activeElement!==$('name'))$('name').value=b.name;
+  $('sizes').innerHTML=[3,4,5,6,7].map(k=>`<button data-size="${k}" class="${k===n?'on':''}">${k}×${k}</button>`).join('');
+  $('freeWrap').style.display=n%2?'flex':'none';$('free').checked=b.free;
+  const gap=n>=6?4:6;$('board').style.gap=$('head').style.gap=gap+'px';
+  $('board').style.gridTemplateColumns=$('head').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
+  $('head').innerHTML=n===5?'BINGO'.split('').map(ch=>`<b>${ch}</b>`).join(''):'';
+  $('head').style.display=n===5?'grid':'none';$('head').style.padding='0 8px';
+  $('board').innerHTML=b.cells.map((t,i)=>{const fr=i===ce,txt=fr?(t||'★ Darmowe'):t,empty=!txt;
+    const cls=['c',fr?'free':'',empty?'empty':'',play&&isOn(b,i)&&!fr?'m':'',play&&win.has(i)?'w':''].join(' ');
+    return`<button class="${cls}" data-i="${i}" style="font-size:${fontFor(n,txt||'')}px;border-radius:${n>=6?7:10}px" aria-label="${esc(txt||'puste pole')}${play&&isOn(b,i)?', skreślone':''}"><span>${fr&&!t?'<b style="font-size:1.9em;line-height:1">★</b><br><small style="font-size:.72em;letter-spacing:-.2px">darmowe</small>':empty?(play?'':'+'):esc(txt)}</span></button>`}).join('');
+  const marked=b.marked.filter((m,i)=>m&&i!==ce).length,ln=lines(b).length;
+  $('cnt').textContent=marked+'/'+(n*n-(ce>=0?1:0));
+  $('lines').textContent=ln===0?'0 linii':ln===1?'1 linia':(ln%10>=2&&ln%10<=4&&!(ln%100>=12&&ln%100<=14))?ln+' linie':ln+' linii';
+  const emptyN=b.cells.filter((t,i)=>!t&&i!==ce).length;
+  $('foot').textContent=play?(emptyN?`Uwaga: ${emptyN} ${emptyN===1?'pole jest puste':'pól jest pustych'} — możesz je uzupełnić w „✏️ Przygotuj planszę”.`:'Stuknij pole, żeby je skreślić. Stuknij jeszcze raz, żeby cofnąć.')
+    :(emptyN?`Zostało ${emptyN} ${emptyN===1?'puste pole':'pustych pól'} do wpisania.`:'Wszystkie pola wypełnione ✔');
+  save();
+}
+
+/* ---------- edycja pól ---------- */
+function editCell(i){const b=B(),ce=centre(b);if(i===ce)return toast('To darmowe pole — możesz je wyłączyć niżej.');
+  modal(`<h2>Pole ${i+1} z ${b.cells.length}</h2><textarea id="cellTxt" maxlength="80" placeholder="Wpisz tekst, np. „Ktoś zaśpiewa kolędę”">${esc(b.cells[i])}</textarea>
+  <div class="btns"><button id="prevC" ${i===0?'disabled':''}>◀ Poprzednie</button><button class="pri" id="nextC">${i<b.cells.length-1?'Zapisz i dalej ▶':'Zapisz'}</button><button id="doneC">Gotowe</button></div>`);
+  const ta=$('cellTxt');setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},50);
+  const put=()=>{b.cells[i]=ta.value.replace(/\s+/g,' ').trim().slice(0,80)};
+  const go=j=>{put();if(j===ce)j+=j>i?1:-1;if(j<0||j>=b.cells.length){close();render();return}render();editCell(j)};
+  $('prevC').onclick=()=>go(i-1);$('nextC').onclick=()=>go(i+1);$('doneC').onclick=()=>{put();close();render()};
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go(i+1)}});
+}
+function resize(k){const b=B();if(k===b.size)return;const old=b.cells.filter((t,i)=>t&&i!==centre(b));
+  b.size=k;b.cells=Array(k*k).fill('');b.marked=Array(k*k).fill(false);if(k%2===0)b.free=false;
+  const ce=centre(b);let j=0;for(let i=0;i<k*k&&j<old.length;i++){if(i===ce)continue;b.cells[i]=old[j++]}
+  render();if(old.length>j)toast(`Plansza jest mniejsza — ${old.length-j} ${old.length-j===1?'tekst się nie zmieścił':'tekstów się nie zmieściło'}.`)}
+
+/* ---------- zdarzenia ---------- */
+$('board').addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;const i=+c.dataset.i,b=B();
+  if(S.mode==='edit')return editCell(i);
+  if(i===centre(b))return;
+  const before=lines(b).length;b.marked[i]=!b.marked[i];const after=lines(b).length;render();
+  if(after>before){const full=b.marked.every((m,k)=>m||k===centre(b));celebrate(full?'PEŁNE BINGO!':'BINGO!')}});
+$('mEdit').onclick=()=>{S.mode='edit';render()};
+$('mPlay').onclick=()=>{S.mode='play';render()};
+$('boards').onchange=e=>{S.cur=e.target.value;render()};
+$('name').oninput=e=>{B().name=e.target.value.slice(0,40);const o=$('boards').selectedOptions[0];if(o)o.textContent=`${B().name||'Bingo'} (${B().size}×${B().size})`;save()};
+$('name').onblur=()=>{if(!B().name.trim())B().name='Moje bingo';render()};
+$('sizes').addEventListener('click',e=>{const k=e.target.closest('[data-size]');if(k)resize(+k.dataset.size)});
+$('free').onchange=e=>{const b=B();b.free=e.target.checked;const ce=centre(b);if(ce>=0)b.marked[ce]=false;render()};
+$('newB').onclick=()=>{const b=newBoard('Bingo '+(S.boards.length+1),B().size);S.boards.push(b);S.cur=b.id;S.mode='edit';render();toast('Nowa plansza — wpisz teksty w pola');$('name').focus();$('name').select()};
+$('delB').onclick=()=>{if(S.boards.length<2)return;const b=B();
+  modal(`<h2>Usunąć planszę?</h2><p>„${esc(b.name)}” zniknie razem z wpisanymi tekstami.</p><div class="btns"><button class="pri" id="yesDel">Tak, usuń</button><button id="noDel">Anuluj</button></div>`);
+  $('yesDel').onclick=()=>{S.boards=S.boards.filter(x=>x.id!==b.id);S.cur=S.boards[0].id;close();render();toast('Plansza usunięta')};$('noDel').onclick=close};
+$('resetM').onclick=()=>{const b=B();if(!b.marked.some(Boolean))return;
+  modal(`<h2>Zacząć od nowa?</h2><p>Wszystkie skreślenia zostaną wyczyszczone. Teksty zostają.</p><div class="btns"><button class="pri" id="yesR">Tak, wyczyść</button><button id="noR">Anuluj</button></div>`);
+  $('yesR').onclick=()=>{b.marked=b.marked.map(()=>false);close();render()};$('noR').onclick=close};
+$('shuffle').onclick=()=>{const b=B(),ce=centre(b),idx=b.cells.map((_,i)=>i).filter(i=>i!==ce),vals=idx.map(i=>b.cells[i]);
+  for(let i=vals.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[vals[i],vals[j]]=[vals[j],vals[i]]}
+  idx.forEach((i,k)=>b.cells[i]=vals[k]);b.marked=b.marked.map(()=>false);render();toast('Pola wymieszane')};
+$('clearT').onclick=()=>{const b=B();if(!b.cells.some(Boolean))return;
+  modal(`<h2>Wyczyścić wszystkie teksty?</h2><p>Plansza „${esc(b.name)}” będzie pusta.</p><div class="btns"><button class="pri" id="yesC">Tak, wyczyść</button><button id="noC">Anuluj</button></div>`);
+  $('yesC').onclick=()=>{b.cells=b.cells.map(()=>'');b.marked=b.marked.map(()=>false);close();render()};$('noC').onclick=close};
+$('bulk').onclick=()=>{const b=B(),ce=centre(b),slots=b.cells.length-(ce>=0?1:0);
+  modal(`<h2>Wpisz listę naraz</h2><p style="margin:0 0 8px;font-size:14px">Każda linijka to jedno pole. Plansza ${b.size}×${b.size} ma ${slots} pól do wpisania.</p>
+  <textarea id="bulkTxt" style="min-height:200px" placeholder="Ktoś się spóźni&#10;Pies zje coś ze stołu&#10;Wujek opowie ten sam żart">${esc(b.cells.filter((t,i)=>t&&i!==ce).join('\n'))}</textarea>
+  <label class="chk"><input type="checkbox" id="bulkRnd"> Rozmieść losowo</label>
+  <p id="bulkInfo" style="font-size:13px;margin:6px 0 0"></p>
+  <div class="btns"><button class="pri" id="bulkOk">Wstaw do planszy</button><button id="bulkNo">Anuluj</button></div>`);
+  const ta=$('bulkTxt'),info=()=>{const k=ta.value.split('\n').map(s=>s.trim()).filter(Boolean).length;$('bulkInfo').textContent=`${k} z ${slots} pól`+(k>slots?` — ${k-slots} nie zmieści się`:'')};
+  ta.oninput=info;info();setTimeout(()=>ta.focus(),50);$('bulkNo').onclick=close;
+  $('bulkOk').onclick=()=>{let v=ta.value.split('\n').map(s=>s.replace(/\s+/g,' ').trim().slice(0,80)).filter(Boolean);
+    if($('bulkRnd').checked)for(let i=v.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[v[i],v[j]]=[v[j],v[i]]}
+    let j=0;b.cells=b.cells.map((_,i)=>i===ce?'':(v[j++]||''));b.marked=b.marked.map(()=>false);close();render();toast('Wstawiono '+Math.min(v.length,slots)+' pól')}};
+
+/* ---------- świętowanie ---------- */
+function celebrate(t){const e=$('banner');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');confetti();
+  try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(_){}}
+function confetti(){const cv=$('fx'),c=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight,cols=['#e8505b','#f7b733','#4fb286','#4a90e2','#b36ae2'];
+  const ps=Array.from({length:150},()=>({x:W/2,y:H*.4,vx:(Math.random()-.5)*15,vy:-Math.random()*13-4,r:Math.random()*6+4,c:cols[Math.floor(Math.random()*5)],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  let f=0;(function step(){c.clearRect(0,0,W,H);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.a+=p.va;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);c.restore()});
+    if(++f<140)requestAnimationFrame(step);else c.clearRect(0,0,W,H)})()}
+
+/* ---------- zapis w chmurze (konto.js) ---------- */
+window.KONTO_GRA={id:'bingo',
+  get:()=>({boards:S.boards,cur:S.cur,mode:S.mode}),
+  set:d=>{if(!valid(d))return;S=normalize(JSON.parse(JSON.stringify(d)));close();render()},
+  isEmpty:d=>d.boards.length===1&&!d.boards[0].cells.some(Boolean)&&!d.boards[0].marked.some(Boolean),
+  summary:d=>`${d.boards.length} ${d.boards.length===1?'plansza':d.boards.length<5?'plansze':'plansz'}: ${d.boards.map(b=>b.name).slice(0,3).join(', ')}${d.boards.length>3?'…':''}`};
+render();
+}
+</script>
+<script type="module" src="../konto.js"></script>
+</body>
+</html>
