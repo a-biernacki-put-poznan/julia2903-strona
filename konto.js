@@ -32,6 +32,8 @@ css.textContent = `
 #konto{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:50;font:700 13px/1 Nunito,system-ui,sans-serif}
 #konto>button{display:flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:8px 12px;background:rgba(30,24,18,.82);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);font:inherit;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #konto>button:focus-visible{outline:3px solid #ffcc4d;outline-offset:2px}
+#konto.inline{position:relative;top:auto;right:auto}
+#konto.inline>button{padding:6px 10px;font-size:12px;background:#26190a;box-shadow:0 2px 0 #0002}
 #konto .menu{position:absolute;right:0;top:calc(100% + 6px);width:min(290px,86vw);background:#fffaf1;color:#2b2118;border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:600;line-height:1.4;display:none}
 #konto .menu.show{display:block}
 #konto .menu p{margin:0 0 10px;font-size:13px}
@@ -48,7 +50,8 @@ document.head.appendChild(css);
 const box = document.createElement('div');
 box.id = 'konto';
 box.innerHTML = '<button type="button" id="kontoBtn">☁️ Zaloguj</button><div class="menu" id="kontoMenu"></div>';
-document.body.appendChild(box);
+const slot = document.getElementById('kontoSlot');
+if (slot) { box.classList.add('inline'); slot.appendChild(box); } else document.body.appendChild(box);
 const toastEl = document.createElement('div');
 toastEl.id = 'kontoToast';
 document.body.appendChild(toastEl);
