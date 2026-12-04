@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Na farmie Julii</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ciepła, sielska gra o gospodarstwie Julii — przytulna i czytelna
+   IDEA: drewniana skrzynka z polem, jak gra planszowa na stole w kuchni
+   PICTURE: pejzaż z domem, wiatrakiem i zwierzętami o prawdziwej porze dnia, a pod nim pole
+   COLOUR and TYPE: zieleń łąki, brąz ziemi, drewno, akcent pomidorowej czerwieni; Fredoka + Nunito
+   LAYOUT: jedna kolumna do 560px: pejzaż, licznik, pole, narzędzia, zakładki */
+:root{color-scheme:light dark;--bg:light-dark(#e9dcc0,#1f1a14);--ink:light-dark(#2e2216,#f3e8d4);--wood:light-dark(#b07a45,#6e4a2a);--wood2:light-dark(#8c5a2e,#4f331c);--card:light-dark(#fbf3e1,#2c241b);--line:light-dark(#d8c49e,#4a3c2c);--acc:#d9432b;--grass:#6fae3d;--soil:#8a5a33;--soilw:#5a3a20;--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:10px 10px 90px}
+h1{font:600 32px/1.05 Fredoka,system-ui,sans-serif;margin:4px 4px 8px}
+h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
+.scene{border-radius:18px;overflow:hidden;border:4px solid var(--wood2);height:150px}
+.scene svg{width:100%;height:100%;display:block}
+.hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.pill{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill small{display:block;font-weight:700;opacity:.65;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.pill.full{grid-column:1/-1}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f2b632,#6fae3d)}
+.bar.xp i{background:linear-gradient(90deg,#d9432b,#f2b632)}
+.box{background:var(--wood);border:4px solid var(--wood2);border-radius:18px;padding:8px;box-shadow:0 6px 0 var(--wood2)}
+.field{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.t{aspect-ratio:1;border-radius:9px;border:0;padding:0;position:relative;cursor:pointer;overflow:hidden;background:radial-gradient(circle at 25% 30%,#86c24f 0 3px,transparent 4px),radial-gradient(circle at 70% 65%,#5d9a30 0 3px,transparent 4px),var(--grass);box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.t.til{background:repeating-linear-gradient(0deg,transparent 0 7px,rgba(0,0,0,.18) 7px 9px),var(--soil)}
+.t.wet{background-color:var(--soilw)}
+.t>svg{position:absolute;inset:4%;width:92%;height:92%}
+.t .tb{position:absolute;left:10%;right:10%;bottom:6%;height:5px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden}
+.t .tb i{display:block;height:100%;background:#9be15d}
+.t .drop{position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#5fa8ff;box-shadow:0 0 0 2px #fff}
+.t .bd{position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff8e6;box-shadow:0 1px 2px rgba(0,0,0,.4);padding:1px}
+.t .bd svg{display:block;width:100%;height:100%}
+.t.ripe{box-shadow:inset 0 0 0 3px var(--gold)}
+.t.warn{box-shadow:inset 0 0 0 3px #e8742a}
+.t.dead{filter:saturate(.6)}
+.warnt{color:#c9531a;font-weight:800}
+.t.ripe>svg{animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.t:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.tool{min-height:58px;border-radius:14px;border:3px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.tool svg{width:28px;height:28px;flex:none}
+.tool.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.seeds{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 2px}
+.chip{flex:none;min-height:44px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,system-ui,sans-serif;padding:4px 12px 4px 6px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.chip svg{width:30px;height:30px}.chip.on{border-color:var(--acc);background:light-dark(#ffe9df,#4a2a20)}
+.harvest{width:100%;margin-top:10px;min-height:50px;border-radius:14px;border:0;background:var(--gold);color:#3a2a10;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b9851a}
+.harvest:disabled{opacity:.55;cursor:default}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:16px 0 0}
+.tab{min-height:46px;border:2px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:var(--bg);color:var(--ink);font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;padding:0 2px;position:relative}
+.tab.on{background:var(--card)}
+.tab .dot{position:absolute;top:5px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.panel{background:var(--card);border:2px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:14px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.row:last-child{border:0}.row>svg{width:42px;height:42px;flex:none}
+.row .g{flex:1 1 150px}.row b{display:block}.row span{font-size:13px;opacity:.8}
+.locked{opacity:.55}.locked>svg{filter:grayscale(1)}
+.lock{font-size:13px;font-weight:800;padding:6px 10px;border-radius:10px;background:var(--line);white-space:nowrap}
+.mach{border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
+.mach .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mach .hd .g{flex:1 1 160px}.mach .hd b{display:block;font-size:17px}.mach .hd span{font-size:13px;opacity:.85}.mach .hd>svg{width:44px;height:44px;flex:none}
+.rec{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed var(--line);flex-wrap:wrap}
+.rec .g{flex:1 1 180px;font-size:14px}
+.rec .sub{font-size:13px;opacity:.85;display:block}
+.gain{color:light-dark(#2f7a1a,#8fd66a);font-weight:800}
+.ic{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.ic svg{width:22px;height:22px;vertical-align:middle}
+.no{color:var(--acc);font-weight:800}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px;flex-basis:100%}.pbar i{display:block;height:100%;background:var(--grass)}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--grass);color:#fff;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 #4a7d24}
+.btn.sec{background:var(--wood);box-shadow:0 3px 0 var(--wood2)}
+.btn.gold{background:var(--gold);color:#3a2a10;box-shadow:0 3px 0 #b9851a}
+.btn:disabled{opacity:.4;cursor:default}
+.money{color:light-dark(#8a5d00,#f2c45a)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2e2216;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(20,14,8,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+.modal.show{display:flex}
+.modal>div{background:var(--card);border:4px solid var(--wood2);border-radius:18px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+.modal ul{padding-left:18px;margin:8px 0 14px}
+.unl{display:flex;align-items:center;gap:8px;padding:4px 0}.unl svg{width:32px;height:32px;flex:none}
+.note{font-size:13px;opacity:.7;margin:8px 4px 0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.blades{transform-box:fill-box;transform-origin:center;animation:spin 6s linear infinite}
+@media(prefers-reduced-motion:reduce){.t.ripe>svg,.blades{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Na farmie Julii</h1>
+  <div class="scene" id="scene"></div>
+  <div class="hud" id="hud"></div>
+  <div class="box"><div class="field" id="field"></div></div>
+  <div class="tools" id="tools"></div>
+  <div class="seeds" id="seeds"></div>
+  <button class="harvest" id="harvestAll">Zbierz wszystko, co dojrzało</button>
+  <div class="tabs" id="tabs"></div>
+  <div class="panel" id="panel"></div>
+  <p class="note">Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Postęp zapisuje się w tej przeglądarce.</p>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div id="mbody"></div></div>
+<script>
+{
+const now=()=>Date.now();
+/* t = czas w sekundach, lv = poziom odblokowania */
+const C={
+ rz:{n:'Rzodkiewka',cost:5,sell:12,t:30,lv:1,col:'#e2486a'},
+ ps:{n:'Pszenica',cost:4,sell:10,t:60,lv:1,col:'#e8b93c'},
+ ma:{n:'Marchew',cost:10,sell:30,t:120,lv:2,col:'#f08a24'},
+ zi:{n:'Ziemniak',cost:18,sell:55,t:300,lv:3,col:'#b98a52'},
+ ku:{n:'Kukurydza',cost:25,sell:85,t:600,lv:5,col:'#f5cd3a'},
+ po:{n:'Pomidor',cost:30,sell:110,t:900,lv:6,col:'#e23b2a'},
+ tr:{n:'Truskawka',cost:40,sell:150,t:1200,lv:8,col:'#e0283f'},
+ dy:{n:'Dynia',cost:80,sell:320,t:2700,lv:10,col:'#ee7d1c'},
+ sl:{n:'Słonecznik',cost:60,sell:210,t:1800,lv:12,col:'#f7c31a'},
+ wi:{n:'Winogrono',cost:120,sell:400,t:3600,lv:14,col:'#7b3f8c'}
+};
+const PR={jaj:{n:'Jajko',sell:45},wel:{n:'Wełna',sell:120},mle:{n:'Mleko',sell:140},trufla:{n:'Trufla',sell:500},miod:{n:'Miód',sell:380},
+ maka:{n:'Mąka',sell:45},chleb:{n:'Chleb',sell:130},ciasto:{n:'Ciasto truskawkowe',sell:400},
+ sok:{n:'Sok marchwiowy',sell:120},chipsy:{n:'Frytki domowe',sell:200},przecier:{n:'Przecier pomidorowy',sell:450},dzem:{n:'Dżem truskawkowy',sell:400},zupa:{n:'Zupa dyniowa',sell:480},
+ maslo:{n:'Masło',sell:220},ser:{n:'Ser',sell:420},wloczka:{n:'Włóczka',sell:230},olej:{n:'Olej słonecznikowy',sell:700},
+ pierniki:{n:'Pierniki',sell:1100},pralinki:{n:'Pralinki truflowe',sell:1700},wino:{n:'Wino',sell:2000}};
+const ANI={
+ kura:{n:'Kura',cost:150,eat:'ps',t:180,prod:'jaj',home:'kurnik'},
+ owca:{n:'Owca',cost:400,eat:'ma',t:480,prod:'wel',home:'zagroda'},
+ krowa:{n:'Krowa',cost:800,eat:'ku',t:360,prod:'mle',home:'obora'},
+ swinia:{n:'Świnka',cost:1500,eat:'zi',t:900,prod:'trufla',home:'chlew'},
+ psz:{n:'Rój pszczół',cost:1200,eat:'sl',t:1200,prod:'miod',home:'pasieka'}};
+const HOME={kurnik:{n:'Kurnik',cost:300,cap:4,a:'kura',lv:3},zagroda:{n:'Zagroda dla owiec',cost:600,cap:3,a:'owca',lv:6},obora:{n:'Obora',cost:1000,cap:2,a:'krowa',lv:9},chlew:{n:'Chlewik',cost:2500,cap:2,a:'swinia',lv:11},pasieka:{n:'Pasieka',cost:3000,cap:3,a:'psz',lv:13}};
+const NAMES={kura:['Kwoka','Złotka','Pestka','Czubatka'],owca:['Beza','Chmurka','Kłębek'],krowa:['Mućka','Krasula'],swinia:['Chrumka','Różyczka'],psz:['Bzyk','Miodka','Żądełko']};
+const M={
+ mlyn:{n:'Młyn',cost:400,lv:4,d:'Miele pszenicę na mąkę. Mąka przyda się w piecu i w pracowni słodkości.',r:[{out:'maka',in:{ps:3},t:120}]},
+ kuchnia:{n:'Kuchnia przetworów',cost:600,lv:7,d:'Gotuje soki, frytki, przeciery, dżemy i zupy z Twoich warzyw i owoców.',r:[{out:'sok',in:{ma:3},t:180},{out:'chipsy',in:{zi:3},t:240},{out:'przecier',in:{po:3},t:300},{out:'dzem',in:{tr:2},t:360},{out:'zupa',in:{dy:1,ma:1},t:600}]},
+ kolowrotek:{n:'Kołowrotek',cost:900,lv:7,d:'Przędzie wełnę od owiec na kolorową włóczkę.',r:[{out:'wloczka',in:{wel:1},t:360}]},
+ piec:{n:'Piec chlebowy',cost:1000,lv:8,d:'Piecze chleb z mąki i ciasto z mąki, jajek i truskawek.',r:[{out:'chleb',in:{maka:2},t:300},{out:'ciasto',in:{maka:1,jaj:2,tr:1},t:480}]},
+ maselnica:{n:'Maselnica',cost:700,lv:10,d:'Ubija mleko od krowy na masło.',r:[{out:'maslo',in:{mle:1},t:240}]},
+ serownia:{n:'Serowarnia',cost:1500,lv:12,d:'Robi dojrzewający ser z mleka.',r:[{out:'ser',in:{mle:2},t:600}]},
+ tlocznia:{n:'Tłocznia oleju',cost:3500,lv:13,d:'Tłoczy złoty olej z nasion słonecznika.',r:[{out:'olej',in:{sl:2},t:900}]},
+ pracownia:{n:'Pracownia słodkości',cost:5000,lv:15,d:'Piecze pierniki z miodem i robi pralinki z trufli.',r:[{out:'pierniki',in:{miod:1,maka:2,jaj:2},t:1200},{out:'pralinki',in:{trufla:1,maslo:1,miod:1},t:1500}]},
+ winiarnia:{n:'Winiarnia',cost:6000,lv:16,d:'Robi wino z winogron. To najdroższy przetwór na farmie.',r:[{out:'wino',in:{wi:3},t:2400}]}};
+const UPG=[
+ {k:'can',n:'Miedziana konewka — podlewa 3 grządki w rzędzie',c:350,lv:3,ok:()=>!S.can,go:()=>S.can=1},
+ {k:'rows6',n:'Większe pole (6 rzędów)',c:400,lv:4,ok:()=>S.rows<6,go:()=>S.rows=6},
+ {k:'max',n:'Termos z kawą — 40 energii zamiast 30',c:600,lv:5,ok:()=>S.max<40,go:()=>{getEn();S.max=40}},
+ {k:'rows8',n:'Ogromne pole (8 rzędów)',c:1500,lv:9,ok:()=>S.rows===6,go:()=>S.rows=8},];
+const HOUSE=[{n:'Stara ruina'},
+ {n:'Odnowiony dom',c:8000,lv:1,d:'Stary dom dziadka znów nadaje się do mieszkania.'},
+ {n:'Dom z piętrem',c:20000,lv:8,d:'Przestronny dom z balkonem i drugim piętrem.'},
+ {n:'Willa',c:50000,lv:11,d:'Biała willa z kolumnami i basenem.'},
+ {n:'Pałac',c:150000,lv:14,d:'Okazały pałac ze złotą kopułą.'},
+ {n:'Zamek',c:400000,lv:17,d:'Kamienny zamek z wieżami. Największe marzenie każdego farmera!'}];
+const DAY=864e5,WILT=3*DAY,RUN=30*DAY;
+const EN_MS=15000,KEY='wiejskie-zycie-v2';
+const fresh=()=>({money:120,en:30,enAt:now(),max:30,rows:4,tiles:Array.from({length:48},()=>({t:0,c:null,at:0})),seeds:{rz:6,ps:4},inv:{},homes:{},an:[],mach:{},can:0,orders:[],dom:0,stats:{harv:0,earned:0},last:now(),lv:1,xp:0});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.tiles)S=fresh();
+S.lv=S.lv||1;S.xp=S.xp||0;S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});
+let tool='hoe',seed='rz',tab='sklep';
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2000)};
+const zl=n=>n.toLocaleString('pl-PL')+' Jl';
+const fmt=s=>{s=Math.max(0,Math.ceil(s));if(s>=86400)return Math.floor(s/86400)+' d '+Math.floor(s%86400/3600)+' h';if(s<60)return s+' s';if(s<3600)return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');return Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min'};
+const fmtT=s=>s<60?s+' s':s<3600?(s/60)+' min':(s/3600)+' h';
+const iName=k=>C[k]?.n||PR[k].n, iSell=k=>Math.round((C[k]?.sell||PR[k].sell)*(1+.05*(S.dom||0))), have=k=>S.inv[k]||0;
+const add=(k,n)=>S.inv[k]=have(k)+n;
+
+/* ---------- poziomy ---------- */
+const need=l=>Math.round(50*Math.pow(l,1.6));
+function itemLv(k){if(C[k])return C[k].lv;for(const a in ANI)if(ANI[a].prod===k)return HOME[ANI[a].home].lv;for(const m in M)if(M[m].r.some(r=>r.out===k))return M[m].lv;return 1}
+const recLv=(m,r)=>Math.max(M[m].lv,...Object.keys(r.in).map(itemLv));
+function unlocksAt(l){const u=[];
+ for(const k in C)if(C[k].lv===l)u.push([produce(k),'Nowa roślina: '+C[k].n]);
+ for(const k in HOME)if(HOME[k].lv===l)u.push([animalInner(HOME[k].a),HOME[k].n+' — '+ANI[HOME[k].a].n.toLowerCase()]);
+ for(const k in M)if(M[k].lv===l)u.push([produce(M[k].r[0].out),'Maszyna: '+M[k].n]);
+ for(const k in M)M[k].r.forEach(r=>{if(recLv(k,r)===l&&M[k].lv!==l)u.push([produce(r.out),'Nowy przepis: '+PR[r.out].n])});
+ for(const u2 of UPG)if(u2.lv===l&&l>1)u.push([toolInner.water,'Ulepszenie: '+u2.n.split(' — ')[0]]);
+ HOUSE.forEach((hh,i)=>{if(i>1&&hh.lv===l)u.push([houseIcon,'Rozbudowa domu: '+hh.n])});
+ return u}
+let pendingLv=[];
+function xp(n){if(n<=0)return 0;S.xp+=n;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;pendingLv.push(S.lv)}return n}
+function showLevelUp(){if(!pendingLv.length)return;const ls=pendingLv;pendingLv=[];
+ const u=ls.flatMap(unlocksAt);
+ modal(`<h2>Poziom ${ls[ls.length-1]}!</h2><p>Brawo, farmerze! ${u.length?'Odblokowano:':'Zdobywaj dalej XP, a odblokujesz kolejne rzeczy.'}</p>${u.map(([s,t])=>`<div class="unl">${svg(s)}<span>${t}</span></div>`).join('')}<p></p><button class="btn" data-close>Super!</button>`)}
+
+/* ---------- czas ---------- */
+function shift(d){S.tiles.forEach(t=>{if(t.at)t.at-=d;if(t.pt)t.pt-=d});S.an.forEach(a=>{if(a.at)a.at-=d;if(a.fed)a.fed-=d});for(const k in S.mach){const j=S.mach[k].job;if(j)j.at-=d}S.orders.forEach(o=>o.until-=d);S.enAt-=d}
+function clockCheck(){const n=now();if(n<S.last-2000)shift(S.last-n);S.last=n}
+function getEn(){const n=now();if(S.en>=S.max){S.enAt=n;return S.en}const g=Math.floor((n-S.enAt)/EN_MS);if(g>0){S.en=Math.min(S.max,S.en+g);S.enAt+=g*EN_MS;if(S.en>=S.max)S.enAt=n}return S.en}
+function spend(e){getEn();if(S.en<e){toast('Brak energii, farmerze — odnowi się za '+fmt((S.enAt+EN_MS-now())/1000));return false}if(S.en>=S.max)S.enAt=now();S.en-=e;return true}
+const tileEnd=t=>t.at+C[t.c].t*1000, ripe=t=>t.c&&!t.dead&&t.at&&now()>=tileEnd(t);
+const wiltAt=t=>t.at?tileEnd(t)+WILT:t.pt+WILT, warn=t=>t.c&&!t.dead&&(!t.at||ripe(t))&&wiltAt(t)-now()<DAY;
+function decay(){let w=0;const run=[];S.tiles.forEach(t=>{if(t.c&&!t.dead&&now()>=wiltAt(t)){t.dead=1;w++}});
+ S.an=S.an.filter(a=>{if(now()-a.fed>=RUN){run.push(a);return false}return true});
+ if(w||run.length){const msg=`<h2>Ojej, farmerze!</h2>${w?`<p>${w} ${w===1?'roślina zwiędła':(w%10>=2&&w%10<=4&&!(w%100>=12&&w%100<=14))?'rośliny zwiędły':'roślin zwiędło'}, bo przez 3 dni nikt ${w===1?'jej':'ich'} nie podlał ani nie zebrał. Oczyść grządki motyką.</p>`:''}${run.length?`<p>${run.length===1?'Z farmy uciekło zwierzę, bo nikt go nie karmił':'Z farmy uciekły zwierzęta, bo nikt ich nie karmił'} przez miesiąc: ${run.map(a=>`<b>${a.name}</b> (${ANI[a.k].n.toLowerCase()})`).join(', ')}.</p>`:''}<button class="btn" data-close>Rozumiem</button>`;
+  if($('modal').classList.contains('show'))toast('Coś zwiędło albo uciekło — sprawdź farmę');else modal(msg)}
+ return w||run.length}
+const aniEnd=a=>a.at+ANI[a.k].t*1000, aniReady=a=>a.at&&now()>=aniEnd(a);
+const jobEnd=k=>{const j=S.mach[k].job;return j.at+M[k].r[j.r].t*1000}, jobDone=k=>S.mach[k]?.job&&now()>=jobEnd(k);
+
+/* ---------- grafiki ---------- */
+const leaf=(x,y,r,c)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.55}" fill="${c}" transform="rotate(-30 ${x} ${y})"/>`;
+const lf=(x,y,rx,ry,a,c)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`;
+const jar=(c,l)=>`<rect x="11" y="12" width="18" height="25" rx="4" fill="${c}"/><rect x="10" y="7" width="20" height="6" rx="2" fill="${l}"/><rect x="14" y="20" width="12" height="8" rx="1" fill="#fff8e6"/><rect x="13" y="14" width="3" height="18" rx="1.5" fill="#fff" opacity=".35"/>`;
+const bottle=(c,cap,lab)=>`<path d="M17 4h6v8l4 5v20H13V17l4-5z" fill="${c}"/><rect x="16" y="2" width="8" height="4" rx="1" fill="${cap}"/><rect x="13" y="22" width="14" height="8" fill="${lab}"/>`;
+function produce(id){const c=C[id]?.col;switch(id){
+ case'rz':return`<path d="M20 8c-3 4-7 6-8 10M20 8c3 4 7 6 8 10" stroke="#3f8f2f" stroke-width="3" fill="none"/><circle cx="20" cy="25" r="9" fill="${c}"/><circle cx="17" cy="22" r="2.5" fill="#fff" opacity=".5"/><path d="M20 34v4" stroke="#f6d7de" stroke-width="2"/>`;
+ case'ma':return`<path d="M20 14 13 4M20 14l0-11M20 14l7-10" stroke="#3f8f2f" stroke-width="3"/><path d="M13 15h14l-7 22z" fill="${c}"/><path d="M15 20h4M17 26h3" stroke="#c96a12" stroke-width="2"/>`;
+ case'zi':return`<ellipse cx="13" cy="28" rx="8" ry="6" fill="${c}"/><ellipse cx="27" cy="30" rx="7" ry="5.5" fill="#a87a45"/><circle cx="11" cy="27" r="1" fill="#6d4b25"/><circle cx="28" cy="29" r="1" fill="#6d4b25"/><path d="M20 24V8" stroke="#3f8f2f" stroke-width="3"/>${leaf(15,12,6,'#4f9e36')}${leaf(25,10,6,'#4f9e36')}<circle cx="20" cy="7" r="3" fill="#fff"/>`;
+ case'ku':return`<path d="M20 38V6" stroke="#3a7a2a" stroke-width="3"/>${leaf(12,30,8,'#4f9e36')}${leaf(28,26,8,'#3f8f2f')}<ellipse cx="21" cy="17" rx="5.5" ry="10" fill="${c}"/><path d="M17 12h8M16.5 17h9M17 22h8" stroke="#d9a820" stroke-width="1.5"/><path d="M15 24c2 4 4 6 6 6M27 24c-2 4-4 6-6 6" stroke="#7fbf4a" stroke-width="3" fill="none"/>`;
+ case'po':return`<path d="M20 38V6" stroke="#3a7a2a" stroke-width="3"/>${leaf(13,14,6,'#4f9e36')}${leaf(27,20,6,'#4f9e36')}<circle cx="13" cy="25" r="6" fill="${c}"/><circle cx="27" cy="11" r="5.5" fill="${c}"/><circle cx="25" cy="30" r="5" fill="${c}"/><circle cx="11" cy="23" r="1.6" fill="#fff" opacity=".6"/>`;
+ case'tr':return`${leaf(10,14,7,'#3f8f2f')}${leaf(30,14,7,'#3f8f2f')}${leaf(20,10,7,'#4f9e36')}<path d="M8 22c0-4 8-4 8 0 0 5-4 10-4 10s-4-5-4-10zM22 24c0-5 10-5 10 0 0 6-5 12-5 12s-5-6-5-12z" fill="${c}"/><g fill="#ffe27a"><circle cx="11" cy="25" r=".9"/><circle cx="13" cy="28" r=".9"/><circle cx="26" cy="27" r=".9"/><circle cx="28" cy="31" r=".9"/></g>`;
+ case'dy':return`<path d="M20 12c0-5 4-7 6-7" stroke="#3a7a2a" stroke-width="3" fill="none"/><ellipse cx="20" cy="26" rx="16" ry="11" fill="${c}"/><path d="M12 17c-3 6-3 13 0 18M20 15v22M28 17c3 6 3 13 0 18" stroke="#c75f0e" stroke-width="2" fill="none"/>`;
+ case'ps':return`<g stroke="#c99a2a" stroke-width="2.5">${[10,17,24,31].map(x=>`<path d="M${x} 38V12"/>`).join('')}</g>${[10,17,24,31].map(x=>`<ellipse cx="${x}" cy="10" rx="3" ry="7" fill="${c}"/>`).join('')}`;
+ case'sl':return`<path d="M20 38V20" stroke="#3a7a2a" stroke-width="3"/>${lf(13,30,7,4,-25,'#4f9e36')}${lf(27,28,7,4,25,'#3f8f2f')}${[0,40,80,120,160,200,240,280,320].map(a=>`<g transform="rotate(${a} 20 14)"><ellipse cx="20" cy="4" rx="3.5" ry="6" fill="${c}"/></g>`).join('')}<circle cx="20" cy="14" r="6" fill="#6b3d1f"/><circle cx="18" cy="12" r="1" fill="#a87a45"/><circle cx="22" cy="15" r="1" fill="#a87a45"/>`;
+ case'wi':return`<path d="M20 4v6" stroke="#6e4a2a" stroke-width="2.5"/>${lf(27,8,7,5,20,'#4f9e36')}${[[16,14],[24,14],[12,20],[20,20],[28,20],[16,26],[24,26],[20,32]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.6" fill="${c}"/><circle cx="${x-1.5}" cy="${y-1.5}" r="1.2" fill="#fff" opacity=".4"/>`).join('')}`;
+ case'jaj':return`<ellipse cx="20" cy="22" rx="10" ry="13" fill="#fff4e0" stroke="#d8b98a" stroke-width="2"/><ellipse cx="16" cy="17" rx="3" ry="4" fill="#fff"/>`;
+ case'mle':return`<path d="M13 10h14v4l3 5v17H10V19l3-5z" fill="#fff" stroke="#9aa9b8" stroke-width="2"/><rect x="13" y="5" width="14" height="5" rx="1" fill="#4c86c9"/><rect x="10" y="24" width="20" height="7" fill="#4c86c9"/>`;
+ case'wel':return`<g fill="#fbf7ef" stroke="#d9cfbd" stroke-width="1.5"><circle cx="13" cy="24" r="8"/><circle cx="27" cy="24" r="8"/><circle cx="20" cy="16" r="8"/><circle cx="20" cy="28" r="7"/></g>`;
+ case'trufla':return`<path d="M8 26c-2-8 6-15 13-14 8 0 13 6 11 14-1 7-8 10-13 10S9 33 8 26z" fill="#4a3226"/><g fill="#6e4d3a"><circle cx="15" cy="20" r="2"/><circle cx="24" cy="18" r="1.6"/><circle cx="27" cy="27" r="2"/><circle cx="17" cy="30" r="1.6"/></g>`;
+ case'miod':return jar('#e8a317','#8c5a2e');
+ case'maka':return`<path d="M10 14c0-4 20-4 20 0l3 20c0 4-26 4-26 0z" fill="#efe6d2" stroke="#c9b48a" stroke-width="2"/><path d="M14 10c3 2 9 2 12 0" stroke="#8c5a2e" stroke-width="2.5" fill="none"/><path d="M20 32V20" stroke="#c99a2a" stroke-width="2"/><ellipse cx="17" cy="23" rx="2" ry="3.5" fill="#e8b93c"/><ellipse cx="23" cy="23" rx="2" ry="3.5" fill="#e8b93c"/>`;
+ case'chleb':return`<ellipse cx="20" cy="24" rx="16" ry="10" fill="#c98a3c"/><ellipse cx="20" cy="22" rx="14" ry="7" fill="#d99a4a"/><path d="M12 18l4 6M19 16l4 7M26 18l3 5" stroke="#f0c27a" stroke-width="2.5"/>`;
+ case'ciasto':return`<path d="M6 30l28-8v10L6 38z" fill="#f3d9a0"/><path d="M6 30l28-8-14-8z" fill="#fbeee0"/><path d="M6 33l28-8" stroke="#e0283f" stroke-width="2"/><circle cx="20" cy="17" r="3.5" fill="#e0283f"/>`;
+ case'dzem':return jar('#c3243a','#e8b93c');
+ case'przecier':return jar('#e24a2a','#6fae3d');
+ case'sok':return bottle('#f08a24','#3f8f2f','#fff8e6');
+ case'olej':return bottle('#f2c21a','#8c5a2e','#fff8e6');
+ case'wino':return bottle('#6a1f3c','#c9a227','#f3e8d4');
+ case'zupa':return`<path d="M5 20h30a15 15 0 0 1-30 0z" fill="#fbf7ef" stroke="#c9b48a" stroke-width="2"/><ellipse cx="20" cy="20" rx="15" ry="4" fill="#ee7d1c"/><path d="M16 14c-2-3 2-5 0-8M24 14c-2-3 2-5 0-8" stroke="#bbb" stroke-width="1.5" fill="none"/>`;
+ case'chipsy':return`<path d="M10 16h20l-3 22H13z" fill="#d9432b"/><g fill="#f5cd3a"><rect x="13" y="6" width="3" height="14" rx="1"/><rect x="18" y="4" width="3" height="16" rx="1"/><rect x="23" y="7" width="3" height="13" rx="1"/></g><rect x="13" y="24" width="14" height="6" fill="#fff8e6"/>`;
+ case'maslo':return`<path d="M5 25l10-8h20v10l-10 8H5z" fill="#f7dc6f"/><path d="M5 25h20l10-8M25 25v10" stroke="#d9b13a" stroke-width="2" fill="none"/>`;
+ case'ser':return`<path d="M5 31l30-12v12z" fill="#f6c443"/><path d="M5 31l30-12-8-6z" fill="#f9d978"/><circle cx="18" cy="27" r="2" fill="#d9a520"/><circle cx="28" cy="26" r="1.6" fill="#d9a520"/>`;
+ case'wloczka':return`<circle cx="20" cy="22" r="13" fill="#c94f7c"/><path d="M9 16c8 2 16 8 20 18M12 30c4-8 12-14 20-14M20 9c-2 8 0 18 6 25" stroke="#e98bb0" stroke-width="2" fill="none"/><path d="M33 22c4 0 4 8 1 12" stroke="#c94f7c" stroke-width="2" fill="none"/>`;
+ case'pierniki':return`<path d="M20 36C8 28 4 20 8 13c3-5 10-5 12 1 2-6 9-6 12-1 4 7 0 15-12 23z" fill="#a8622c"/><path d="M20 31C12 25 9 20 11 15c2-3 6-3 8 1M21 16c2-4 6-4 8-1" stroke="#fff" stroke-width="1.6" fill="none"/>`;
+ case'pralinki':return`<path d="M4 28h32l-4 9H8z" fill="#e8b93c"/><circle cx="12" cy="24" r="6" fill="#3a2418"/><circle cx="28" cy="24" r="6" fill="#3a2418"/><circle cx="20" cy="20" r="6.5" fill="#5a3826"/><path d="M17 18c2-2 4-2 6 0" stroke="#e8b93c" stroke-width="1.5" fill="none"/>`;
+}}
+/* rosnące rośliny — każda wygląda inaczej; st: 1 kiełek, 2 młoda, 3 prawie dojrzała */
+function growInner(id,st){const g='#5fb33f',g2='#4f9e36',g3='#6cc04a',h=st===3;let p='';
+ switch(id){
+ case'rz':p=`${lf(12,30,8,4.5,-35,g)}${lf(28,30,8,4.5,35,g2)}${lf(20,24,4.5,9,0,g3)}${lf(15,22,3.5,7,-20,g)}`+(h?`<circle cx="20" cy="35" r="5" fill="#e2486a"/>`:'');break;
+ case'ps':p=[11,16,21,26,31].map((x,i)=>`<path d="M${x} 38Q${x+(i%2?2:-2)} 26 ${x+(i%2?1:-1)} 12" stroke="${i%2?g2:g3}" stroke-width="2.5" fill="none"/>`).join('')+(h?[11,21,31].map(x=>`<ellipse cx="${x}" cy="11" rx="2.5" ry="5" fill="#bcd66a"/>`).join(''):'');break;
+ case'ma':p=[[8,10],[16,6],[24,6],[32,10]].map(([x,y])=>`<path d="M20 36Q${(x+20)/2} 22 ${x} ${y}" stroke="${g2}" stroke-width="5" stroke-dasharray="2 1.5" fill="none"/>`).join('')+(h?`<path d="M15 34h10l-5 5z" fill="#f08a24"/>`:'');break;
+ case'zi':p=`<circle cx="12" cy="28" r="8" fill="${g2}"/><circle cx="28" cy="28" r="8" fill="${g}"/><circle cx="20" cy="20" r="9" fill="${g3}"/><circle cx="20" cy="30" r="7" fill="${g2}"/>`+(h?[[14,18],[24,14],[27,24]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#fff"/><circle cx="${x}" cy="${y}" r="1" fill="#f2b632"/>`).join(''):'');break;
+ case'ku':p=`<path d="M20 38V3" stroke="${g2}" stroke-width="3"/>${lf(11,28,11,3,-30,g)}${lf(29,22,11,3,30,g3)}${lf(12,14,9,2.5,-40,g)}${lf(28,9,8,2.5,40,g2)}`+(h?`<ellipse cx="24" cy="19" rx="3.5" ry="7" fill="#a8d36a"/><path d="M24 12l-2-5M24 12l2-5" stroke="#e8c87a" stroke-width="1.5"/>`:'');break;
+ case'po':p=`<path d="M29 39V4" stroke="#a87a45" stroke-width="2.5"/><path d="M20 38C16 30 26 24 20 16S24 6 28 5" stroke="${g2}" stroke-width="3" fill="none"/>${lf(14,28,6,3.5,-30,g)}${lf(26,20,6,3.5,30,g3)}${lf(16,12,5,3,-30,g)}`+(h?`<circle cx="13" cy="21" r="3.5" fill="#9ccc4a"/><circle cx="23" cy="29" r="3.5" fill="#9ccc4a"/>`:'');break;
+ case'tr':{const tri=(x,y,c)=>`${lf(x-4,y,4,3,-40,c)}${lf(x+4,y,4,3,40,c)}${lf(x,y-4,3,4,0,c)}`;p=tri(11,30,g)+tri(29,30,g2)+tri(20,24,g3)+(h?`<circle cx="9" cy="22" r="2.5" fill="#fff"/><circle cx="9" cy="22" r="1" fill="#f2b632"/><path d="M27 21c0-3 6-3 6 0 0 3-3 6-3 6s-3-3-3-6z" fill="#cfe39a"/>`:'');break}
+ case'dy':p=`<path d="M3 34C10 28 14 36 20 32S30 28 37 31" stroke="${g2}" stroke-width="3" fill="none"/>${lf(9,27,7,6,-10,g)}${lf(30,25,7,6,10,g3)}${lf(20,24,5,5,0,g)}<path d="M33 30c3-2 3-5 1-6" stroke="${g2}" stroke-width="1.5" fill="none"/>`+(h?`<ellipse cx="20" cy="33" rx="7" ry="5" fill="#8fbf3a"/><path d="M20 28v10" stroke="#6f9a2a" stroke-width="1.2"/>`:'');break;
+ case'sl':p=`<path d="M20 38V6" stroke="${g2}" stroke-width="3.5"/>${lf(11,28,9,5,-25,g)}${lf(29,22,9,5,25,g3)}${lf(13,14,7,4,-25,g)}`+(h?`<circle cx="20" cy="6" r="5" fill="${g2}"/>${[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a} 20 6)"><ellipse cx="20" cy="0.5" rx="1.6" ry="2.6" fill="#f7c31a"/></g>`).join('')}`:'');break;
+ case'wi':p=`<path d="M6 39V8M34 39V8" stroke="#8c5a2e" stroke-width="2.5"/><path d="M6 14h28M6 24h28" stroke="#c9b48a" stroke-width="1"/><path d="M20 39C18 30 10 28 12 20S26 16 28 10" stroke="#6e4a2a" stroke-width="2.5" fill="none"/>${lf(12,18,5,4,-20,g)}${lf(26,12,5,4,20,g3)}${lf(22,26,5,4,0,g2)}`+(h?[[16,28],[19,31],[13,31],[16,34]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#a9cf6a"/>`).join(''):'');break;
+ }
+ const k=[.55,.8,1][st-1];return`<g transform="translate(20 39) scale(${k}) translate(-20 -39)">${p}</g>`}
+const svg=i=>`<svg viewBox="0 0 40 40" aria-hidden="true">${i}</svg>`;
+const ic=(k,n)=>`<span class="ic">${svg(produce(k))}${n!=null?'×'+n:''}</span>`;
+function cropSvg(t){
+ if(!t.at)return svg(`<g fill="#e7cfa0"><circle cx="15" cy="24" r="2"/><circle cx="22" cy="20" r="2"/><circle cx="25" cy="27" r="2"/></g>`);
+ const r=(now()-t.at)/(C[t.c].t*1000);
+ if(r>=1)return svg(`<ellipse cx="20" cy="37" rx="12" ry="2.5" fill="rgba(0,0,0,.25)"/>`+produce(t.c));
+ return svg(growInner(t.c,r<.34?1:r<.67?2:3));
+}
+const toolInner={
+ hoe:`<path d="M10 34 28 10" stroke="#8c5a2e" stroke-width="4" stroke-linecap="round"/><path d="M24 6h12v6l-8 2z" fill="#8a96a3"/>`,
+ water:`<path d="M8 16h18v16H8z" fill="#4c86c9"/><path d="M26 20l10-8" stroke="#4c86c9" stroke-width="4"/><path d="M12 16a5 5 0 0 1 10 0" stroke="#2f5f99" stroke-width="3" fill="none"/><circle cx="37" cy="17" r="1.6" fill="#7fb6ee"/><circle cx="35" cy="22" r="1.6" fill="#7fb6ee"/>`,
+ seed:`<path d="M10 14h20l-3 22H13z" fill="#d9b178"/><path d="M10 14c4-5 16-5 20 0" fill="#c49860"/><path d="M20 30V20" stroke="#3f8f2f" stroke-width="2.5"/>${leaf(17,21,4,'#5fb33f')}${leaf(23,20,4,'#4f9e36')}`};
+function animalInner(k){switch(k){
+ case'kura':return`<ellipse cx="20" cy="25" rx="12" ry="10" fill="#fff"/><circle cx="28" cy="15" r="6" fill="#fff"/><path d="M27 8c1-3 4-3 4 0 2-1 3 2 1 3z" fill="#e23b2a"/><path d="M33 15l5 2-5 2z" fill="#f2b632"/><circle cx="29" cy="14" r="1.2" fill="#222"/><path d="M8 22l-4-6 7 3z" fill="#eee"/><path d="M17 35v4M23 35v4" stroke="#f2b632" stroke-width="2"/>`;
+ case'owca':return`<g fill="#fbf7ef" stroke="#d9cfbd"><circle cx="12" cy="22" r="7"/><circle cx="20" cy="18" r="8"/><circle cx="26" cy="23" r="7"/><circle cx="17" cy="27" r="7"/></g><ellipse cx="32" cy="18" rx="5" ry="6" fill="#3a2e28"/><circle cx="33" cy="17" r="1.1" fill="#fff"/><path d="M13 32v6M25 32v6" stroke="#3a2e28" stroke-width="3"/>`;
+ case'krowa':return`<rect x="6" y="14" width="24" height="16" rx="6" fill="#fff"/><path d="M10 16c4 0 6 4 4 8-3 1-6-2-4-8zM22 22c3-2 6 0 5 4-3 1-5 0-5-4z" fill="#2e2216"/><rect x="26" y="10" width="11" height="12" rx="4" fill="#fff"/><ellipse cx="32" cy="21" rx="5" ry="3" fill="#f2a7b5"/><circle cx="30" cy="14" r="1.2" fill="#222"/><path d="M27 10l-2-4M35 10l2-4" stroke="#c9b48a" stroke-width="2"/><path d="M9 30v7M14 30v7M22 30v7M27 30v7" stroke="#fff" stroke-width="3"/>`;
+ case'swinia':return`<ellipse cx="19" cy="24" rx="14" ry="10" fill="#f5a3b5"/><circle cx="31" cy="20" r="7" fill="#f5a3b5"/><ellipse cx="35" cy="22" rx="3.5" ry="3" fill="#e57e98"/><circle cx="34" cy="21.5" r=".8" fill="#8a3a50"/><circle cx="36" cy="22.5" r=".8" fill="#8a3a50"/><circle cx="30" cy="17" r="1.2" fill="#222"/><path d="M27 13l2-5 3 4z" fill="#e57e98"/><path d="M5 22c-3-1-3-5 0-4" stroke="#e57e98" stroke-width="2" fill="none"/><path d="M11 32v6M17 33v5M23 33v5M28 32v6" stroke="#e57e98" stroke-width="3"/>`;
+ case'psz':return`<path d="M6 36h28l-2-8H8z" fill="#c98a3c"/><path d="M8 28c0-14 24-14 24 0z" fill="#e0a64a"/><path d="M9 22h22M11 16h18" stroke="#b07a2a" stroke-width="2"/><rect x="17" y="29" width="6" height="5" rx="3" fill="#3a2418"/><g transform="translate(30 8)"><ellipse rx="4" ry="3" fill="#f2c21a"/><path d="M-1-3v6M1.5-3v6" stroke="#222" stroke-width="1.2"/><ellipse cx="-1" cy="-4" rx="2.5" ry="1.6" fill="#fff" opacity=".85"/></g>`;
+}}
+const houseIcon=`<path d="M6 20 20 8l14 12v16H6z" fill="#f4ead6"/><path d="M3 21 20 6l17 15" stroke="#b23a2a" stroke-width="4" fill="none"/><rect x="16" y="26" width="8" height="10" fill="#7a4a24"/><rect x="9" y="23" width="5" height="5" fill="#9fd3f0"/><rect x="26" y="23" width="5" height="5" fill="#9fd3f0"/>`;
+const deadInner=`<path d="M20 37V20c0-4-5-6-8-9M20 25c3-2 7-3 8-7" stroke="#8a7458" stroke-width="3" fill="none"/><path d="M12 11c-3 0-4 3-3 5M28 18c3 1 3 4 1 5" stroke="#a08a6a" stroke-width="2" fill="none"/><ellipse cx="20" cy="37" rx="9" ry="2" fill="rgba(0,0,0,.25)"/>`;
+const animalSvg=k=>svg(animalInner(k));
+const toolSvg=k=>svg(toolInner[k]);
+
+/* ---------- pejzaż ---------- */
+function drawScene(){
+ const h=new Date().getHours(),night=h<6||h>=21,dusk=!night&&(h<8||h>=18);
+ const sky=night?'#1d2b4f':dusk?'#f3b98a':'#9fd3f0',hill=night?'#2f5a2a':'#7cbc4a',hill2=night?'#264a22':'#62a336';
+ const sun=night?`<circle cx="330" cy="30" r="14" fill="#f4f1d0"/><circle cx="336" cy="26" r="12" fill="${sky}"/>${[30,90,150,200,260,370].map((x,i)=>`<circle cx="${x}" cy="${12+(i*17)%40}" r="1.5" fill="#fff"/>`).join('')}`:`<circle cx="${dusk?340:70}" cy="${dusk?60:34}" r="18" fill="#ffd54a"/><circle cx="${dusk?340:70}" cy="${dusk?60:34}" r="27" fill="#ffd54a" opacity=".25"/>`;
+ const win=night?'#ffd76a':'#9fd3f0';
+ const W=`fill="${win}" stroke="#6e4a2a" stroke-width="2"`;
+ const houses=[
+  `<g transform="translate(250 52)"><rect x="0" y="34" width="92" height="52" fill="#b9a585"/><path d="M-6 36 30 8 50 20 58 14 98 36z" fill="#6e5a44"/><path d="M60 14l10 8" stroke="#3a2a1c" stroke-width="3"/><rect x="38" y="56" width="18" height="30" fill="#3a2a1c"/><path d="M10 48h18v14H10z" fill="#3a2a1c"/><path d="M10 48l18 14M28 48 10 62" stroke="#8a7458" stroke-width="2"/><path d="M66 46h18v14H66z" fill="#3a2a1c"/></g>`,
+  `<g transform="translate(250 52)"><rect x="0" y="30" width="92" height="56" fill="#f4ead6"/><path d="M-8 32 46 -4 100 32z" fill="#b23a2a"/><rect x="38" y="54" width="18" height="32" fill="#7a4a24"/><rect x="10" y="44" width="18" height="16" ${W}/><rect x="66" y="44" width="18" height="16" ${W}/><rect x="70" y="0" width="10" height="20" fill="#8a5a33"/></g>`,
+  `<g transform="translate(240 22)"><rect x="0" y="34" width="112" height="82" fill="#f1e2c4"/><path d="M-8 36 56 -6 120 36z" fill="#9a3324"/><rect x="84" y="2" width="10" height="20" fill="#8a5a33"/>${[12,48,84].map(x=>`<rect x="${x}" y="44" width="16" height="16" ${W}/>`).join('')}${[12,84].map(x=>`<rect x="${x}" y="78" width="16" height="16" ${W}/>`).join('')}<rect x="44" y="64" width="24" height="5" fill="#8c5a2e"/><path d="M44 64v-6M52 64v-6M60 64v-6M68 64v-6" stroke="#8c5a2e" stroke-width="2"/><rect x="47" y="86" width="18" height="30" fill="#7a4a24"/></g>`,
+  `<g transform="translate(222 40)"><rect x="-10" y="88" width="60" height="10" rx="3" fill="#5fb6e8"/><rect x="0" y="28" width="160" height="62" fill="#fbfaf5"/><rect x="34" y="4" width="92" height="26" fill="#f4f1e8"/><rect x="28" y="0" width="104" height="6" fill="#c2603a"/><rect x="-4" y="26" width="168" height="5" fill="#c2603a"/>${[44,64,96,116].map(x=>`<rect x="${x}" y="11" width="10" height="13" ${W}/>`).join('')}${[10,124].map(x=>`<rect x="${x}" y="40" width="22" height="20" ${W}/>`).join('')}${[52,70,90,108].map(x=>`<rect x="${x-2}" y="36" width="5" height="54" fill="#e9e4d6"/>`).join('')}<rect x="72" y="60" width="16" height="30" fill="#7a4a24"/></g>`,
+  `<g transform="translate(200 14)"><rect x="0" y="54" width="190" height="72" fill="#f6e7c8"/><rect x="0" y="50" width="190" height="6" fill="#e8b93c"/><rect x="65" y="26" width="60" height="100" fill="#fbefd6"/><ellipse cx="95" cy="26" rx="26" ry="22" fill="#e8b93c"/><rect x="92" y="-6" width="6" height="12" fill="#e8b93c"/><circle cx="95" cy="-8" r="4" fill="#e8b93c"/>${[10,170].map(x=>`<ellipse cx="${x+10}" cy="52" rx="12" ry="10" fill="#e8b93c"/>`).join('')}${[8,30,140,162].map(x=>`<rect x="${x}" y="66" width="14" height="22" rx="7" ${W}/>`).join('')}${[8,30,140,162].map(x=>`<rect x="${x}" y="96" width="14" height="18" rx="7" ${W}/>`).join('')}${[74,104].map(x=>`<rect x="${x}" y="40" width="12" height="22" rx="6" ${W}/>`).join('')}<rect x="82" y="88" width="26" height="38" rx="13" fill="#7a4a24"/><path d="M60 126h70" stroke="#e8b93c" stroke-width="3"/></g>`,
+  `<g transform="translate(196 6)"><rect x="0" y="62" width="186" height="66" fill="#a9a9b3"/>${Array.from({length:12},(_,i)=>`<rect x="${i*16}" y="54" width="10" height="9" fill="#a9a9b3"/>`).join('')}<rect x="64" y="34" width="58" height="94" fill="#b8b8c2"/>${Array.from({length:4},(_,i)=>`<rect x="${64+i*16}" y="26" width="10" height="9" fill="#b8b8c2"/>`).join('')}${[0,154].map(x=>`<rect x="${x}" y="24" width="32" height="104" fill="#9a9aa6"/><path d="M${x-4} 26 ${x+16} -2 ${x+36} 26z" fill="#3f5aa8"/><path d="M${x+16} -2v-8" stroke="#555" stroke-width="2"/><path d="M${x+16} -10l12 4-12 4z" fill="#d9432b"/><rect x="${x+10}" y="44" width="12" height="16" rx="6" ${W}/>`).join('')}<path d="M80 128v-28a13 13 0 0 1 26 0v28z" fill="#3a2a1c"/>${[74,104].map(x=>`<rect x="${x}" y="48" width="9" height="14" rx="4" ${W}/>`).join('')}<g stroke="#8d8d99" stroke-width="1">${[78,96,112].map(y=>`<path d="M32 ${y}h32M122 ${y}h32"/>`).join('')}</g></g>`];
+ const house=houses[Math.min(S.dom||0,5)];
+ const mill=S.mach.mlyn?`<g transform="translate(150 40)"><path d="M-8 60 0 10h12l8 50z" fill="#e9dcc0"/><g transform="translate(6 14)"><g class="blades">${[0,90,180,270].map(a=>`<rect x="-2" y="-30" width="4" height="30" fill="#8c5a2e" transform="rotate(${a})"/><rect x="2" y="-28" width="8" height="22" fill="#f4ead6" transform="rotate(${a})"/>`).join('')}</g><circle r="3" fill="#6e4a2a"/></g></g>`:'';
+ const ani=S.an.slice(0,7).map((a,i)=>`<g transform="translate(${16+i*25} ${a.k==='krowa'?100:108}) scale(${a.k==='krowa'?.75:.55})">${animalInner(a.k)}</g>`).join('');
+ $('scene').innerHTML=`<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}
+ <path d="M0 96C80 60 160 70 230 92S360 80 400 74V140H0z" fill="${hill2}"/>${mill}
+ <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${ani}</svg>`;
+}
+
+/* ---------- widoki ---------- */
+const cd=end=>`<span class="cd" data-end="${end}">${fmt((end-now())/1000)}</span>`;
+const pb=(a,b)=>`<div class="pbar"><i class="pb" data-s="${a}" data-e="${b}" style="width:${Math.min(100,(now()-a)/(b-a)*100)}%"></i></div>`;
+const lockTag=l=>`<span class="lock">od poziomu ${l}</span>`;
+function renderHud(){
+ const e=getEn();
+ $('hud').innerHTML=`<div class="pill money"><small>Juleczki</small>${zl(S.money)}</div>
+ <div class="pill"><small>Poziom ${S.lv} · ${S.xp}/${need(S.lv)} XP</small><div class="bar xp"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></div>
+ <div class="pill full"><small>Energia ${e}/${S.max}${e<S.max?' · +1 za '+cd(S.enAt+EN_MS):''}</small><div class="bar"><i style="width:${e/S.max*100}%"></i></div></div>`;
+}
+function renderField(){
+ let h='';for(let i=0;i<S.rows*6;i++){const t=S.tiles[i],r=ripe(t);
+  const lbl=t.c?C[t.c].n+(t.dead?' — zwiędła, oczyść motyką':r?' — gotowa do zbioru':t.at?' rośnie':' — trzeba podlać'):(t.t?'zaorana ziemia':'trawa');
+  h+=`<button class="t${t.t?' til':''}${t.c&&t.at&&!r&&!t.dead?' wet':''}${r?' ripe':''}${warn(t)?' warn':''}${t.dead?' dead':''}" data-i="${i}" aria-label="${lbl}">${t.c?(t.dead?svg(deadInner):cropSvg(t)):''}${t.c&&!r?`<span class="bd">${svg(produce(t.c))}</span>`:''}${t.c&&!t.at&&!t.dead?'<span class="drop"></span>':''}${t.c&&t.at&&!r&&!t.dead?`<span class="tb"><i class="pb" data-s="${t.at}" data-e="${tileEnd(t)}" style="width:${(now()-t.at)/(C[t.c].t*10)}%"></i></span>`:''}</button>`}
+ $('field').innerHTML=h;
+ const n=S.tiles.filter(ripe).length;$('harvestAll').disabled=!n;$('harvestAll').textContent=n?`Zbierz wszystko, co dojrzało (${n})`:'Nic jeszcze nie dojrzało';
+}
+function renderTools(){
+ $('tools').innerHTML=[['hoe','Motyka'],['water',S.can?'Konewka+':'Konewka'],['seed','Sadzenie']].map(([k,n])=>`<button class="tool${tool===k?' on':''}" data-tool="${k}">${toolSvg(k)}${n}</button>`).join('');
+ const ks=Object.keys(C).filter(k=>S.seeds[k]>0);if(!ks.includes(seed))seed=ks[0];
+ $('seeds').innerHTML=tool!=='seed'?'':ks.length?ks.map(k=>`<button class="chip${seed===k?' on':''}" data-seed="${k}">${svg(produce(k))}${C[k].n} ×${S.seeds[k]} · ${fmtT(C[k].t)}</button>`).join(''):'<span class="note">Brak nasion — kup je w zakładce Sklep.</span>';
+}
+const TABS=[['sklep','Sklep'],['spich','Spichlerz'],['zwierz','Zwierzęta'],['maszyny','Maszyny'],['zad','Zadania']];
+function alerts(){return{zwierz:S.an.some(aniReady),maszyny:Object.keys(S.mach).some(jobDone),zad:S.orders.some(o=>have(o.item)>=o.qty)}}
+const canMake=r=>Object.entries(r.in).every(([k,n])=>have(k)>=n);
+function recipeHtml(mk,r,ri,own){
+ const inSum=Object.entries(r.in).reduce((a,[k,n])=>a+iSell(k)*n,0),gain=iSell(r.out)-inSum,rl=recLv(mk,r);
+ const ins=Object.entries(r.in).map(([k,n])=>`${n}× ${iName(k)}`).join(' + ');
+ return`<div class="rec"><div class="g">${Object.entries(r.in).map(([k,n])=>`<span class="${own&&have(k)<n?'no':''}">${ic(k,n)}</span>`).join(' + ')} → ${ic(r.out,1)} <b>${PR[r.out].n}</b>
+ <span class="sub">Z: ${ins} (warte ${zl(inSum)}) robi 1× ${PR[r.out].n.toLowerCase()} w ${fmtT(r.t)}.</span>
+ <span class="sub">Sprzedasz za <b>${zl(iSell(r.out))}</b> — <span class="gain">zysk +${zl(gain)}</span> · +${Math.round(r.t/30)} XP</span></div>
+ ${own?(S.lv<rl?lockTag(rl):`<button class="btn" data-make="${mk}" data-r="${ri}" ${canMake(r)?'':'disabled'}>Zrób</button>`):''}</div>`}
+function renderPanel(){
+ const al=alerts();
+ $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-tab="${k}">${n}${al[k]?'<span class="dot"></span>':''}</button>`).join('');
+ let h='';
+ if(tab==='sklep'){
+  h=`<h2>Nasiona</h2>`+Object.entries(C).map(([k,c])=>{const lk=S.lv<c.lv;return`<div class="row${lk?' locked':''}">${svg(produce(k))}<div class="g"><b>${c.n} · rośnie ${fmtT(c.t)}</b><span>sprzedaż ${zl(iSell(k))} · +${Math.max(2,Math.round(c.t/30))} XP za zbiór · masz ${S.seeds[k]||0}</span></div>${lk?lockTag(c.lv):`<button class="btn" data-buy="${k}" ${S.money<c.cost?'disabled':''}>${zl(c.cost)}</button><button class="btn sec" data-buy5="${k}" ${S.money<c.cost*5?'disabled':''}>×5</button>`}</div>`}).join('');
+  const nh=HOUSE[S.dom+1];
+  h+=`<h2 style="margin-top:14px">Twój dom</h2><div class="row">${svg(houseIcon)}<div class="g"><b>Teraz: ${HOUSE[S.dom].n}</b><span>${S.dom?`premia +${S.dom*5}% do wszystkich cen sprzedaży`:'zarośnięta ruina po dziadku'}</span></div></div>`+(nh?`<div class="row${S.lv<nh.lv?' locked':''}"><div class="g"><b>Rozbuduj: ${nh.n}</b><span>${nh.d} Premia +5% do cen sprzedaży.${HOUSE[S.dom+2]?' Potem: '+HOUSE.slice(S.dom+2).map(x=>x.n).join(' → ')+'.':''}</span></div>${S.lv<nh.lv?lockTag(nh.lv):`<button class="btn gold" data-house ${S.money<nh.c?'disabled':''}>${zl(nh.c)}</button>`}</div>`:'<p>Masz już zamek — najwspanialszy dom na wsi!</p>');
+  h+=`<h2 style="margin-top:14px">Ulepszenia</h2>`+UPG.filter(u=>u.ok()).map(u=>`<div class="row${S.lv<u.lv?' locked':''}"><div class="g"><b>${u.n}</b></div>${S.lv<u.lv?lockTag(u.lv):`<button class="btn" data-up="${u.k}" ${S.money<u.c?'disabled':''}>${zl(u.c)}</button>`}</div>`).join('');
+ }
+ if(tab==='spich'){
+  const items=Object.entries(S.inv).filter(([,n])=>n>0);const val=items.reduce((a,[k,n])=>a+n*iSell(k),0);
+  h=`<h2>Spichlerz</h2>`+(items.length?items.map(([k,n])=>`<div class="row">${svg(produce(k))}<div class="g"><b>${iName(k)} ×${n}</b><span>${zl(iSell(k))} / szt.</span></div><button class="btn sec" data-sell1="${k}">Sprzedaj 1</button><button class="btn" data-sell="${k}">Wszystkie</button></div>`).join('')+`<div class="row"><div class="g"><b>Wartość spichlerza</b><span class="money">${zl(val)}</span></div><button class="btn gold" data-sellall>Sprzedaj wszystko</button></div>`:'<p>Pusto. Zbieraj plony, a potem sprzedawaj je tutaj albo przerabiaj w maszynach na droższe przetwory.</p>')+`<p class="note">Za sprzedaż dostajesz 1 XP za każde 10 Jl.</p>`;
+ }
+ if(tab==='zwierz'){
+  h=`<h2>Zwierzęta</h2><p class="note" style="margin:0 0 8px">Nakarm zwierzę swoim plonem, a po pewnym czasie da produkt. Zwierzę, którego nie nakarmisz przez miesiąc, ucieknie z farmy.</p>`;
+  for(const [hk,ho] of Object.entries(HOME)){const A=ANI[ho.a],list=S.an.map((a,i)=>[a,i]).filter(([a])=>a.k===ho.a),lk=S.lv<ho.lv;
+   h+=`<div class="mach${lk?' locked':''}"><div class="hd">${animalSvg(ho.a)}<div class="g"><b>${ho.n}</b><span>${A.n}: zjada 1× ${C[A.eat].n.toLowerCase()} (${zl(iSell(A.eat))}), po ${fmtT(A.t)} daje 1× ${PR[A.prod].n.toLowerCase()} wart ${zl(iSell(A.prod))}. +${Math.round(A.t/60)} XP</span></div>${lk?lockTag(ho.lv):S.homes[hk]?'':`<button class="btn" data-home="${hk}" ${S.money<ho.cost?'disabled':''}>${zl(ho.cost)}</button>`}</div>`;
+   if(S.homes[hk]){
+    h+=list.map(([a,i])=>{const hd=(now()-a.fed)/DAY;return`<div class="rec"><div class="g"><b>${a.name}</b> ${hd>=7?`<span class="warnt">Nie karmiona od ${Math.floor(hd)} dni — ucieknie za ${fmt((a.fed+RUN-now())/1000)}!</span> `:''}${a.at?(aniReady(a)?`Gotowe: ${PR[A.prod].n.toLowerCase()}!`:`produkuje… ${cd(aniEnd(a))}`+pb(a.at,aniEnd(a))):`głodna — potrzebuje ${ic(A.eat,1)} (masz ${have(A.eat)})`}</div>${a.at?(aniReady(a)?`<button class="btn gold" data-coll="${i}">Odbierz ${ic(A.prod)}</button>`:''):`<button class="btn" data-feed="${i}" ${have(A.eat)<1?'disabled':''}>Nakarm</button>`}</div>`}).join('');
+    h+=`<div class="rec"><div class="g">Miejsca: ${list.length}/${ho.cap}</div><button class="btn sec" data-ani="${ho.a}" ${list.length>=ho.cap||S.money<A.cost?'disabled':''}>Kup: ${A.n.toLowerCase()} ${zl(A.cost)}</button></div>`;
+   }
+   h+='</div>';}
+  if(S.an.length)h+=`<button class="btn" data-feedall>Odbierz i nakarm wszystkie</button>`;
+ }
+ if(tab==='maszyny'){
+  h=`<h2>Maszyny i przetwory</h2><p class="note" style="margin:0 0 8px">Przetwory są warte więcej niż surowce. Każda maszyna robi jedną rzecz naraz.</p>`;
+  for(const [mk,m] of Object.entries(M)){const own=S.mach[mk],j=own&&own.job,lk=S.lv<m.lv;
+   h+=`<div class="mach${lk?' locked':''}"><div class="hd">${svg(produce(m.r[0].out))}<div class="g"><b>${m.n}</b><span>${m.d}</span></div>${lk?lockTag(m.lv):own?'':`<button class="btn" data-mach="${mk}" ${S.money<m.cost?'disabled':''}>Kup ${zl(m.cost)}</button>`}</div>`;
+   if(j){const r=m.r[j.r];h+=`<div class="rec"><div class="g">${jobDone(mk)?`<b>Gotowe: ${PR[r.out].n}!</b>`:`Robi: <b>${PR[r.out].n}</b> · ${cd(jobEnd(mk))}`+pb(j.at,jobEnd(mk))}</div>${jobDone(mk)?`<button class="btn gold" data-take="${mk}">Odbierz ${ic(r.out)}</button>`:''}</div>`}
+   else h+=m.r.map((r,ri)=>recipeHtml(mk,r,ri,!!own)).join('');
+   h+='</div>';}
+ }
+ if(tab==='zad'){
+  h=`<h2>Zamówienia sąsiadów</h2>`+S.orders.map((o,i)=>`<div class="row">${svg(produce(o.item))}<div class="g"><b>${o.who}: ${o.qty}× ${iName(o.item)}</b><span>masz ${have(o.item)} · nagroda ${zl(o.rew)} + ${Math.round(o.rew/10)} XP · wygasa za ${cd(o.until)}</span></div><button class="btn" data-ord="${i}" ${have(o.item)<o.qty?'disabled':''}>Oddaj</button></div>`).join('');
+  const nx=[];for(let l=S.lv+1;l<=S.lv+2;l++)unlocksAt(l).forEach(u=>nx.push([l,u[1]]));
+  h+=`<h2 style="margin-top:14px">Twoja farma</h2><p>Poziom: <b>${S.lv}</b> (${S.xp}/${need(S.lv)} XP)<br>Zebrane plony: <b>${S.stats.harv}</b><br>Zarobione łącznie: <b>${zl(S.stats.earned)}</b><br>Dom: <b>${HOUSE[S.dom].n}</b>${HOUSE[S.dom+1]?' · następny: '+HOUSE[S.dom+1].n:' — najwspanialszy na wsi!'}</p>${nx.length?`<p><b>Wkrótce odblokujesz:</b><br>${nx.map(([l,t])=>`poz. ${l}: ${t}`).join('<br>')}</p>`:''}<button class="btn sec" data-reset>Zacznij od nowa</button>`;
+ }
+ $('panel').innerHTML=h;
+}
+function render(){drawScene();renderHud();renderField();renderTools();renderPanel();save();showLevelUp()}
+
+/* ---------- logika ---------- */
+const WHO=['Pani Halina','Pan Zdzisiek','Babcia Jadzia','Sołtys Marek','Kasia z piekarni'];
+function newOrder(){const pool=Object.keys(C).filter(k=>C[k].lv<=S.lv&&C[k].t<=1800);
+ for(const a of S.an)pool.push(ANI[a.k].prod);for(const k in S.mach)M[k].r.forEach(r=>{if(recLv(k,r)<=S.lv)pool.push(r.out)});
+ const item=pool[Math.floor(Math.random()*pool.length)],qty=C[item]?3+Math.floor(Math.random()*5):1+Math.floor(Math.random()*3);
+ return{who:WHO[Math.floor(Math.random()*WHO.length)],item,qty,rew:Math.round(iSell(item)*qty*1.5/5)*5,until:now()+(20+Math.floor(Math.random()*40))*60000}}
+const hxp=k=>Math.max(2,Math.round(C[k].t/30));
+function harvest(i,quiet){const t=S.tiles[i],k=t.c;const n=Math.random()<.15?2:1;add(k,n);S.stats.harv+=n;const x=xp(hxp(k));if(!quiet)toast(`${C[k].n} +${n}${n>1?' — podwójny plon!':''} · +${x} XP`);t.c=null;t.at=0;return[n,x]}
+function act(i){
+ const t=S.tiles[i];
+ if(ripe(t)){harvest(i);return render()}
+ if(t.dead){if(tool!=='hoe')return toast('Ta roślina zwiędła, farmerze — oczyść grządkę motyką');if(!spend(1))return;t.c=null;t.dead=0;t.at=0;toast('Grządka oczyszczona');return render()}
+ if(t.c&&t.at)return toast(`${C[t.c].n}: jeszcze ${fmt((tileEnd(t)-now())/1000)}, potem zbierz w ciągu 3 dni`);
+ if(tool==='hoe'){
+  if(t.t)return toast(t.c?'Tu już coś posiano':'Już zaorane');
+  if(!spend(1))return;t.t=1;
+ }else if(tool==='water'){
+  const row=Math.floor(i/6),ids=S.can?[i,i+1,i+2].filter(j=>Math.floor(j/6)===row):[i];
+  const tg=ids.filter(j=>S.tiles[j].c&&!S.tiles[j].at&&!S.tiles[j].dead);
+  if(!tg.length)return toast(t.t?'Najpierw posiej nasiona, potem podlej':'Najpierw zaoraj motyką');
+  if(!spend(1))return;tg.forEach(j=>S.tiles[j].at=now());toast('Podlane — zaczyna rosnąć!');
+ }else{
+  if(!t.t)return toast('Najpierw zaoraj motyką');
+  if(t.c)return toast('Podlej konewką, żeby zaczęło rosnąć');
+  if(!seed||!S.seeds[seed])return toast('Kup nasiona w sklepie');
+  S.seeds[seed]--;t.c=seed;t.at=0;t.pt=now();t.dead=0;xp(1);toast(`Posiano: ${C[seed].n} · +1 XP`);
+ }
+ render();
+}
+const modal=h=>{$('mbody').innerHTML=h;$('modal').classList.add('show')};
+const earn=n=>{S.money+=n;S.stats.earned+=n;return xp(Math.max(1,Math.floor(n/10)))};
+function feed(i){const a=S.an[i],A=ANI[a.k];if(a.at||have(A.eat)<1)return false;S.inv[A.eat]--;a.at=now();a.fed=now();xp(1);return true}
+function collect(i){const a=S.an[i];if(!aniReady(a))return 0;add(ANI[a.k].prod,1);a.at=0;return xp(Math.round(ANI[a.k].t/60))}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.i!==undefined)return act(+d.i);
+ if(d.tool){tool=d.tool;return renderTools()}
+ if(d.seed){seed=d.seed;return renderTools()}
+ if(d.tab){tab=d.tab;return renderPanel()}
+ if(d.close!==undefined){$('modal').classList.remove('show');return showLevelUp()}
+ if(d.buy||d.buy5){const k=d.buy||d.buy5,n=d.buy5?5:1;if(S.lv<C[k].lv||S.money<C[k].cost*n)return;S.money-=C[k].cost*n;S.seeds[k]=(S.seeds[k]||0)+n;seed=k;toast(`Kupiono: ${C[k].n} ×${n}`);return render()}
+ if(d.up){const u=UPG.find(x=>x.k===d.up);if(!u||S.lv<u.lv||S.money<u.c)return;S.money-=u.c;u.go();xp(10);
+  toast('Ulepszenie kupione · +10 XP');return render()}
+ if(d.house!==undefined){const nh=HOUSE[S.dom+1];if(!nh||S.lv<nh.lv||S.money<nh.c)return;S.money-=nh.c;S.dom++;xp(25*S.dom);
+  modal(`<h2>${nh.n}!</h2><p>Gratulacje, farmerze! ${nh.d} Od teraz sprzedajesz wszystko o ${S.dom*5}% drożej.${S.dom===5?' Zostałeś panem zamku!':''}</p><button class="btn" data-close>Hura!</button>`);return render()}
+ if(d.sell1){const x=earn(iSell(d.sell1));S.inv[d.sell1]--;toast(`+${zl(iSell(d.sell1))} · +${x} XP`);return render()}
+ if(d.sell){const v=have(d.sell)*iSell(d.sell);S.inv[d.sell]=0;const x=earn(v);toast(`Sprzedano za ${zl(v)} · +${x} XP`);return render()}
+ if(d.sellall!==undefined){let v=0;for(const k in S.inv){v+=S.inv[k]*iSell(k);S.inv[k]=0}const x=earn(v);toast(`Sprzedano za ${zl(v)} · +${x} XP`);return render()}
+ if(d.home){const ho=HOME[d.home];if(S.lv<ho.lv||S.money<ho.cost)return;S.money-=ho.cost;S.homes[d.home]=1;xp(10);toast(`Zbudowano: ${ho.n} · +10 XP`);return render()}
+ if(d.ani){const k=d.ani,A=ANI[k];if(S.money<A.cost)return;S.money-=A.cost;const used=S.an.map(a=>a.name),nm=NAMES[k].find(n=>!used.includes(n))||A.n;S.an.push({k,name:nm,at:0,fed:now()});xp(5);toast(`Witaj, ${nm}! · +5 XP`);return render()}
+ if(d.feed){if(feed(+d.feed))toast('Mniam! · +1 XP');return render()}
+ if(d.coll){const i=+d.coll,p=PR[ANI[S.an[i].k].prod].n.toLowerCase(),x=collect(i);toast(`+1 ${p} · +${x} XP`);return render()}
+ if(d.feedall!==undefined){let c=0,f=0;S.an.forEach((a,i)=>{if(collect(i))c++;if(feed(i))f++});toast(`Odebrano ${c}, nakarmiono ${f}`);return render()}
+ if(d.mach){const m=M[d.mach];if(S.lv<m.lv||S.money<m.cost)return;S.money-=m.cost;S.mach[d.mach]={job:null};xp(10);toast(`Kupiono: ${m.n} · +10 XP`);return render()}
+ if(d.make){const r=M[d.make].r[+d.r];if(!canMake(r)||S.mach[d.make].job||S.lv<recLv(d.make,r))return;for(const [k,n] of Object.entries(r.in))S.inv[k]-=n;S.mach[d.make].job={r:+d.r,at:now()};toast(`Start: ${PR[r.out].n} — gotowe za ${fmtT(r.t)}`);return render()}
+ if(d.take){const j=S.mach[d.take].job;if(!jobDone(d.take))return;const r=M[d.take].r[j.r];add(r.out,1);S.mach[d.take].job=null;const x=xp(Math.round(r.t/30));toast(`+1 ${PR[r.out].n} · +${x} XP`);return render()}
+ if(d.ord){const o=S.orders[+d.ord];if(have(o.item)<o.qty)return;S.inv[o.item]-=o.qty;S.money+=o.rew;S.stats.earned+=o.rew;const x=xp(Math.round(o.rew/10));S.orders.splice(+d.ord,1);S.orders.push(newOrder());toast(`${o.who} dziękuje, farmerze! +${zl(o.rew)} · +${x} XP`);return render()}
+ if(d.reset!==undefined)return modal(`<h2>Zacząć od nowa?</h2><p>Stracisz całą farmę.</p><button class="btn" data-doreset>Tak, od nowa</button> <button class="btn sec" data-close>Anuluj</button>`);
+ if(d.doreset!==undefined){S=fresh();S.orders=[newOrder(),newOrder(),newOrder()];$('modal').classList.remove('show');tab='sklep';return render()}
+});
+$('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){const r=harvest(i,1);n+=r[0];x+=r[1]}});if(n)toast(`Zebrano ${n} plonów · +${x} XP`);render()};
+
+/* ---------- zegar gry ---------- */
+let sig='';
+function stateSig(){return S.tiles.slice(0,S.rows*6).map(t=>t.dead?'d':warn(t)?'w':ripe(t)?1:t.c&&t.at?Math.min(2,Math.floor((now()-t.at)/(C[t.c].t*1000)*3)):0).join('')+'|'+S.an.map(aniReady).join()+'|'+Object.keys(S.mach).map(jobDone).join()+'|'+getEn()+'|'+new Date().getHours()}
+function tick(){
+ clockCheck();if(decay())sig='x';
+ const ex=S.orders.length;S.orders=S.orders.filter(o=>o.until>now());while(S.orders.length<3)S.orders.push(newOrder());
+ const s=stateSig();
+ if(s!==sig||S.orders.length!==ex||S.orders.some(o=>!o.seen)){S.orders.forEach(o=>o.seen=1);const old=sig;sig=s;if(old){const y=scrollY;drawScene();renderHud();renderField();renderPanel();save();scrollTo(0,y)}}
+ const n=now();
+ document.querySelectorAll('.cd').forEach(el=>el.textContent=fmt((+el.dataset.end-n)/1000));
+ document.querySelectorAll('.pb').forEach(el=>{const a=+el.dataset.s,b=+el.dataset.e;el.style.width=Math.min(100,(n-a)/(b-a)*100)+'%'});
+}
+clockCheck();if(!S.orders.length)S.orders=[newOrder(),newOrder(),newOrder()];
+S.orders.forEach(o=>o.seen=1);
+decay();render();sig=stateSig();setInterval(tick,1000);setInterval(save,10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else save()});
+if(S.stats.harv===0&&!S.tiles.some(t=>t.t))modal(`<h2>Witaj na farmie, farmerze!</h2><p>Dziadek zostawił Ci zarośnięte pole i starą ruinę. Odbuduj dom, a potem rozbudowuj go w willę, pałac i zamek. Płacisz juleczkami (Jl).</p><ul><li>Motyką zaorz trawę, a potem posiej nasiona.</li><li>Podlej konewką. Od tej chwili roślina rośnie naprawdę: rzodkiewka 30 s, dynia 45 min.</li><li>Za sianie, zbiory i sprzedaż dostajesz XP. Nowe poziomy odblokowują rośliny, zwierzęta i maszyny.</li><li>Energia odnawia się sama: 1 punkt co 15 s.</li><li>Uważaj: roślina niepodlana albo niezebrana przez 3 dni zwiędnie, a zwierzę niekarmione przez miesiąc ucieknie.</li></ul><button class="btn" data-close>Do roboty!</button>`);
+}
+</script>
+</body>
+</html>
