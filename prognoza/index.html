@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Prognoza kolejnego pierwszego dnia</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --text: #1f2328; --muted: #6b7280;
+    --line: #e5e3de; --accent: #c2410c; --accent-soft: #fde4d6; --span: #f5b48f; --range: #2563eb22;
+    --danger: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a; --card: #222326; --text: #ececec; --muted: #9aa0a6;
+      --line: #34363a; --accent: #fb923c; --accent-soft: #4a2a18; --span: #7a3f1d; --range: #3b82f633;
+      --danger: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.45;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 1.5rem; margin: 4px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat .k { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .stat .v { font-size: 1.25rem; font-weight: 650; margin-top: 2px; }
+  .stat .v small { font-size: .8rem; font-weight: 400; color: var(--muted); }
+  .stat.hl { background: var(--accent-soft); border-color: transparent; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+  label { font-size: .82rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  input[type=date], input[type=number], textarea {
+    font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  }
+  textarea { width: 100%; min-height: 110px; font-family: ui-monospace, monospace; font-size: .85rem; }
+  button {
+    font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button:hover { filter: brightness(.96); }
+  .chart-wrap { position: relative; width: 100%; height: 320px; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--text); color: var(--card);
+    font-size: .8rem; padding: 5px 8px; border-radius: 6px; white-space: nowrap;
+    transform: translate(-50%, -110%); display: none;
+  }
+  .result { font-size: 1.1rem; margin-top: 12px; }
+  .result b { color: var(--accent); font-size: 1.4rem; }
+  .list { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { position: sticky; top: 0; background: var(--card); color: var(--muted); font-weight: 500; font-size: .8rem; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .x { color: var(--danger); background: none; border: none; padding: 2px 8px; font-size: 1.1rem; }
+  details summary { cursor: pointer; color: var(--muted); font-size: .9rem; margin-top: 12px; }
+  .msg { font-size: .85rem; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
+  .legend { display: flex; gap: 16px; font-size: .8rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+</style>
+</head>
+<body>
+<main>
+  <a href="../" style="color:var(--muted);text-decoration:none;font-size:.9rem">‹ Wszystkie gry</a>
+  <h1>Prognoza kolejnego pierwszego dnia</h1>
+  <p class="sub">Symulacja Monte Carlo na podstawie odstępów między Twoimi zapisanymi datami pierwszego dnia. Zdarzenie trwa <span id="durLbl">4</span> dni. Daty zapisują się w tej przeglądarce, a po zalogowaniu (☁️ w prawym górnym rogu) także prywatnie na Twoim koncie Google — widzisz je tylko Ty.</p>
+
+  <section class="card">
+    <h2>Podsumowanie</h2>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="card">
+    <h2>Prawdopodobieństwo w kolejnych dniach</h2>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="legend">
+      <span style="--c: var(--accent)">szansa, że to pierwszy dzień</span>
+      <span style="--c: var(--span)">szansa, że zdarzenie trwa tego dnia</span>
+      <span style="--c: var(--range)">wybrany zakres</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Szansa w wybranym zakresie</h2>
+    <p class="msg" style="margin:-6px 0 10px">Np. wyjazd lub ważny dzień: sprawdź, czy zdarzenie na niego wypadnie.</p>
+    <div class="row">
+      <div><label for="from">Od</label><input type="date" id="from"></div>
+      <div><label for="to">Do</label><input type="date" id="to"></div>
+      <button class="primary" id="calc">Oblicz</button>
+    </div>
+    <div class="result" id="result"></div>
+  </section>
+
+  <section class="card">
+    <h2>Twoje daty</h2>
+    <div class="row" style="margin-bottom:12px">
+      <div><label for="newDate">Nowy pierwszy dzień</label><input type="date" id="newDate"></div>
+      <button class="primary" id="add">Dodaj</button>
+    </div>
+    <div class="list">
+      <table>
+        <thead><tr><th>#</th><th>Pierwszy dzień</th><th>Koniec</th><th>Odstęp</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <details>
+      <summary>Wklej / eksportuj listę dat</summary>
+      <p class="msg" style="margin-top:8px">Jedna data na linię lub rozdzielone przecinkami. Formaty: DD.MM.RRRR lub RRRR-MM-DD.</p>
+      <textarea id="bulk"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="importAdd">Dodaj z pola</button>
+        <button id="importReplace">Zastąp wszystkie</button>
+        <button id="export">Pokaż obecne w polu</button>
+        <button id="reset">Usuń wszystkie daty</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>Ustawienia symulacji</summary>
+      <div class="row" style="margin-top:10px">
+        <div><label for="sims">Liczba symulacji</label><input type="number" id="sims" min="1000" max="100000" step="1000" value="10000"></div>
+        <div><label for="dur">Czas trwania (dni)</label><input type="number" id="dur" min="1" max="15" step="1" value="4"></div>
+        <div><label for="days">Dni do przodu</label><input type="number" id="days" min="30" max="730" step="10" value="200"></div>
+        <button id="rerun">Przelicz</button>
+      </div>
+    </details>
+    <div class="msg" id="msg"></div>
+  </section>
+</main>
+
+<script>
+const DEFAULT_DATES = []; // daty nie są zapisane w kodzie strony — wpisuje się je w module i trzymają się w przeglądarce oraz na prywatnym koncie
+const KEY = "prognoza-daty-v1";
+const DAY = 86400000;
+const DUR_KEY = "prognoza-czas-v1";
+function getDur() { return Math.max(1, Math.min(15, Math.round(+document.getElementById("dur").value || 4))); }
+
+// ---------- date helpers (UTC-based day numbers, no timezone drift) ----------
+function parseDate(s) {
+  s = s.trim();
+  let m = s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);
+  if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]) / DAY;
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY;
+  return null;
+}
+const toISO = d => new Date(d * DAY).toISOString().slice(0, 10);
+const toPL = d => { const x = new Date(d * DAY); return `${String(x.getUTCDate()).padStart(2,"0")}.${String(x.getUTCMonth()+1).padStart(2,"0")}.${x.getUTCFullYear()}`; };
+const toShort = d => { const x = new Date(d * DAY); return `${String(x.getUTCDate()).padStart(2,"0")}.${String(x.getUTCMonth()+1).padStart(2,"0")}`; };
+const WD = ["nd","pn","wt","śr","cz","pt","sb"];
+const weekday = d => WD[new Date(d * DAY).getUTCDay()];
+const todayNum = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / DAY; };
+
+// ---------- storage ----------
+let dates = load();
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const a = JSON.parse(raw); if (Array.isArray(a) && a.length) return a; }
+  } catch (e) {}
+  return DEFAULT_DATES.map(parseDate).filter(x => x !== null);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(dates)); } catch (e) {} }
+function normalize() { dates = [...new Set(dates)].sort((a, b) => a - b); }
+
+// ---------- simulation ----------
+let sim = null; // { start, days, daily: Float64Array, hits: Array<Uint16Array> }
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function stats() {
+  const iv = [];
+  for (let i = 1; i < dates.length; i++) iv.push(dates[i] - dates[i - 1]);
+  const mean = iv.reduce((a, b) => a + b, 0) / iv.length;
+  const std = Math.sqrt(iv.reduce((a, b) => a + (b - mean) ** 2, 0) / iv.length);
+  return { iv, mean, std, min: Math.min(...iv), max: Math.max(...iv) };
+}
+function runSim() {
+  if (dates.length < 3) { sim = null; return; }
+  const N = Math.max(1000, Math.min(100000, +document.getElementById("sims").value || 10000));
+  const D = Math.max(30, Math.min(730, +document.getElementById("days").value || 200));
+  const { mean, std } = stats();
+  const last = dates[dates.length - 1];
+  const counts = new Float64Array(D + 1);
+  const hits = new Array(N);
+  for (let s = 0; s < N; s++) {
+    let off = 0; const h = [];
+    while (true) {
+      off += Math.max(1, Math.round(mean + std * gauss()));
+      if (off > D) break;
+      counts[off]++; h.push(off);
+    }
+    hits[s] = h;
+  }
+  const daily = counts.map(c => c / N);
+  const L = getDur();
+  // P(day i is inside an event) = sum of start probs over days i-L+1..i
+  // (cycles are much longer than L, so one simulation never has two overlapping events);
+  // the known event starting at the last date covers days 0..L-1
+  const inEvent = new Float64Array(D + 1);
+  for (let i = 0; i <= D; i++) {
+    let p = i <= L - 1 ? 1 : 0;
+    for (let k = Math.max(1, i - L + 1); k <= i; k++) p += daily[k];
+    inEvent[i] = Math.min(1, p);
+  }
+  sim = { start: last, days: D, daily, inEvent, hits, N, L };
+}
+// probability that the event (L days long) overlaps [a, b] at least partly
+function overlapProb(a, b) {
+  if (!sim) return 0;
+  if (a <= sim.start + sim.L - 1 && b >= sim.start) return 1; // known current/last event
+  return rangeProb(a - sim.L + 1, b);
+}
+// probability that at least one FIRST DAY falls in [a, b] (day numbers)
+function rangeProb(a, b) {
+  if (!sim) return 0;
+  const lo = a - sim.start, hi = b - sim.start;
+  let n = 0;
+  for (const h of sim.hits) { for (const o of h) { if (o >= lo && o <= hi) { n++; break; } } }
+  return n / sim.N;
+}
+
+// ---------- rendering ----------
+const $ = id => document.getElementById(id);
+function renderStats() {
+  const el = $("stats");
+  if (dates.length < 3) { el.innerHTML = `<p class="msg" style="font-size:.95rem;line-height:1.5">Dodaj co najmniej 3 daty, żeby policzyć prognozę. Możesz je dodawać pojedynczo w sekcji <b>Twoje daty</b> albo wkleić całą listę w <b>Wklej / eksportuj listę dat</b>.<br>Zaloguj się (☁️ w prawym górnym rogu), a daty będą się same zapisywać na Twoim koncie i pojawią się na każdym urządzeniu.</p>`; return; }
+  const s = stats();
+  const last = dates[dates.length - 1];
+  // most likely next day = peak of the first cycle (within mean ± 3 std)
+  let peak = 1, best = 0;
+  const lim = Math.min(sim.days, Math.round(s.mean + 3 * s.std));
+  for (let i = 1; i <= lim; i++) if (sim.daily[i] > best) { best = sim.daily[i]; peak = i; }
+  const L = sim.L;
+  const next = last + peak;
+  const lo = last + Math.round(s.mean - s.std), hi = last + Math.round(s.mean + s.std);
+  const pWin = rangeProb(lo, hi);
+  const today = todayNum();
+  const daysTo = next - today;
+  const ongoing = today >= last && today <= last + L - 1;
+  const pToday = today > last && today - last <= sim.days ? sim.inEvent[today - last] : (ongoing ? 1 : 0);
+  el.innerHTML = `
+    <div class="stat hl"><div class="k">Najbardziej prawdopodobny termin</div><div class="v">${toShort(next)} – ${toShort(next + L - 1)} <small>${weekday(next)}–${weekday(next + L - 1)}</small></div></div>
+    <div class="stat"><div class="k">Typowe okno startu (±1σ)</div><div class="v">${toShort(lo)} – ${toShort(hi)} <small>${Math.round(pWin*100)}%</small></div></div>
+    <div class="stat"><div class="k">Do początku</div><div class="v">${daysTo >= 0 ? daysTo : "—"} <small>${daysTo < 0 ? "termin minął" : "dni"}</small></div></div>
+    <div class="stat"><div class="k">Dziś</div><div class="v">${ongoing ? `trwa <small>dzień ${today - last + 1} z ${L}</small>` : `${Math.round(pToday*100)}% <small>szansy, że trwa</small>`}</div></div>
+    <div class="stat"><div class="k">Ostatnie zdarzenie</div><div class="v">${toShort(last)} – ${toShort(last + L - 1)}</div></div>
+    <div class="stat"><div class="k">Średni odstęp</div><div class="v">${s.mean.toFixed(1)} <small>± ${s.std.toFixed(1)} dni</small></div></div>
+    <div class="stat"><div class="k">Zakres odstępów</div><div class="v">${s.min}–${s.max} <small>dni, n=${s.iv.length}</small></div></div>`;
+}
+
+function renderList() {
+  const tb = $("tbody");
+  const rows = [];
+  for (let i = dates.length - 1; i >= 0; i--) {
+    const gap = i > 0 ? dates[i] - dates[i - 1] : null;
+    rows.push(`<tr><td class="num">${i + 1}</td><td class="num">${toPL(dates[i])} <span style="color:var(--muted)">${weekday(dates[i])}</span></td>
+      <td class="num" style="color:var(--muted)">${toPL(dates[i] + getDur() - 1)}</td>
+      <td class="num">${gap === null ? "—" : gap + " dni"}</td>
+      <td style="text-align:right"><button class="x" title="Usuń" data-i="${i}">×</button></td></tr>`);
+  }
+  tb.innerHTML = rows.join("");
+}
+
+let hoverIdx = -1;
+function renderChart() {
+  const cv = $("chart"), ctx = cv.getContext("2d");
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (!sim) return;
+  const css = getComputedStyle(document.documentElement);
+  const C = n => css.getPropertyValue(n).trim();
+  const pad = { l: 44, r: 10, t: 10, b: 34 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const n = sim.days;
+  const maxY = Math.max(0.05, Math.ceil(Math.max(...sim.inEvent.slice(1)) * 10) / 10);
+  const x = i => pad.l + ((i - 0.5) / n) * pw;
+  const y = v => pad.t + ph - (v / maxY) * ph;
+  const bw = Math.max(1, pw / n - 1);
+
+  // range highlight
+  const a = parseDate($("from").value || ""), b = parseDate($("to").value || "");
+  if (a !== null && b !== null && b >= a) {
+    const ia = Math.max(1, a - sim.start), ib = Math.min(n, b - sim.start);
+    if (ib >= ia) { ctx.fillStyle = C("--range"); ctx.fillRect(x(ia), pad.t, x(ib + 1) - x(ia), ph); }
+  }
+  // grid + y labels
+  ctx.strokeStyle = C("--line"); ctx.fillStyle = C("--muted"); ctx.font = "11px system-ui"; ctx.lineWidth = 1;
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const steps = 5;
+  for (let k = 0; k <= steps; k++) {
+    const v = maxY * k / steps, yy = Math.round(y(v)) + .5;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+    ctx.fillText(Math.round(v * 100) + "%", pad.l - 6, yy);
+  }
+  // today line
+  const t = todayNum() - sim.start;
+  if (t >= 1 && t <= n) {
+    ctx.strokeStyle = C("--muted"); ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(x(t) + bw / 2, pad.t); ctx.lineTo(x(t) + bw / 2, pad.t + ph); ctx.stroke();
+    ctx.setLineDash([]); ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("dziś", x(t) + bw / 2 + 4, pad.t + 2);
+  }
+  // bars: "event ongoing" (light) behind "first day" (dark)
+  for (let i = 1; i <= n; i++) {
+    const v = sim.inEvent[i]; if (!v) continue;
+    ctx.fillStyle = i === hoverIdx ? C("--muted") : C("--span");
+    ctx.fillRect(x(i), y(v), bw, pad.t + ph - y(v));
+  }
+  for (let i = 1; i <= n; i++) {
+    const v = sim.daily[i]; if (!v) continue;
+    ctx.fillStyle = i === hoverIdx ? C("--text") : C("--accent");
+    ctx.fillRect(x(i), y(v), bw, pad.t + ph - y(v));
+  }
+  // x labels (weekly)
+  ctx.fillStyle = C("--muted"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const every = n > 300 ? 28 : n > 120 ? 14 : 7;
+  for (let i = every; i <= n; i += every) ctx.fillText(toShort(sim.start + i), x(i) + bw / 2, pad.t + ph + 8);
+
+  cv._geom = { pad, pw, n };
+}
+
+function renderResult() {
+  const a = parseDate($("from").value || ""), b = parseDate($("to").value || "");
+  const el = $("result");
+  if (!sim || a === null || b === null) { el.textContent = ""; return; }
+  if (b < a) { el.textContent = "Data końcowa musi być po początkowej."; return; }
+  if (b < sim.start) { el.textContent = "Ten zakres jest przed ostatnią zapisaną datą."; return; }
+  if (a - sim.start > sim.days) { el.textContent = `Zakres wykracza poza horyzont symulacji (${sim.days} dni). Zwiększ go w ustawieniach.`; return; }
+  const pOver = overlapProb(a, b), pStart = rangeProb(a, b);
+  const B = t => `<b style="font-size:1rem;color:inherit">${t}</b>`;
+  el.innerHTML = `Od ${B(toPL(a))} do ${B(toPL(b))}:
+    <div style="margin-top:8px">Szansa, że zdarzenie będzie trwać choć jeden dzień w tym zakresie: <b>${(pOver * 100).toFixed(1)}%</b></div>
+    <div style="margin-top:4px;font-size:.95rem;color:var(--muted)">Szansa, że w tym zakresie wypadnie pierwszy dzień: ${(pStart * 100).toFixed(1)}%</div>`;
+}
+
+function refresh() {
+  normalize(); save(); runSim();
+  renderStats(); renderList(); renderChart(); renderResult();
+}
+function flash(t) { $("msg").textContent = t; clearTimeout(flash._t); flash._t = setTimeout(() => $("msg").textContent = "", 3500); }
+
+// ---------- events ----------
+$("add").onclick = () => {
+  const d = parseDate($("newDate").value || "");
+  if (d === null) return flash("Wybierz datę.");
+  if (dates.includes(d)) return flash("Ta data już jest na liście.");
+  dates.push(d); refresh(); flash(`Dodano ${toPL(d)}.`);
+};
+$("tbody").onclick = e => {
+  const btn = e.target.closest("button[data-i]"); if (!btn) return;
+  const d = dates[+btn.dataset.i];
+  if (confirm(`Usunąć ${toPL(d)}?`)) { dates.splice(+btn.dataset.i, 1); refresh(); }
+};
+function parseBulk() {
+  const parts = $("bulk").value.split(/[\s,;"']+/).filter(Boolean);
+  const ok = [], bad = [];
+  for (const p of parts) { const d = parseDate(p); d === null ? bad.push(p) : ok.push(d); }
+  return { ok, bad };
+}
+$("importAdd").onclick = () => {
+  const { ok, bad } = parseBulk(); dates.push(...ok); refresh();
+  flash(`Dodano ${ok.length} dat${bad.length ? `, pominięto: ${bad.slice(0, 5).join(", ")}` : ""}.`);
+};
+$("importReplace").onclick = () => {
+  const { ok, bad } = parseBulk();
+  if (ok.length < 3) return flash("Potrzeba co najmniej 3 poprawnych dat.");
+  if (!confirm(`Zastąpić wszystkie daty (${dates.length}) nowymi (${ok.length})?`)) return;
+  dates = ok; refresh(); flash(`Wczytano ${ok.length} dat${bad.length ? `, pominięto: ${bad.slice(0, 5).join(", ")}` : ""}.`);
+};
+$("export").onclick = () => { $("bulk").value = dates.map(toPL).join("\n"); $("bulk").select(); };
+$("reset").onclick = () => {
+  if (!dates.length || !confirm("Usunąć wszystkie daty z tego urządzenia (i z konta, jeśli jesteś zalogowana)?")) return;
+  dates = []; refresh();
+};
+$("rerun").onclick = refresh;
+$("dur").onchange = () => {
+  $("dur").value = getDur(); $("durLbl").textContent = getDur();
+  try { localStorage.setItem(DUR_KEY, getDur()); } catch (e) {}
+  refresh();
+};
+$("calc").onclick = () => { renderResult(); renderChart(); };
+$("from").onchange = $("to").onchange = () => { renderResult(); renderChart(); };
+
+const cv = $("chart"), tip = $("tip");
+cv.onmousemove = e => {
+  if (!sim || !cv._geom) return;
+  const { pad, pw, n } = cv._geom, r = cv.getBoundingClientRect();
+  const i = Math.round(((e.clientX - r.left - pad.l) / pw) * n + 0.5);
+  if (i < 1 || i > n) { cv.onmouseleave(); return; }
+  if (i !== hoverIdx) { hoverIdx = i; renderChart(); }
+  const d = sim.start + i;
+  tip.style.display = "block";
+  tip.style.left = (e.clientX - r.left) + "px"; tip.style.top = (e.clientY - r.top) + "px";
+  tip.textContent = `${toPL(d)} (${weekday(d)}) · trwa: ${(sim.inEvent[i] * 100).toFixed(0)}% · start: ${(sim.daily[i] * 100).toFixed(1)}%`;
+};
+cv.onmouseleave = () => { tip.style.display = "none"; if (hoverIdx !== -1) { hoverIdx = -1; renderChart(); } };
+cv.addEventListener("touchmove", e => { const t = e.touches[0]; cv.onmousemove({ clientX: t.clientX, clientY: t.clientY }); }, { passive: true });
+cv.addEventListener("touchend", () => setTimeout(cv.onmouseleave, 1500));
+window.addEventListener("resize", renderChart);
+
+// ---------- init ----------
+$("newDate").value = toISO(todayNum());
+try { const v = localStorage.getItem(DUR_KEY); if (v) $("dur").value = v; } catch (e) {}
+$("durLbl").textContent = getDur();
+normalize(); runSim();
+if (sim) {
+  const s = stats(), last = dates[dates.length - 1];
+  $("from").value = toISO(last + Math.round(s.mean - s.std));
+  $("to").value = toISO(last + Math.round(s.mean + s.std));
+}
+renderStats(); renderList(); renderChart(); renderResult();
+/* zapis w chmurze (konto.js) — prywatnie, tylko dla zalogowanej osoby */
+window.KONTO_GRA = { id: 'prognoza',
+  get: () => ({ dates, dur: getDur() }),
+  set: d => { if (!d || !Array.isArray(d.dates)) return;
+    dates = d.dates.filter(x => Number.isInteger(x) && x > 0 && x < 100000);
+    if (d.dur) { $("dur").value = d.dur; $("durLbl").textContent = getDur(); try { localStorage.setItem(DUR_KEY, getDur()); } catch (e) {} }
+    refresh();
+    if (sim && !$("from").value) { const s = stats(), last = dates[dates.length - 1]; $("from").value = toISO(last + Math.round(s.mean - s.std)); $("to").value = toISO(last + Math.round(s.mean + s.std)); renderResult(); renderChart(); } },
+  isEmpty: d => !d.dates.length,
+  summary: d => d.dates.length ? `${d.dates.length} dat, ostatnia ${toPL(Math.max(...d.dates))}` : 'brak dat' };
+</script>
+<script type="module" src="../konto.js"></script>
+</body>
+</html>

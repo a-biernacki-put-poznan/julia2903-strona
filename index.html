@@ -83,11 +83,16 @@ const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').re
 const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza'};
 const cards=[...document.querySelectorAll('a.g')].map(a=>({a,t:norm(a.textContent+' '+(KW[a.getAttribute('href')]||''))}));
 const q=document.getElementById('q'),qx=document.getElementById('qx');
+const h=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return(x>>>0).toString(36)};
+const SEKRET='jd33lb',extra=document.getElementById('extra');
+extra.style.display='none';
+extra.innerHTML='<a class="g" href="prognoza/" style="border-color:#c2410c"><div class="ico" style="background:#fde4d6"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="44" rx="7" fill="#fff" stroke="#c2410c" stroke-width="3"/><path d="M8 24h48" stroke="#c2410c" stroke-width="3"/><path d="M20 8v8M44 8v8" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/><g fill="#f5b48f"><rect x="15" y="40" width="6" height="10" rx="1"/><rect x="25" y="34" width="6" height="16" rx="1"/><rect x="35" y="30" width="6" height="20" rx="1"/><rect x="45" y="38" width="6" height="12" rx="1"/></g><rect x="35" y="30" width="6" height="20" rx="1" fill="#c2410c"/></svg></div><div><b>Prognoza</b><span>Prognoza kolejnego pierwszego dnia</span></div><div class="go">›</div></a>';
 function run(){const v=norm(q.value),words=v.split(' ').filter(Boolean);let n=0;
   cards.forEach(c=>{const ok=words.every(w=>c.t.includes(w));c.a.style.display=ok?'':'none';if(ok)n++});
   qx.style.display=q.value?'block':'none';
   document.getElementById('qv').textContent=q.value.trim();document.getElementById('empty').style.display=n||!v?'none':'block';
-  if(window.UKRYTE)window.UKRYTE(v.replace(/ /g,''));}
+  const sec=h(v.replace(/ /g,''))===SEKRET;extra.style.display=sec?'block':'none';
+  if(sec)document.getElementById('empty').style.display='none';}
 q.addEventListener('input',run);qx.onclick=()=>{q.value='';run();q.focus()};
 }
 </script>
