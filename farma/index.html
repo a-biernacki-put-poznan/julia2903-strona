@@ -86,6 +86,9 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .modal ul{padding-left:18px;margin:8px 0 14px}
 .unl{display:flex;align-items:center;gap:8px;padding:4px 0}.unl svg{width:32px;height:32px;flex:none}
 .note{font-size:13px;opacity:.7;margin:8px 4px 0}
+.saverow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.saverow .btn{min-height:50px;font-size:15px}
+.savetxt{width:100%;min-height:90px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:12px/1.35 ui-monospace,monospace;padding:8px;word-break:break-all}
 @keyframes spin{to{transform:rotate(360deg)}}
 .blades{transform-box:fill-box;transform-origin:center;animation:spin 6s linear infinite}
 @media(prefers-reduced-motion:reduce){.t.ripe>svg,.blades{animation:none}}
@@ -102,7 +105,9 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
   <button class="harvest" id="harvestAll">Zbierz wszystko, co dojrzało</button>
   <div class="tabs" id="tabs"></div>
   <div class="panel" id="panel"></div>
-  <p class="note">Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Postęp zapisuje się w tej przeglądarce.</p>
+  <div class="saverow"><button class="btn gold" data-savegame>💾 Zapisz grę</button><button class="btn sec" data-loadgame>📂 Wczytaj grę</button></div>
+  <input type="file" id="loadFile" accept=".txt,.json,text/plain,application/json" hidden>
+  <p class="note">Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Postęp zapisuje się sam w tej przeglądarce. Żeby grać na innym urządzeniu, kliknij 💾 Zapisz grę, a tam 📂 Wczytaj grę.</p>
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div id="mbody"></div></div>
@@ -413,6 +418,13 @@ function collect(i){const a=S.an[i];if(!aniReady(a))return 0;add(ANI[a.k].prod,1
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.savegame!==undefined)return saveModal();
+ if(d.loadgame!==undefined)return loadModal();
+ if(d.savefile!==undefined)return saveFile();
+ if(d.copycode!==undefined)return copyCode();
+ if(d.pickfile!==undefined)return $('loadFile').click();
+ if(d.tryload!==undefined)return tryLoad($('loadTxt').value);
+ if(d.doload!==undefined)return doLoad();
  if(d.i!==undefined)return act(+d.i);
  if(d.tool){tool=d.tool;return renderTools()}
  if(d.seed){seed=d.seed;return renderTools()}
@@ -438,6 +450,48 @@ document.addEventListener('click',e=>{
  if(d.reset!==undefined)return modal(`<h2>Zacząć od nowa?</h2><p>Stracisz całą farmę.</p><button class="btn" data-doreset>Tak, od nowa</button> <button class="btn sec" data-close>Anuluj</button>`);
  if(d.doreset!==undefined){S=fresh();S.orders=[newOrder(),newOrder(),newOrder()];$('modal').classList.remove('show');tab='sklep';return render()}
 });
+/* ---------- zapis i wczytywanie gry ---------- */
+const enc=t=>{const by=new TextEncoder().encode(t);let b='';for(let i=0;i<by.length;i+=0x8000)b+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(b)};
+const dec=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
+const saveCode=()=>{save();return'FARMA1:'+enc(JSON.stringify(S))};
+function parseSave(t){const raw=(t||'').trim();let d=null;
+ try{d=raw.startsWith('FARMA1:')?JSON.parse(dec(raw.slice(7).replace(/\s+/g,''))):JSON.parse(raw)}catch(e){return null}
+ return d&&Array.isArray(d.tiles)&&d.tiles.length===48&&typeof d.money==='number'&&Array.isArray(d.an)&&d.inv&&d.seeds?d:null}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function saveModal(){
+ modal(`<h2>Zapisz grę</h2><p>Zapis zawiera całą farmę: poziom <b>${S.lv}</b>, <b>${zl(S.money)}</b>, dom: <b>${HOUSE[S.dom].n}</b>. Zapisz go do pliku albo skopiuj kod, a na innym urządzeniu kliknij <b>📂 Wczytaj grę</b>.</p>
+ <textarea class="savetxt" id="saveTxt" readonly>${saveCode()}</textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn gold" data-savefile>Zapisz do pliku</button><button class="btn" data-copycode>Kopiuj kod</button><button class="btn sec" data-close>Zamknij</button></div>
+ <p class="note" id="saveInfo"></p>`)}
+function saveFile(){
+ try{const blob=new Blob([saveCode()],{type:'text/plain'}),url=URL.createObjectURL(blob),a=document.createElement('a'),dt=new Date();
+  a.href=url;a.download=`farma-julii-poziom-${S.lv}-${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}.txt`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  $('saveInfo').textContent='Plik zapisany (zwykle w folderze Pobrane). Wyślij go sobie na drugie urządzenie albo skopiuj kod.';
+ }catch(e){$('saveInfo').textContent='Ta przeglądarka nie zapisuje plików — skopiuj kod.'}}
+async function copyCode(){const ta=$('saveTxt');
+ try{await navigator.clipboard.writeText(ta.value);$('saveInfo').textContent='Kod skopiowany ✔ Wklej go np. w wiadomości do siebie, a na drugim urządzeniu w 📂 Wczytaj grę.'}
+ catch(e){ta.focus();ta.select();try{document.execCommand('copy');$('saveInfo').textContent='Kod skopiowany ✔'}catch(e2){$('saveInfo').textContent='Zaznacz kod w polu i skopiuj go ręcznie.'}}}
+let pendingSave=null;
+function loadModal(){pendingSave=null;
+ modal(`<h2>Wczytaj grę</h2><p>Wybierz plik zapisu albo wklej skopiowany kod. Wczytany zapis zastąpi farmę na tym urządzeniu.</p>
+ <button class="btn gold" data-pickfile>Wybierz plik zapisu</button>
+ <p style="margin:12px 0 4px">albo wklej kod:</p><textarea class="savetxt" id="loadTxt" placeholder="FARMA1:…"></textarea>
+ <div id="loadInfo"></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="loadBtns"><button class="btn" data-tryload>Wczytaj</button><button class="btn sec" data-close>Anuluj</button></div>`)}
+function tryLoad(t){const d=parseSave(t);
+ if(!d){$('loadInfo').innerHTML='<p class="no">To nie wygląda na zapis farmy. Sprawdź, czy skopiowałeś cały kod.</p>';return}
+ pendingSave=d;
+ $('loadInfo').innerHTML=`<p><b>Znaleziono zapis:</b> poziom ${esc(d.lv||1)}, ${zl(Math.floor(d.money))}, dom: ${esc((HOUSE[d.dom||0]||HOUSE[0]).n)}, zebrane plony: ${esc((d.stats&&d.stats.harv)||0)}.<br>Teraz masz: poziom ${S.lv}, ${zl(S.money)}.</p>`;
+ $('loadBtns').innerHTML='<button class="btn gold" data-doload>Tak, wczytaj ten zapis</button><button class="btn sec" data-close>Anuluj</button>'}
+function doLoad(){if(!pendingSave)return;S=pendingSave;pendingSave=null;
+ S.lv=S.lv||1;S.xp=S.xp||0;S.stats=S.stats||{harv:0,earned:0};S.homes=S.homes||{};S.mach=S.mach||{};S.orders=Array.isArray(S.orders)?S.orders:[];
+ S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});
+ if(!S.orders.length)S.orders=[newOrder(),newOrder(),newOrder()];S.orders.forEach(o=>o.seen=1);
+ $('modal').classList.remove('show');clockCheck();decay();tab='sklep';render();sig=stateSig();toast('Wczytano zapis farmy ✔')}
+$('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ const r=new FileReader();r.onload=()=>{$('loadTxt').value=String(r.result).trim().slice(0,2e6);tryLoad($('loadTxt').value)};r.readAsText(f)};
+
 $('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){const r=harvest(i,1);n+=r[0];x+=r[1]}});if(n)toast(`Zebrano ${n} plonów · +${x} XP`);render()};
 
 /* ---------- zegar gry ---------- */
