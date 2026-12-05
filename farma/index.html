@@ -487,7 +487,7 @@ function renderPanel(){
  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-tab="${k}">${n}${al[k]?'<span class="dot"></span>':''}</button>`).join('');
  let h='';
  if(tab==='sklep'){
-  h=`<h2>Nasiona</h2>`+Object.entries(C).map(([k,c])=>{const lk=S.lv<c.lv;return`<div class="row${lk?' locked':''}">${svg(produce(k))}<div class="g"><b>${c.n} · rośnie ${fmtT(c.t)}</b><span>sprzedaż ${zl(iSell(k))} · +${Math.max(2,Math.round(c.t/30))} XP za zbiór · masz ${S.seeds[k]||0}</span></div>${lk?lockTag(c.lv):`<button class="btn" data-buy="${k}" ${S.money<c.cost?'disabled':''}>${zl(c.cost)}</button><button class="btn sec" data-buy5="${k}" ${S.money<c.cost*5?'disabled':''}>×5</button>`}</div>`}).join('');
+  h=`<h2>Nasiona</h2>`+Object.entries(C).map(([k,c])=>{const lk=S.lv<c.lv;return`<div class="row${lk?' locked':''}">${svg(produce(k))}<div class="g"><b>${c.n} · rośnie ${fmtT(c.t)}</b><span>sprzedaż ${zl(iSell(k))} · +${Math.max(2,Math.round(c.t/30))} XP za zbiór · masz ${S.seeds[k]||0}</span></div>${lk?lockTag(c.lv):`<button class="btn" data-buy="${k}" ${S.money<c.cost?'disabled':''}>${zl(c.cost)}</button><button class="btn sec" data-buy5="${k}" ${S.money<c.cost*6?'disabled':''}>×6</button>`}</div>`}).join('');
   const nh=HOUSE[S.dom+1];
   h+=`<h2 style="margin-top:14px">Twój dom</h2><div class="row">${svg(houseIcon)}<div class="g"><b>Teraz: ${HOUSE[S.dom].n}</b><span>${S.dom?`premia +${S.dom*5}% do wszystkich cen sprzedaży`:'zarośnięta ruina po dziadku'}</span></div></div>`+(nh?`<div class="row${S.lv<nh.lv?' locked':''}"><div class="g"><b>Rozbuduj: ${nh.n}</b><span>${nh.d} Premia +5% do cen sprzedaży.${HOUSE[S.dom+2]?' Potem: '+HOUSE.slice(S.dom+2).map(x=>x.n).join(' → ')+'.':''}</span></div>${S.lv<nh.lv?lockTag(nh.lv):`<button class="btn gold" data-house ${S.money<nh.c?'disabled':''}>${zl(nh.c)}</button>`}</div>`:'<p>Masz już zamek — najwspanialszy dom na wsi!</p>');
   h+=`<h2 style="margin-top:14px">Ulepszenia</h2>`+UPG.filter(u=>u.ok()).map(u=>`<div class="row${S.lv<u.lv?' locked':''}"><div class="g"><b>${u.n}</b></div>${S.lv<u.lv?lockTag(u.lv):`<button class="btn" data-up="${u.k}" ${S.money<u.c?'disabled':''}>${zl(u.c)}</button>`}</div>`).join('');
@@ -594,7 +594,7 @@ document.addEventListener('click',e=>{
  if(d.seed){seed=d.seed;return renderTools()}
  if(d.tab){tab=d.tab;return renderPanel()}
  if(d.close!==undefined){$('modal').classList.remove('show');return showLevelUp()}
- if(d.buy||d.buy5){const k=d.buy||d.buy5,n=d.buy5?5:1;if(S.lv<C[k].lv||S.money<C[k].cost*n)return;S.money-=C[k].cost*n;S.seeds[k]=(S.seeds[k]||0)+n;seed=k;toast(`Kupiono: ${C[k].n} ×${n}`);return render()}
+ if(d.buy||d.buy5){const k=d.buy||d.buy5,n=d.buy5?6:1;if(S.lv<C[k].lv||S.money<C[k].cost*n)return;S.money-=C[k].cost*n;S.seeds[k]=(S.seeds[k]||0)+n;seed=k;toast(`Kupiono: ${C[k].n} ×${n}`);return render()}
  if(d.up){const u=UPG.find(x=>x.k===d.up);if(!u||S.lv<u.lv||S.money<u.c)return;S.money-=u.c;u.go();xp(10);
   toast('Ulepszenie kupione · +10 XP');return render()}
  if(d.house!==undefined){const nh=HOUSE[S.dom+1];if(!nh||S.lv<nh.lv||S.money<nh.c)return;S.money-=nh.c;S.dom++;xp(25*S.dom);
