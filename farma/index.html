@@ -196,17 +196,36 @@ function showLevelUp(){if(!pendingLv.length)return;const ls=pendingLv;pendingLv=
  modal(`<h2>Poziom ${ls[ls.length-1]}!</h2><p>Brawo, farmerze! ${u.length?'Odblokowano:':'Zdobywaj dalej XP, a odblokujesz kolejne rzeczy.'}</p>${u.map(([s,t])=>`<div class="unl">${svg(s)}<span>${t}</span></div>`).join('')}<p></p><button class="btn" data-close>Super!</button>`)}
 
 /* ---------- czas ---------- */
-function shift(d){S.tiles.forEach(t=>{if(t.at)t.at-=d;if(t.pt)t.pt-=d});S.an.forEach(a=>{if(a.at)a.at-=d;if(a.fed)a.fed-=d});for(const k in S.mach){const j=S.mach[k].job;if(j)j.at-=d}S.orders.forEach(o=>o.until-=d);S.enAt-=d}
+function shift(d){for(const k in (S.lots||{}))S.lots[k].forEach(l=>l.t-=d);S.tiles.forEach(t=>{if(t.at)t.at-=d;if(t.pt)t.pt-=d});S.an.forEach(a=>{if(a.at)a.at-=d;if(a.fed)a.fed-=d});for(const k in S.mach){const j=S.mach[k].job;if(j)j.at-=d}S.orders.forEach(o=>o.until-=d);S.enAt-=d}
 function clockCheck(){const n=now();if(n<S.last-2000)shift(S.last-n);S.last=n}
 function getEn(){const n=now();if(S.en>=S.max){S.enAt=n;return S.en}const g=Math.floor((n-S.enAt)/EN_MS);if(g>0){S.en=Math.min(S.max,S.en+g);S.enAt+=g*EN_MS;if(S.en>=S.max)S.enAt=n}return S.en}
 function spend(e){getEn();if(S.en<e){toast('Brak energii, farmerze — odnowi się za '+fmt((S.enAt+EN_MS-now())/1000));return false}if(S.en>=S.max)S.enAt=now();S.en-=e;return true}
 const tileEnd=t=>t.at+C[t.c].t*1000, ripe=t=>t.c&&!t.dead&&t.at&&now()>=tileEnd(t);
 const wiltAt=t=>t.at?tileEnd(t)+WILT:t.pt+WILT, warn=t=>t.c&&!t.dead&&(!t.at||ripe(t))&&wiltAt(t)-now()<DAY;
-function decay(){let w=0;const run=[];S.tiles.forEach(t=>{if(t.c&&!t.dead&&now()>=wiltAt(t)){t.dead=1;w++}});
+/* ---------- psucie się jedzenia w spichlerzu ---------- */
+// dni do zepsucia: owoce i warzywa 3, przetwory z nich 7, jajka i mleko 2; reszta się nie psuje
+const SPOIL={rz:3,ma:3,zi:3,ku:3,po:3,tr:3,dy:3,wi:3,sok:7,chipsy:7,przecier:7,dzem:7,zupa:7,jaj:2,mle:2};
+// partie (lots) pamiętają, kiedy rzecz trafiła do spichlerza; zużywa się najpierw najstarsze
+function syncLots(){S.lots=S.lots&&typeof S.lots==='object'?S.lots:{};const t=now();
+ for(const k in S.inv){const n=Math.max(0,S.inv[k]|0);if(!SPOIL[k]||!n){delete S.lots[k];continue}
+  const L=(Array.isArray(S.lots[k])?S.lots[k]:[]).filter(l=>l&&l.n>0&&l.t>0);let sum=L.reduce((a,l)=>a+l.n,0);
+  if(n>sum)L.push({n:n-sum,t});
+  else if(n<sum){let r=sum-n;while(r>0&&L.length){const x=Math.min(r,L[0].n);L[0].n-=x;r-=x;if(!L[0].n)L.shift()}}
+  S.lots[k]=L}
+ for(const k in S.lots)if(!S.inv[k]||!SPOIL[k])delete S.lots[k]}
+const spoilAt=(k,l)=>l.t+SPOIL[k]*DAY;
+function soonLots(){const o=[];for(const k in S.lots)for(const l of S.lots[k]){const left=spoilAt(k,l)-now();if(left<DAY&&left>0)o.push([k,l,left])}return o}
+function spoil(){syncLots();const gone={};
+ for(const k in S.lots){const L=S.lots[k];while(L.length&&now()>=spoilAt(k,L[0])){const l=L.shift();gone[k]=(gone[k]||0)+l.n;S.inv[k]=Math.max(0,have(k)-l.n)}if(!L.length)delete S.lots[k]}
+ return gone}
+function warnSoon(){const nw=soonLots().filter(([,l])=>!l.w);if(!nw.length)return;nw.forEach(([,l])=>l.w=1);
+ const by={};nw.forEach(([k,l])=>by[k]=(by[k]||0)+l.n);
+ toast('Uwaga! W ciągu doby zepsuje się: '+Object.entries(by).map(([k,n])=>`${n}× ${iName(k)}`).join(', ')+' — sprzedaj albo przerób!')}
+function decay(){let w=0;const run=[];const gone=spoil(),gk=Object.keys(gone);S.tiles.forEach(t=>{if(t.c&&!t.dead&&now()>=wiltAt(t)){t.dead=1;w++}});
  S.an=S.an.filter(a=>{if(now()-a.fed>=RUN){run.push(a);return false}return true});
- if(w||run.length){const msg=`<h2>Ojej, farmerze!</h2>${w?`<p>${w} ${w===1?'roślina zwiędła':(w%10>=2&&w%10<=4&&!(w%100>=12&&w%100<=14))?'rośliny zwiędły':'roślin zwiędło'}, bo przez 3 dni nikt ${w===1?'jej':'ich'} nie podlał ani nie zebrał. Oczyść grządki motyką.</p>`:''}${run.length?`<p>${run.length===1?'Z farmy uciekło zwierzę, bo nikt go nie karmił':'Z farmy uciekły zwierzęta, bo nikt ich nie karmił'} przez miesiąc: ${run.map(a=>`<b>${a.name}</b> (${ANI[a.k].n.toLowerCase()})`).join(', ')}.</p>`:''}<button class="btn" data-close>Rozumiem</button>`;
-  if($('modal').classList.contains('show'))toast('Coś zwiędło albo uciekło — sprawdź farmę');else modal(msg)}
- return w||run.length}
+ if(w||run.length||gk.length){const msg=`<h2>Ojej, farmerze!</h2>${gk.length?`<p>W spichlerzu zepsuło się jedzenie, bo nikt go nie sprzedał ani nie przerobił: ${gk.map(k=>`<b>${gone[k]}× ${iName(k)}</b>`).join(', ')}.</p>`:''}${w?`<p>${w} ${w===1?'roślina zwiędła':(w%10>=2&&w%10<=4&&!(w%100>=12&&w%100<=14))?'rośliny zwiędły':'roślin zwiędło'}, bo przez 3 dni nikt ${w===1?'jej':'ich'} nie podlał ani nie zebrał. Oczyść grządki motyką.</p>`:''}${run.length?`<p>${run.length===1?'Z farmy uciekło zwierzę, bo nikt go nie karmił':'Z farmy uciekły zwierzęta, bo nikt ich nie karmił'} przez miesiąc: ${run.map(a=>`<b>${a.name}</b> (${ANI[a.k].n.toLowerCase()})`).join(', ')}.</p>`:''}<button class="btn" data-close>Rozumiem</button>`;
+  if($('modal').classList.contains('show'))toast('Coś się zepsuło, zwiędło albo uciekło — sprawdź farmę');else modal(msg)}
+ return w||run.length||gk.length}
 const aniEnd=a=>a.at+ANI[a.k].t*1000, aniReady=a=>a.at&&now()>=aniEnd(a);
 const jobEnd=k=>{const j=S.mach[k].job;return j.at+M[k].r[j.r].t*1000}, jobDone=k=>S.mach[k]?.job&&now()>=jobEnd(k);
 
@@ -336,7 +355,7 @@ function renderTools(){
  $('seeds').innerHTML=tool!=='seed'?'':ks.length?ks.map(k=>`<button class="chip${seed===k?' on':''}" data-seed="${k}">${svg(produce(k))}${C[k].n} ×${S.seeds[k]} · ${fmtT(C[k].t)}</button>`).join(''):'<span class="note">Brak nasion — kup je w zakładce Sklep.</span>';
 }
 const TABS=[['sklep','Sklep'],['spich','Spichlerz'],['zwierz','Zwierzęta'],['maszyny','Maszyny'],['zad','Zadania']];
-function alerts(){return{zwierz:S.an.some(aniReady),maszyny:Object.keys(S.mach).some(jobDone),zad:S.orders.some(orderOk)}}
+function alerts(){return{zwierz:S.an.some(aniReady),maszyny:Object.keys(S.mach).some(jobDone),zad:S.orders.some(orderOk),spich:soonLots().length>0}}
 const canMake=r=>Object.entries(r.in).every(([k,n])=>have(k)>=n);
 function recipeHtml(mk,r,ri,own){
  const inSum=Object.entries(r.in).reduce((a,[k,n])=>a+iSell(k)*n,0),gain=iSell(r.out)-inSum,rl=recLv(mk,r);
@@ -357,7 +376,9 @@ function renderPanel(){
  }
  if(tab==='spich'){
   const items=Object.entries(S.inv).filter(([,n])=>n>0);const val=items.reduce((a,[k,n])=>a+n*iSell(k),0);
-  h=`<h2>Spichlerz</h2>`+(items.length?items.map(([k,n])=>`<div class="row">${svg(produce(k))}<div class="g"><b>${iName(k)} ×${n}</b><span>${zl(iSell(k))} / szt.</span></div><button class="btn sec" data-sell1="${k}">Sprzedaj 1</button><button class="btn" data-sell="${k}">Wszystkie</button></div>`).join('')+`<div class="row"><div class="g"><b>Wartość spichlerza</b><span class="money">${zl(val)}</span></div><button class="btn gold" data-sellall>Sprzedaj wszystko</button></div>`:'<p>Pusto. Zbieraj plony, a potem sprzedawaj je tutaj albo przerabiaj w maszynach na droższe przetwory.</p>')+`<p class="note">Za sprzedaż dostajesz 1 XP za każde 10 Jl.</p>`;
+  const fr=(k,n)=>{const L=S.lots[k];if(!SPOIL[k]||!L||!L.length)return SPOIL[k]?'':' · nie psuje się';const left=spoilAt(k,L[0])-now(),n0=L[0].n,more=L.length>1?` (reszta później)`:'';
+   return left<DAY?` · <span class="warnt">⚠️ ${n0<n?n0+' szt. ':''}zepsuje się za ${cd(spoilAt(k,L[0]))}!</span>`:` · świeże jeszcze ${cd(spoilAt(k,L[0]))}${n0<n?` (${n0} szt.)`+more:''}`};
+  h=`<h2>Spichlerz</h2>`+(items.length?items.map(([k,n])=>`<div class="row">${svg(produce(k))}<div class="g"><b>${iName(k)} ×${n}</b><span>${zl(iSell(k))} / szt.${fr(k,n)}</span></div><button class="btn sec" data-sell1="${k}">Sprzedaj 1</button><button class="btn" data-sell="${k}">Wszystkie</button></div>`).join('')+`<div class="row"><div class="g"><b>Wartość spichlerza</b><span class="money">${zl(val)}</span></div><button class="btn gold" data-sellall>Sprzedaj wszystko</button></div>`:'<p>Pusto. Zbieraj plony, a potem sprzedawaj je tutaj albo przerabiaj w maszynach na droższe przetwory.</p>')+`<p class="note">Za sprzedaż dostajesz 1 XP za każde 10 Jl. Jedzenie się psuje: owoce i warzywa po 3 dniach, przetwory z nich (soki, frytki, przeciery, dżemy, zupa) po tygodniu, jajka i mleko po 2 dniach. Dzień wcześniej pojawi się ostrzeżenie. Sprzedajesz i przerabiasz zawsze najpierw najstarsze sztuki.</p>`;
  }
  if(tab==='zwierz'){
   h=`<h2>Zwierzęta</h2><p class="note" style="margin:0 0 8px">Nakarm zwierzę swoim plonem, a po pewnym czasie da produkt. Zwierzę, którego nie nakarmisz przez miesiąc, ucieknie z farmy.</p>`;
@@ -385,7 +406,7 @@ function renderPanel(){
  }
  $('panel').innerHTML=h;
 }
-function render(){drawScene();renderHud();renderField();renderTools();renderPanel();save();showLevelUp()}
+function render(){syncLots();drawScene();renderHud();renderField();renderTools();renderPanel();save();showLevelUp()}
 
 /* ---------- logika ---------- */
 const WHO=['Pani Halina','Pan Zdzisiek','Babcia Jadzia','Sołtys Marek','Kasia z piekarni'];
@@ -523,9 +544,9 @@ $('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){con
 
 /* ---------- zegar gry ---------- */
 let sig='';
-function stateSig(){return S.tiles.slice(0,S.rows*6).map(t=>t.dead?'d':warn(t)?'w':ripe(t)?1:t.c&&t.at?Math.min(2,Math.floor((now()-t.at)/(C[t.c].t*1000)*3)):0).join('')+'|'+S.an.map(aniReady).join()+'|'+Object.keys(S.mach).map(jobDone).join()+'|'+getEn()+'|'+new Date().getHours()}
+function stateSig(){return S.tiles.slice(0,S.rows*6).map(t=>t.dead?'d':warn(t)?'w':ripe(t)?1:t.c&&t.at?Math.min(2,Math.floor((now()-t.at)/(C[t.c].t*1000)*3)):0).join('')+'|'+S.an.map(aniReady).join()+'|'+Object.keys(S.mach).map(jobDone).join()+'|'+getEn()+'|'+new Date().getHours()+'|'+soonLots().length}
 function tick(){
- clockCheck();if(decay())sig='x';
+ clockCheck();if(decay())sig='x';warnSoon();
  const ch=ensureOrders();
  const s=stateSig();
  if(s!==sig||ch){const old=sig;sig=s;if(old){const y=scrollY;drawScene();renderHud();renderField();renderPanel();save();scrollTo(0,y)}}
