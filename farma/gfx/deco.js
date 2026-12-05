@@ -140,3 +140,115 @@ export const DECO_MAKERS = {
     return { group: g, r: 2.2 };
   }
 };
+
+// ---------- Imperium rzymskie ----------
+const MARBLE = 0xf1ece2, TRAV = 0xdcc9a2, TERRA = 0xc0623a;
+function archShape(w, h, holes) { // prostokąt z łukowymi otworami: holes = [[cx, w, hRect]]
+  const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, h); sh.lineTo(-w / 2, h); sh.lineTo(-w / 2, 0);
+  for (const [cx, hw, hr, y0 = 0] of holes) { const p = new THREE.Path(); p.moveTo(cx - hw / 2, y0); p.lineTo(cx + hw / 2, y0); p.lineTo(cx + hw / 2, y0 + hr); p.absarc(cx, y0 + hr, hw / 2, 0, Math.PI, false); p.lineTo(cx - hw / 2, y0); sh.holes.push(p); }
+  return sh;
+}
+const extr = (sh, d, c, o) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -d / 2); return mk(g, M(c, o)); };
+function column(h, r, c = MARBLE) {
+  const g = new THREE.Group();
+  g.add(box(r * 2.8, r * .6, r * 2.8, c, 0, r * .3, 0));
+  g.add(cyl(r * 1.25, r * 1.3, r * .4, c, 0, r * .8, 0, 16));
+  g.add(cyl(r * .88, r, h, c, 0, r + h / 2, 0, 16));
+  g.add(cyl(r * 1.3, r * .95, r * .45, c, 0, r + h + r * .22, 0, 16));
+  g.add(box(r * 2.8, r * .35, r * 2.8, c, 0, r + h + r * .6, 0));
+  for (const s of [-1, 1]) { const v = mk(new THREE.TorusGeometry(r * .32, r * .12, 6, 12), M(c), s * r * 1.15, r + h + r * .3, 0); v.rotation.y = Math.PI / 2; g.add(v); }
+  return g;
+}
+Object.assign(DECO_MAKERS, {
+  amfora(i = 0) {
+    const g = new THREE.Group(), c = [TERRA, 0xb85a30, 0xcf7a4a][i % 3];
+    g.add(lathe([[0, 0], [.06, .02], [.1, .1], [.2, .35], [.22, .5], [.18, .65], [.08, .78], [.06, .9], [.08, .94], [0, .94]], c, 20, { r: .6 }));
+    for (const s of [-1, 1]) { const h = mk(new THREE.TorusGeometry(.09, .018, 6, 12, Math.PI), M(c), 0, .78, s * .1); h.rotation.set(0, Math.PI / 2, Math.PI / 2 * s * 0 - Math.PI / 2); h.rotation.x = s * .6; g.add(h); }
+    for (const y of [.42, .48]) g.add(mk(new THREE.TorusGeometry(.215, .008, 4, 24), M(0x2a1a10), 0, y, 0)).rotation;
+    g.children.slice(-2).forEach(t => t.rotation.x = Math.PI / 2);
+    g.rotation.z = i === 2 ? 1.35 : 0; if (i === 2) g.position.y = .2;
+    return { group: g, r: .4 };
+  },
+  kolumna(i = 0) { const g = column(2.6, .2); if (i % 2) { g.children[g.children.length - 1].visible = true; } return { group: g, r: .45 }; },
+  posag(i = 0) {
+    const g = new THREE.Group();
+    g.add(box(.9, .9, .9, 0xd8d2c6, 0, .45, 0)); g.add(box(1.0, .1, 1.0, 0xcfc8ba, 0, .95, 0)); g.add(box(1.0, .1, 1.0, 0xcfc8ba, 0, .05, 0));
+    g.add(lathe([[0, 1.0], [.26, 1.0], [.24, 1.4], [.2, 1.9], [.24, 2.25], [.2, 2.4], [.08, 2.48], [0, 2.5]], MARBLE, 20, { r: .5 }));
+    const drape = tube([[.15, 2.35, -.18], [.22, 2.0, -.05], [.2, 1.6, .15], [.24, 1.2, .2]], .07, MARBLE); g.add(drape);
+    g.add(cyl(.06, .07, .22, MARBLE, 0, 2.55, 0, 10));
+    g.add(sph(.15, MARBLE, .02, 2.75, 0, 1, 1.12, .95));
+    const wr = mk(new THREE.TorusGeometry(.14, .025, 6, 18), M(0x6f9a52), 0, 2.84, 0); wr.rotation.x = Math.PI / 2; g.add(wr);
+    const arm = cyl(.05, .055, .62, MARBLE, .05, 2.6, i ? .32 : -.32, 8); arm.rotation.x = (i ? -1 : 1) * 2.5; g.add(arm);
+    g.add(cyl(.05, .055, .55, MARBLE, .08, 2.1, i ? -.25 : .25, 8));
+    g.rotation.y = i ? -.3 : .3;
+    return { group: g, r: .8 };
+  },
+  rydwan() {
+    const g = new THREE.Group(), red = 0xa8282e, gold = 0xd9a520;
+    const shell = mk(new THREE.CylinderGeometry(.6, .6, .8, 20, 1, true, -Math.PI / 2 - 1.2, 2.4), M(red, { ds: true, r: .5 }), 0, .85, 0); g.add(shell);
+    const rim = mk(new THREE.TorusGeometry(.6, .03, 6, 20, 2.4), M(gold, { m: .7, r: .3 }), 0, 1.25, 0); rim.rotation.set(Math.PI / 2, 0, -1.2 - Math.PI / 2 + Math.PI); g.add(rim);
+    g.add(box(1.1, .06, 1.1, 0x6b4426, -.05, .45, 0));
+    for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(-.1, .55, s * .7); w.add(mk(new THREE.TorusGeometry(.5, .04, 8, 24), M(0x5a3a22))); for (let k = 0; k < 8; k++) { const sp = cyl(.015, .015, 1.0, gold, 0, 0, 0, 5); sp.rotation.z = k / 8 * Math.PI; w.add(sp); } w.add(cyl(.08, .08, .12, gold, 0, 0, 0, 10)).rotation; w.children[w.children.length - 1].rotation.x = Math.PI / 2; g.add(w); }
+    const pole = cyl(.04, .04, 2.2, 0x6b4426, 1.3, .55, 0, 6); pole.rotation.z = Math.PI / 2 - .12; g.add(pole);
+    const yoke = cyl(.04, .04, 1.0, 0x6b4426, 2.35, .68, 0, 6); yoke.rotation.x = Math.PI / 2; g.add(yoke);
+    return { group: g, r: 1.4 };
+  },
+  luk() {
+    const g = new THREE.Group();
+    g.add(extr(archShape(5.2, 5, [[0, 2.4, 2.3]]), 1.4, TRAV, { r: .85 }));
+    g.add(box(5.6, .25, 1.6, TRAV, 0, 5.1, 0)); g.add(box(5.0, 1.1, 1.3, 0xe4d4b0, 0, 5.75, 0)); g.add(box(5.4, .2, 1.5, TRAV, 0, 6.4, 0));
+    for (const z of [-.78, .78]) { g.add(box(3.6, .6, .04, 0xc9b48a, 0, 5.75, z * .86)); for (const x of [-2.2, -1.45, 1.45, 2.2]) { const c = column(3.6, .14, 0xeadfc4); c.position.set(x, 0, z); g.add(c); } }
+    g.add(box(.9, .5, .7, 0xd9a520, 0, 6.75, 0, { m: .7, r: .3 })); g.add(sph(.32, 0xd9a520, 0, 7.2, 0, 1, 1, 1, { m: .7, r: .3 }));
+    return { group: g, r: 3 };
+  },
+  akwedukt() {
+    const g = new THREE.Group(), L = 10;
+    const low = []; for (let k = 0; k < 5; k++) low.push([-L / 2 + 1 + k * 2, 1.4, 1.6]);
+    g.add(extr(archShape(L, 2.6, low), 1.0, TRAV, { r: .9 }));
+    const up = []; for (let k = 0; k < 10; k++) up.push([-L / 2 + .5 + k, .62, .55, 2.75]);
+    const u = extr(archShape(L, 4.0, up), .8, 0xd4c099, { r: .9 }); g.add(u);
+    g.add(box(L, .35, 1.0, TRAV, 0, 4.15, 0));
+    g.add(box(L, .08, .5, 0x4a9fd8, 0, 4.36, 0, { r: .1, m: .2 }));
+    for (const z of [-.42, .42]) g.add(box(L, .18, .1, TRAV, 0, 4.42, z));
+    g.children.forEach(c => { if (c.geometry?.type === 'ExtrudeGeometry' && c !== u) c.position.y = 0; });
+    return { group: g, r: 2 };
+  },
+  swiatynia() {
+    const g = new THREE.Group(), W = 5, D = 3.6;
+    for (let k = 0; k < 3; k++) g.add(box(W + .8 - k * .3, .2, D + .8 - k * .3, 0xd8d0c0, 0, .1 + k * .2, 0));
+    g.add(box(W - 1.4, 2.4, D - 1.2, 0xeadfc8, 0, .6 + 1.2, -.2));
+    g.add(box(1, 1.8, .05, 0x6b4426, 0, 1.5, D / 2 - .79));
+    const cols = []; for (let k = 0; k < 6; k++) cols.push([-W / 2 + .3 + k * (W - .6) / 5, D / 2 - .3]); for (let k = 0; k < 6; k++) cols.push([-W / 2 + .3 + k * (W - .6) / 5, -D / 2 + .3]); for (const z of [-.6, .6]) { cols.push([-W / 2 + .3, z]); cols.push([W / 2 - .3, z]); }
+    for (const [x, z] of cols) { const c = column(2.2, .13); c.position.set(x, .6, z); g.add(c); }
+    g.add(box(W + .1, .4, D + .1, MARBLE, 0, .6 + 2.2 + .26 + .2, 0));
+    const tri = new THREE.Shape(); tri.moveTo(-W / 2 - .1, 0); tri.lineTo(W / 2 + .1, 0); tri.lineTo(0, .9); tri.lineTo(-W / 2 - .1, 0);
+    const ped = extr(tri, D + .1, MARBLE, { r: .7 }); ped.position.y = 3.47; ped.rotation.y = 0; g.add(ped);
+    for (const s of [-1, 1]) { const r = box(Math.hypot(W / 2 + .2, .9) + .05, .06, D + .3, TERRA, s * (W / 4 + .05), 3.47 + .47, 0); r.rotation.z = -s * Math.atan2(.9, W / 2 + .1); g.add(r); }
+    return { group: g, r: 3.2 };
+  },
+  koloseum() {
+    const g = new THREE.Group(), RX = 4.2, RZ = 3.5, N = 32, TH = 1.15, tiers = 3;
+    const pierG = new THREE.BoxGeometry(.28, TH, .55), archG = new THREE.TorusGeometry(.27, .07, 5, 10, Math.PI);
+    const piers = new THREE.InstancedMesh(pierG, M(TRAV, { r: .9 }), N * tiers), arches = new THREE.InstancedMesh(archG, M(0xcfba90, { r: .9 }), N * tiers), o = new THREE.Object3D();
+    let np = 0, na = 0;
+    const ruin = i => i >= 22 && i <= 28 ? (i === 22 || i === 28 ? 2 : i === 23 || i === 27 ? 1 : 0) : 3;
+    for (let t = 0; t < tiers; t++) for (let i = 0; i < N; i++) {
+      if (t >= ruin(i) + (t === 0 ? 1 : 0) && ruin(i) < 3 && t > 0) continue;
+      const a = i / N * Math.PI * 2, x = Math.cos(a) * RX, z = Math.sin(a) * RZ, tx = -Math.sin(a) * RX, tz = Math.cos(a) * RZ, ry = -Math.atan2(tz, tx);
+      o.position.set(x, .3 + t * TH + TH / 2, z); o.rotation.set(0, ry, 0); o.scale.set(1, 1, 1); o.updateMatrix(); piers.setMatrixAt(np++, o.matrix);
+      const a2 = (i + .5) / N * Math.PI * 2; o.position.set(Math.cos(a2) * RX, .3 + t * TH + TH * .72, Math.sin(a2) * RZ); o.rotation.set(0, -Math.atan2(Math.cos(a2) * RZ, -Math.sin(a2) * RX), 0); o.updateMatrix(); arches.setMatrixAt(na++, o.matrix);
+    }
+    piers.count = np; arches.count = na; piers.castShadow = arches.castShadow = true; piers.receiveShadow = true; g.add(piers, arches);
+    // gzymsy między piętrami i górna ściana
+    const ringG = (y, h, w) => { const sh = new THREE.Shape(); sh.absellipse(0, 0, RX + w, RZ + w, 0, Math.PI * 2); const hole = new THREE.Path(); hole.absellipse(0, 0, RX - w, RZ - w, 0, Math.PI * 2, true); sh.holes.push(hole); const ge = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 48 }); ge.rotateX(-Math.PI / 2); const m = mk(ge, M(0xd8c59c, { r: .9 })); m.position.y = y; return m; };
+    g.add(ringG(0, .3, .45));
+    for (let t = 1; t <= tiers; t++) { const r = ringG(.3 + t * TH - .06, .12, .36); g.add(r); }
+    // wnętrze: trybuny i arena
+    g.add(lathe([[RZ * .55, .3], [RZ * .62, .3], [RZ * .8, 1.4], [RZ * .95, 2.6], [RZ * .96, 3.3], [RZ * .55, .31]].map(([r, y]) => [r, y]), 0xc9b48a, 40, { ds: true }));
+    g.children[g.children.length - 1].scale.set(RX / RZ, 1, 1);
+    const arena = mk(new THREE.CircleGeometry(RZ * .56, 40), M(0xe0c48a, { r: 1 }), 0, .32, 0); arena.rotation.x = -Math.PI / 2; arena.scale.set(RX / RZ, 1, 1); g.add(arena);
+    // górna, pełna kondygnacja z okienkami (bez części w ruinie)
+    const att = new THREE.CylinderGeometry(1, 1, .9, 64, 1, true, Math.PI / 2 - Math.PI * 2 * ((29 + 24) / N), Math.PI * 2 * (24 / N)); const am = mk(att, M(TRAV, { ds: true, r: .9 }), 0, .3 + tiers * TH + .45, 0); am.scale.set(RX, 1, RZ); am.rotation.y = 0; g.add(am);
+    return { group: g, r: 4.6 };
+  }
+});

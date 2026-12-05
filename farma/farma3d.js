@@ -2,11 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261206f';
-import { makeFarmer, OUTFITS } from './gfx/farmer.js?v=20261206f';
-import * as TX from './gfx/tex.js?v=20261206f';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206f';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261206f';
+import { makePost } from './gfx/post.js?v=20261206g';
+import { makeFarmer, OUTFITS } from './gfx/farmer.js?v=20261206g';
+import * as TX from './gfx/tex.js?v=20261206g';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206g';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261206g';
 
 let active = null;
 
@@ -250,7 +250,9 @@ gl_FragColor=vec4(c,1.);}`
   /* ---------- trawa: tysiące źdźbeł kołysanych wiatrem ---------- */
   // ozdoby ogrodu: stałe miejsca dla każdego rodzaju (x, z, obrót)
   const DECO_SPOTS = { krasnal: [[11, 20.5, -1.2], [-16, 9.5, .8], [4, 8.6, 2.6], [-10.5, -3, .3], [-17.5, 17.8, 1.6]], flaming: [[-17.6, 14.2, 0], [-18.4, 15.8, 0]], klomb: [[11.2, 24.3, 0], [17, 20.6, 0]],
-    budka: [[-11.2, 12, 0]], lawka: [[14, 19.7, 0]], taczka: [[2.3, -9.8, .4]], strach: [[-7.6, -1.5, 0]], hustawka: [[-4, 21.2, 0]], studnia: [[-9.2, 3.6, 0]], fontanna: [[14, 22.6, 0]], altana: [[-13, 21, 0]] };
+    budka: [[-11.2, 12, 0]], lawka: [[14, 19.7, 0]], taczka: [[2.3, -9.8, .4]], strach: [[-7.6, -1.5, 0]], hustawka: [[.6, 21.5, 0]], studnia: [[-9.2, 3.6, 0]], fontanna: [[14, 22.6, 0]], altana: [[-13, 21, 0]],
+    koloseum: [[-2, -18.8, 0]], luk: [[6.3, 25.6, 0]], akwedukt: [[-12.5, -21.2, -.15]], swiatynia: [[-6, 24.6, Math.PI]], kolumna: [[3.6, 23.4, 0], [9, 23.4, 0], [-9.6, 22.6, 0], [-2.4, 22.6, 0]],
+    posag: [[-5.4, -13.8, -1.2], [1.4, -13.8, -1.9]], amfora: [[-6.6, -17.2, 0], [2.8, -16.4, .5], [2.4, -20.6, 1]], rydwan: [[-7.8, -10.6, -.4]] };
   const decoBuilt = [];
   for (const [k, n] of Object.entries(S.deco || {})) { if (!DECO_MAKERS[k] || !DECO_SPOTS[k]) continue; for (let i = 0; i < Math.min(n | 0, DECO_SPOTS[k].length); i++) { const [x, z, ry] = DECO_SPOTS[k][i], d = DECO_MAKERS[k](i); decoBuilt.push({ k, x, z, ry, d }); } }
   const MSLOT = [[-14, -3], [-18.6, -3], [-14, 1.4], [-18.6, 1.4], [-14, 5.8], [-18.6, 5.8], [-23.2, -3], [-23.2, 1.4], [-23.2, 5.8], [-16.5, -11.6], [-21.2, -11.6]];
