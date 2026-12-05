@@ -508,6 +508,63 @@ function build(G) {
       animated.push(dt => { next -= dt; if (next < 0) { fl.intensity = 3; next = rnd(4, 10); } fl.intensity *= .82; }); }
   }
 
+  /* ---------- farmerka chodząca po farmie ---------- */
+  {
+    const H = 0xd98a4e, Hd = 0xb5683a, SK = 0xf7d4bf, DN = 0x3f6fb0;
+    const sc = document.createElement('canvas'); sc.width = 64; sc.height = 64; const sx = sc.getContext('2d');
+    sx.fillStyle = '#f59ab0'; sx.fillRect(0, 0, 64, 64); sx.fillStyle = '#d93a55'; for (let y = 2; y < 64; y += 8) sx.fillRect(0, y, 64, 3);
+    const stripeT = new THREE.CanvasTexture(sc); stripeT.colorSpace = THREE.SRGBColorSpace; stripeT.wrapS = stripeT.wrapT = THREE.RepeatWrapping;
+    const shirtM = new THREE.MeshStandardMaterial({ map: stripeT, roughness: .9 });
+    const f = new THREE.Group(); f.userData.label = 'Farmerka';
+    const legs = [], arms = [];
+    for (const z of [-.1, .1]) { // nogi w ogrodniczkach
+      const lg = new THREE.Group(); lg.position.set(0, .82, z);
+      lg.add(cyl(.075, .07, .72, DN, 0, -.38, 0, 10)); lg.add(box(.26, .12, .15, 0x6d4022, .05, -.76, 0));
+      f.add(lg); legs.push(lg);
+    }
+    f.add(box(.3, .24, .4, DN, 0, .9, 0)); // spodnie
+    const torso = mesh(new THREE.CylinderGeometry(.17, .18, .44, 14), shirtM, 0, 1.22, 0); torso.scale.z = 1.15; f.add(torso);
+    f.add(box(.05, .26, .26, DN, .16, 1.15, 0)); f.add(box(.02, .08, .12, 0x2f5690, .19, 1.17, 0)); // śliniak i kieszonka
+    for (const z of [-.1, .1]) { const st = box(.32, .04, .05, DN, 0, 1.36, z); st.rotation.z = .08; f.add(st); f.add(sph(.022, 0xe8c35a, .19, 1.27, z * 1.05, {}, 6)); }
+    for (const z of [-.25, .25]) { // ręce
+      const ar = new THREE.Group(); ar.position.set(0, 1.38, z);
+      const sl = mesh(new THREE.CylinderGeometry(.065, .07, .14, 10), shirtM, 0, -.04, 0); ar.add(sl);
+      ar.add(cyl(.045, .04, .42, SK, 0, -.3, 0, 8)); ar.add(sph(.05, SK, 0, -.53, 0, {}, 8));
+      f.add(ar); arms.push(ar);
+    }
+    f.add(cyl(.05, .055, .1, SK, 0, 1.48, 0, 8));
+    f.add(sph(.17, SK, 0, 1.64, 0, {}, 18));
+    face(f, .155, 1.66, 0, 1.05, { sep: .065, mc: 0xb8505a });
+    for (const [y, z] of [[1.62, .085], [1.6, .06], [1.63, -.085], [1.6, -.06], [1.61, 0]]) f.add(sph(.008, 0xc98a63, .162, y, z, {}, 4)); // piegi
+    // włosy: czubek, długie fale na plecach i pasma po bokach
+    const cap = sph(.185, H, -.065, 1.71, 0, {}, 16); cap.scale.set(.92, .95, 1.06); f.add(cap);
+    const fringe = sph(.12, H, .09, 1.8, 0, {}, 12); fringe.scale.set(.55, .38, 1.2); f.add(fringe);
+    for (let i = 0; i < 6; i++) { const y = 1.6 - i * .065, w = sph(.11 + (i % 2) * .015, i % 2 ? Hd : H, -.11 - (i % 2) * .02, y, 0, {}, 10); w.scale.set(.75, .9, 1.55 - i * .05); f.add(w); }
+    for (const z of [-.16, .16]) for (let i = 0; i < 4; i++) { const l = sph(.055, i % 2 ? Hd : H, .02 - i * .015, 1.62 - i * .08, z * (1 + i * .1), {}, 8); l.scale.set(.9, 1.2, .8); f.add(l); }
+    f.add(box(.03, .03, .09, 0xc9ccd2, .05, 1.79, .13, { m: .6, r: .3 })); // spinka
+    if (G.xmas) hat(f, -.04, 1.87, 0, .95, -.15);
+    f.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    scene.add(f); pickables.push(f); ov.__farmer = f;
+    // spacer między ciekawymi miejscami farmy
+    const SPOTS = [[6.3, 18], [6.3, 8], [6.3, -2], [4.5, -6.8], [-3, -6.8], [-9, -6.8], [-2.5, 5.5], [-6.5, 0], [9.5, 2], [9.5, 9], [12.5, 13.5], [6.3, -9.5]];
+    let cur = 1, tgt = 2, wait = 1, ph = 0; f.position.set(SPOTS[cur][0], 0, SPOTS[cur][1]);
+    animated.push(dt => {
+      let walking = false;
+      if (wait > 0) wait -= dt;
+      else {
+        const [tx, tz] = SPOTS[tgt], dx = tx - f.position.x, dz = tz - f.position.z, d = Math.hypot(dx, dz);
+        if (d < .08) { cur = tgt; do tgt = Math.floor(Math.random() * SPOTS.length); while (tgt === cur); wait = 1.5 + Math.random() * 3.5; }
+        else {
+          walking = true; const want = Math.atan2(-dz, dx); let dr = want - f.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); f.rotation.y += dr * Math.min(1, dt * 6);
+          const st = Math.min(d, 1.5 * dt); f.position.x += dx / d * st; f.position.z += dz / d * st; ph += dt * 8;
+        }
+      }
+      const sw = walking ? Math.sin(ph) * .55 : 0;
+      legs[0].rotation.z = sw; legs[1].rotation.z = -sw; arms[0].rotation.z = -sw * .8; arms[1].rotation.z = sw * .8;
+      f.position.y = walking ? Math.abs(Math.sin(ph)) * .04 : 0;
+    });
+  }
+
   /* ---------- sterowanie kamerą ---------- */
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(1, 0, -2);
