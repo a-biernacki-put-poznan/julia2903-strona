@@ -2,10 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261206e';
-import { makeFarmer, OUTFITS } from './gfx/farmer.js?v=20261206e';
-import * as TX from './gfx/tex.js?v=20261206e';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206e';
+import { makePost } from './gfx/post.js?v=20261206f';
+import { makeFarmer, OUTFITS } from './gfx/farmer.js?v=20261206f';
+import * as TX from './gfx/tex.js?v=20261206f';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206f';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261206f';
 
 let active = null;
 
@@ -247,6 +248,11 @@ gl_FragColor=vec4(c,1.);}`
   }
 
   /* ---------- trawa: tysiące źdźbeł kołysanych wiatrem ---------- */
+  // ozdoby ogrodu: stałe miejsca dla każdego rodzaju (x, z, obrót)
+  const DECO_SPOTS = { krasnal: [[11, 20.5, -1.2], [-16, 9.5, .8], [4, 8.6, 2.6], [-10.5, -3, .3], [-17.5, 17.8, 1.6]], flaming: [[-17.6, 14.2, 0], [-18.4, 15.8, 0]], klomb: [[11.2, 24.3, 0], [17, 20.6, 0]],
+    budka: [[-11.2, 12, 0]], lawka: [[14, 19.7, 0]], taczka: [[2.3, -9.8, .4]], strach: [[-7.6, -1.5, 0]], hustawka: [[-4, 21.2, 0]], studnia: [[-9.2, 3.6, 0]], fontanna: [[14, 22.6, 0]], altana: [[-13, 21, 0]] };
+  const decoBuilt = [];
+  for (const [k, n] of Object.entries(S.deco || {})) { if (!DECO_MAKERS[k] || !DECO_SPOTS[k]) continue; for (let i = 0; i < Math.min(n | 0, DECO_SPOTS[k].length); i++) { const [x, z, ry] = DECO_SPOTS[k][i], d = DECO_MAKERS[k](i); decoBuilt.push({ k, x, z, ry, d }); } }
   const MSLOT = [[-14, -3], [-18.6, -3], [-14, 1.4], [-18.6, 1.4], [-14, 5.8], [-18.6, 5.8], [-23.2, -3], [-23.2, 1.4], [-23.2, 5.8], [-16.5, -11.6], [-21.2, -11.6]];
   const windU = { value: 0 }, nMach = Object.keys(M).filter(k => k !== 'mlyn' && S.mach[k]).length;
   if (wk !== 'snow') {
@@ -260,7 +266,7 @@ gl_FragColor=vec4(c,1.);}`
       transformed.z += hh * (.1 + wv * .06); transformed.y -= hh * .03;`); };
     const blades = new THREE.InstancedMesh(bg, bm, N), o = new THREE.Object3D(), c = new THREE.Color();
     const free = (x, z) => !((Math.abs(x) < 5.3 && z > -7.4 && z < 5.4) || (Math.abs(x - 6.3) < 1.7 && z > -16 && z < 24) || (Math.abs(z + 6.8) < 1.7 && x > -20 && x < 14) ||
-      (x > 9.4 && x < 24.2 && z > -3.2 && z < 18.2) || (x > 3 && x < 24 && z < -6.5) ||  Math.hypot(x + 21, z - 13) < 4.4 || Math.hypot(x + 11, z + 13) < 3.2 || (S.orch?.n && z > 9.2 && z < 17.3 && x > -9.8 && x < 3.3 && [[-8.5, 10.5], [-5, 10.5], [-1.5, 10.5], [2, 10.5], [-8.5, 16], [-5, 16], [-1.5, 16], [2, 16]].some(([a, b]) => Math.hypot(x - a, z - b) < 1.1)) || MSLOT.slice(0, nMach).some(([a, b]) => Math.abs(x - a) < 2 && Math.abs(z - b) < 2.2));
+      (x > 9.4 && x < 24.2 && z > -3.2 && z < 18.2) || (x > 3 && x < 24 && z < -6.5) ||  Math.hypot(x + 21, z - 13) < 4.4 || Math.hypot(x + 11, z + 13) < 3.2 || (S.orch?.n && z > 9.2 && z < 17.3 && x > -9.8 && x < 3.3 && [[-8.5, 10.5], [-5, 10.5], [-1.5, 10.5], [2, 10.5], [-8.5, 16], [-5, 16], [-1.5, 16], [2, 16]].some(([a, b]) => Math.hypot(x - a, z - b) < 1.1)) || MSLOT.slice(0, nMach).some(([a, b]) => Math.abs(x - a) < 2 && Math.abs(z - b) < 2.2) || decoBuilt.some(o => o.k !== 'flaming' && Math.hypot(x - o.x, z - o.z) < o.d.r));
     let n = 0;
     for (let tries = 0; n < N && tries < N * 3; tries++) {
       const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 36; if (r > 29 && Math.random() < (r - 29) / 8) continue; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z)) continue;
@@ -273,6 +279,9 @@ gl_FragColor=vec4(c,1.);}`
     animated.push(dt => windU.value += dt * (1 + Math.min(2, (P.wind || 0) / 10)));
   }
 
+  for (const o of decoBuilt) { const g = o.d.group; g.position.set(o.x, 0, o.z); g.rotation.y += o.ry; g.userData.label = (G.DECO?.[o.k]?.n) || 'Ozdoba'; g.traverse(m => { if (m.isMesh && m.castShadow !== false) m.castShadow = true; }); scene.add(g); pickables.push(g);
+    if (o.d.tick) animated.push(() => o.d.tick(performance.now() / 1000));
+    if (G.xmas && o.k === 'krasnal') { /* krasnal ma już czerwoną czapkę */ } }
   /* ---------- drzewa i dekoracje ---------- */
   // drzewa: korony z "bulwiastych" brył z szumem, liście z mapą normalnych, kora, kołysanie
   const lv = TX.leaves(), bk = TX.bark();
@@ -725,7 +734,7 @@ gl_FragColor=vec4(c,1.);}`
     cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('keydown', onKey);
     controls.dispose();
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
-    if (scene.environment) scene.environment.dispose(); pmrem.dispose(); post?.dispose(); farmer?.dispose(); disposeAnimals(); TX.disposeAll(); renderer.dispose(); renderer.forceContextLoss?.();
+    if (scene.environment) scene.environment.dispose(); pmrem.dispose(); post?.dispose(); farmer?.dispose(); disposeAnimals(); disposeDeco(); TX.disposeAll(); renderer.dispose(); renderer.forceContextLoss?.();
     ov.remove(); active = null;
   }
   const onKey = e => { if (e.key === 'Escape') close(); };
