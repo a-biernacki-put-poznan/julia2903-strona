@@ -134,7 +134,7 @@
     <div class="drop" id="drop">
       <img id="prev" alt="">
       <div>
-        <div>Wklej zdjęcie (Ctrl+V / przytrzymaj → Wklej)<br>albo przeciągnij je tutaj</div>
+        <div><b>Zdjęcie (nieobowiązkowe)</b><br>Wklej je (Ctrl+V / przytrzymaj → Wklej) albo przeciągnij tutaj. Bez zdjęcia osoba dostanie kafelek z inicjałami.</div>
         <div style="margin-top:8px"><button id="chooseBtn">🖼 Wybierz z galerii</button></div>
       </div>
       <input type="file" id="file" accept="image/*" style="display:none">
@@ -269,32 +269,41 @@ function renderSettings(){
 // ---------- dodawanie ----------
 let newImg=null,newSel=new Set(['Aktorzy']),editing=null;
 function msg(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'#ff7b7b':'var(--acc)';}
-function checkSave(){$('save').disabled=!(newImg&&$('newName').value.trim()&&newSel.size);}
+function checkSave(){$('save').disabled=!($('newName').value.trim()&&newSel.size);}
+// kafelek z inicjałami dla osoby bez zdjęcia
+function avatar(n){const w=n.trim().split(/\s+/).filter(Boolean),ini=((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase();
+  let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;const hu=h%360;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hu},65%,60%)"/><stop offset="1" stop-color="hsl(${(hu+40)%360},60%,38%)"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="100" cy="78" r="34" fill="#fff" opacity=".28"/><path d="M38 182c6-38 34-58 62-58s56 20 62 58z" fill="#fff" opacity=".28"/><text x="100" y="128" font-family="Fredoka,Nunito,system-ui,sans-serif" font-size="${ini.length>1?84:96}" font-weight="700" fill="#fff" text-anchor="middle">${ini.replace(/[<&>"]/g,'')}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+let photoFor=null; // klucz osoby, której zmieniamy zdjęcie
 $('newName').oninput=checkSave;
 function addNewCat(){const n=$('newCatName').value.trim().slice(0,30);if(!n)return;
   const ex=categories().map(c=>c[0]).find(c=>c.toLowerCase()===n.toLowerCase())||n;
   if(!extraCats.includes(ex))extraCats.push(ex);newSel.add(ex);$('newCatName').value='';renderAdd();checkSave();}
 $('addCatBtn').onclick=addNewCat;$('newCatName').onkeydown=e=>{if(e.key==='Enter')addNewCat();};
-$('chooseBtn').onclick=e=>{e.preventDefault();$('file').click();};
-$('file').onchange=e=>{const f=e.target.files[0];if(f)takeImage(f);e.target.value='';};
+$('chooseBtn').onclick=e=>{e.preventDefault();photoFor=null;$('file').click();};
+$('file').onchange=e=>{const f=e.target.files[0];if(f)takeImage(f);else photoFor=null;e.target.value='';};
+addEventListener('focus',()=>setTimeout(()=>{if(photoFor&&!$('file').files.length)photoFor=null},800));
 function takeImage(file){
   if(!file||!file.type.startsWith('image/')){msg('To nie jest obrazek.',true);return;}
   const url=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const s=Math.min(im.width,im.height),sx=(im.width-s)/2,sy=im.height>im.width?(im.height-s)*0.15:0;
     const c=document.createElement('canvas');c.width=c.height=200;c.getContext('2d').drawImage(im,sx,sy,s,s,0,0,200,200);
-    newImg=c.toDataURL('image/jpeg',0.8);URL.revokeObjectURL(url);$('prev').src=newImg;$('prev').style.display='block';msg('Zdjęcie gotowe ✔');checkSave();};
+    const data=c.toDataURL('image/jpeg',0.8);URL.revokeObjectURL(url);
+    if(photoFor){const x=custom.find(q=>key(q.n)===photoFor);photoFor=null;if(x){const old=x.img;x.img=data;if(!persist()){x.img=old;msg('Brak miejsca w pamięci przeglądarki.',true);return}msg('Zdjęcie zmienione: '+x.n+' ✔');rebuild()}return}
+    newImg=data;$('prev').src=newImg;$('prev').style.display='block';msg('Zdjęcie gotowe ✔');checkSave();};
   im.onerror=()=>msg('Nie udało się wczytać zdjęcia.',true);im.src=url;
 }
 document.addEventListener('paste',e=>{if($('pAdd').style.display==='none'||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
-  const it=[...((e.clipboardData||{}).items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();takeImage(it.getAsFile());}});
+  const it=[...((e.clipboardData||{}).items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();photoFor=null;takeImage(it.getAsFile());}});
 const dz=$('drop');
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
 dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
-dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');takeImage(e.dataTransfer.files[0]);});
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');photoFor=null;takeImage(e.dataTransfer.files[0]);});
 $('save').onclick=()=>{
-  const n=$('newName').value.trim().replace(/\s+/g,' '),c=[...newSel];if(!n||!newImg||!c.length)return;
+  const n=$('newName').value.trim().replace(/\s+/g,' '),c=[...newSel];if(!n||!c.length)return;
   if(all().some(p=>key(p.n)===key(n))){msg('Ta osoba już jest na liście.',true);return;}
-  custom.push({n,img:newImg,c});
+  custom.push({n,img:newImg||avatar(n),c});
   if(!persist()){custom.pop();msg('Brak miejsca w pamięci przeglądarki – usuń kogoś z listy.',true);return;}
   addToActive(c);
   newImg=null;$('newName').value='';$('prev').style.display='none';
@@ -313,9 +322,10 @@ function renderAdd(){
   const A=all(),q=$('search').value.trim().toLowerCase();$('cCount').textContent=A.length;const L=$('list');L.innerHTML='';
   A.filter(p=>!q||p.n.toLowerCase().includes(q)||p.c.some(c=>c.toLowerCase().includes(q))).forEach(p=>{
     const d=document.createElement('div');d.className='chip';
-    d.innerHTML=`<img src="${p.img}" alt=""><span>${esc(p.n)}</span><button class="ed" title="zmień kategorie">✎</button><button class="del" title="usuń">✕</button>`+
+    d.innerHTML=`<img src="${p.img}" alt=""><span>${esc(p.n)}</span>${p.base?'':'<button class="ph" title="dodaj lub zmień zdjęcie">📷</button>'}<button class="ed" title="zmień kategorie">✎</button><button class="del" title="usuń">✕</button>`+
       `<div class="tags">${p.c.map(c=>`<span class="tag">${esc(c)}</span>`).join('')}</div>`;
     d.querySelector('.ed').onclick=()=>{editing=editing===key(p.n)?null:key(p.n);renderAdd();};
+    const ph=d.querySelector('.ph');if(ph)ph.onclick=()=>{photoFor=key(p.n);msg('Wybierz zdjęcie dla: '+p.n);$('file').click()};
     d.querySelector('.del').onclick=()=>{
       if(p.base)removed.add(key(p.n));else custom=custom.filter(x=>key(x.n)!==key(p.n));
       persist();msg('Usunięto: '+p.n+(p.base?' (możesz ją przywrócić niżej)':''));rebuild();};
