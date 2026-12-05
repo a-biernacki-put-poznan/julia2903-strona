@@ -93,6 +93,8 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .modal ul{padding-left:18px;margin:8px 0 14px}
 .unl{display:flex;align-items:center;gap:8px;padding:4px 0}.unl svg{width:32px;height:32px;flex:none}
 .note{font-size:13px;opacity:.7;margin:8px 4px 0}
+.mus{border:0;background:var(--card);border:2px solid var(--line);border-radius:50%;width:40px;height:40px;font-size:19px;vertical-align:middle;cursor:pointer;margin-left:6px;padding:0;line-height:1}
+.mus.off{opacity:.5}
 .saverow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .saverow .btn{min-height:50px;font-size:15px}
 .savetxt{width:100%;min-height:90px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:12px/1.35 ui-monospace,monospace;padding:8px;word-break:break-all}
@@ -103,7 +105,7 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 </head>
 <body>
 <div class="wrap">
-  <h1>Na farmie Julii</h1>
+  <h1>Na farmie Julii <button id="mus" class="mus" type="button" aria-label="Świąteczna muzyka" hidden>🎵</button></h1>
   <div class="scene" id="scene"></div>
   <div class="hud" id="hud"></div>
   <div class="box"><div class="field" id="field"></div></div>
@@ -402,9 +404,14 @@ function drawScene(){
  const ORD=['kura','owca','krowa','swinia','psz'],anS=[...S.an].sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k)),perRow=Math.max(7,Math.ceil(anS.length/2));
  const ani=anS.map((a,i)=>{const row=i<perRow?0:1,col=row?i-perRow:i,sp=Math.min(22,150/perRow),big=a.k==='krowa',sc=big?.6:.46;
   return`<g transform="translate(${24+col*sp+(row?sp/2:0)} ${(row?111:99)-(big?6:0)}) scale(${sc})"><title>${a.name}</title>${animalInner(a.k)}</g>`}).join('');
+ let garland='';
+ if(xmasNow()&&anS.length){const x0=18,x1=Math.min(196,30+Math.min(perRow,anS.length)*Math.min(22,150/perRow)+10),LC=['#ff4d4d','#ffd23f','#4dd2ff','#7dff6a','#ff7ad9'];let d='',b='',n=0;
+  for(let x=x0;x<x1;x+=26){const xe=Math.min(x1,x+26),xm=(x+xe)/2;d+=`M${x} 93Q${xm} 99 ${xe} 93`;for(let k=1;k<4;k++){const t=k/4,bx=x+(xe-x)*t,by=93+6*2*t*(1-t)+.8;b+=`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="1.5" fill="${LC[n%5]}"><animate attributeName="opacity" values="1;.35;1" dur="1.3s" begin="${(n%6)*.2}s" repeatCount="indefinite"/></circle>`;n++}
+   b+=`<rect x="${x-.6}" y="91" width="1.2" height="14" fill="#f4ead6"/><path d="M${x-2.4} 90.6l2.4 1.4 2.4-1.4v2.6l-2.4-1.2-2.4 1.2z" fill="#d62f3a"/>`}
+  garland=`<path d="${d}" stroke="#2f6a35" stroke-width="1.1" fill="none"/>${b}`}
  $('scene').innerHTML=`<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}${weatherFx(X)}
  <path d="M0 96C80 60 160 70 230 92S360 80 400 74V140H0z" fill="${hill2}"/>${sheds}${mill}
- <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${ani}${precipFx(X)}</svg>`;
+ <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${garland}${ani}${precipFx(X)}</svg>`;
 }
 
 /* ---------- widoki ---------- */
@@ -619,6 +626,42 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
 function open3d(){save();import('./farma3d.js').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
+
+/* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */
+const Music=(()=>{let ac=null,master=null,timer=null,song=0,idx=0,nextT=0,ci=0,chT=0;
+ // nuty: [midi, długość w uderzeniach]; akordy: [midi basu, długość]
+ const SONGS=[
+  {name:'Jingle Bells',bpm:132,n:[[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[64,1],[62,1],[62,1],[64,1],[62,2],[67,2],
+     [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[67,1],[67,1],[65,1],[62,1],[60,4]],
+   c:[[48,4],[48,4],[48,4],[48,4],[53,4],[48,4],[50,4],[55,4],[48,4],[48,4],[48,4],[48,4],[53,4],[48,4],[55,4],[48,4]]},
+  {name:'Cicha noc',bpm:168,n:[[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],
+     [69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],[72,3],[67,1],[64,2],[67,3],[65,1],[62,2],[60,12]],
+   c:[[48,12],[48,12],[55,12],[48,12],[53,12],[48,12],[53,12],[48,12],[55,12],[48,12],[48,6],[55,6],[48,12]]},
+  {name:'We Wish You a Merry Christmas',bpm:150,n:[[67,1],[72,1],[72,.5],[74,.5],[72,.5],[71,.5],[69,1],[69,1],[69,1],[74,1],[74,.5],[76,.5],[74,.5],[72,.5],[71,1],[67,1],[67,1],[76,1],[76,.5],[77,.5],[76,.5],[74,.5],[72,1],[69,1],[67,.5],[67,.5],[69,1],[74,1],[71,1],[72,3]],
+   c:[[0,1],[48,3],[53,3],[50,3],[55,3],[52,3],[57,3],[53,1.5],[55,1.5],[48,3]]}];
+ const hz=m=>440*Math.pow(2,(m-69)/12);
+ function bell(t,f,d,v){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*3;g2.gain.value=.12;
+  o.connect(g);o2.connect(g2).connect(g);g.connect(master);const end=t+Math.max(.5,d*1.8);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,end);o.start(t);o2.start(t);o.stop(end+.05);o2.stop(end+.05)}
+ function pad(t,m,d){if(!m)return;for(const k of[0,7]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(m+k);o.connect(g).connect(master);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.08);g.gain.setValueAtTime(.05,t+d*.7);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.start(t);o.stop(t+d+.05)}}
+ function tick(){const s=SONGS[song],bt=60/s.bpm;
+  while(chT<ac.currentTime+.8&&ci<s.c.length){const[m,b]=s.c[ci];pad(chT,m,b*bt);chT+=b*bt;ci++}
+  while(nextT<ac.currentTime+.8){if(idx>=s.n.length){song=(song+1)%SONGS.length;idx=0;ci=0;nextT+=1.6;chT=nextT;return}
+   const[m,b]=s.n[idx];bell(nextT,hz(m),b*bt,.2);nextT+=b*bt;idx++}}
+ return{
+  get on(){return!!timer},
+  start(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.5;
+     const dl=ac.createDelay(),fb=ac.createGain(),wet=ac.createGain();dl.delayTime.value=.23;fb.gain.value=.28;wet.gain.value=.22;master.connect(ac.destination);master.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(ac.destination)}
+    ac.resume();if(!timer){nextT=chT=ac.currentTime+.15;timer=setInterval(tick,120)}}catch(e){}},
+  stop(){clearInterval(timer);timer=null;try{ac&&ac.suspend()}catch(e){}}}})();
+const MKEY='farma-muzyka';const musWanted=()=>{try{return localStorage.getItem(MKEY)!=='0'}catch(e){return true}};
+function musUi(){const b=$('mus');b.hidden=!xmasNow();b.textContent=Music.on?'🎵':'🔇';b.classList.toggle('off',!Music.on);b.setAttribute('aria-pressed',Music.on?'true':'false')}
+$('mus').onclick=e=>{e.stopPropagation();if(Music.on){Music.stop();try{localStorage.setItem(MKEY,'0')}catch(_){}}else{Music.start();try{localStorage.setItem(MKEY,'1')}catch(_){}}musUi()};
+// przeglądarki pozwalają na dźwięk dopiero po pierwszym dotknięciu strony
+document.addEventListener('pointerdown',()=>{if(xmasNow()&&musWanted()&&!Music.on){Music.start();musUi()}},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Music.on){Music.stop();Music.paused=true}}else if(Music.paused&&xmasNow()&&musWanted()){Music.paused=false;Music.start()}musUi()});
+musUi();
 
 $('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){const r=harvest(i,1);n+=r[0];x+=r[1]}});if(n)toast(`Zebrano ${n} plonów · +${x} XP`);render()};
 

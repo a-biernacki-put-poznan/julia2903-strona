@@ -417,6 +417,19 @@ function build(G) {
       if (hk !== 'pasieka') { const sh = box(2, 1.4, 1.6, SHED[hk], -W / 2 + 1.3, .7, -D / 2 + 1.1); pen.add(sh); const r = roof(2.2, 1.9, .8, 0x8c3a26); r.position.set(-W / 2 + 1.3, 1.4, -D / 2 + 1.1); pen.add(r); pen.add(box(.6, .8, .05, 0x3a2a1c, -W / 2 + 1.3, .4, -D / 2 + 1.92)); }
       // koryto / sianko
       pen.add(box(1.4, .3, .5, 0x8c5a2e, W / 2 - 1.2, .15, -D / 2 + .7));
+      if (G.xmas) { // ozdoby zagrody: lampki na płotku, kokardy na rogach, wieniec na budce, mała choinka
+        const LC = [0xff4d4d, 0xffd23f, 0x4dd2ff, 0x7dff6a, 0xff7ad9], bl = [];
+        const bulb = (x, z, i) => { const c = LC[i % 5], b = new THREE.Mesh(new THREE.SphereGeometry(.065, 8, 6), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4 })); b.position.set(x, .83, z); pen.add(b); bl.push(b); };
+        let n = 0; for (const sd of [-1, 1]) { for (let x = -W / 2; x <= W / 2 + .01; x += .4) bulb(x, sd * D / 2, n++); for (let z = -D / 2 + .4; z < D / 2 - .01; z += .4) bulb(sd * W / 2, z, n++); }
+        animated.push(() => { const t = performance.now() / 380; bl.forEach((b, i) => b.material.emissiveIntensity = .5 + 1.3 * (Math.sin(t + i * 1.1) * .5 + .5)); });
+        for (const [x, z] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]]) { pen.add(box(.3, .14, .08, 0xd62f3a, x, 1.0, z)); const t1 = box(.08, .28, .06, 0xd62f3a, x - .06, .86, z); t1.rotation.z = .35; pen.add(t1); const t2 = box(.08, .28, .06, 0xd62f3a, x + .06, .86, z); t2.rotation.z = -.35; pen.add(t2); }
+        if (hk !== 'pasieka') { const wr = mesh(new THREE.TorusGeometry(.2, .07, 8, 18), mat(0x2f7a3a, { flat: true }), -W / 2 + 1.3, 1.05, -D / 2 + 1.96); pen.add(wr); pen.add(box(.16, .09, .04, 0xd62f3a, -W / 2 + 1.3, .85, -D / 2 + 2.0)); }
+        const tr = new THREE.Group(); tr.add(cyl(.08, .1, .3, 0x7a4a24, 0, .15, 0, 6));
+        [[.55, .7, .55], [.42, .6, .95], [.3, .5, 1.3]].forEach(([r, hh, y]) => tr.add(cone(r, hh, 0x2f8a3e, 0, y, 0, 9, { flat: true })));
+        tr.add(mesh(new THREE.OctahedronGeometry(.1), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffd23f, emissiveIntensity: 1.4 }), 0, 1.6, 0));
+        for (let i = 0; i < 6; i++) tr.add(sph(.05, LC[i % 5], Math.cos(i * 2.1) * (.45 - (i % 3) * .12), .5 + (i % 3) * .35, Math.sin(i * 2.1) * (.45 - (i % 3) * .12), { e: LC[i % 5], ei: .8 }, 6));
+        tr.position.set(W / 2 - .7, 0, D / 2 - .7); tr.userData.label = 'Choinka w zagrodzie'; pen.add(tr);
+      }
       pen.position.set(cx, 0, cz); scene.add(pen); pickables.push(pen);
       const list = S.an.filter(a => a.k === HOME[hk].a);
       list.forEach((a, idx) => {
