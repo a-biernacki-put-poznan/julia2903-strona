@@ -161,15 +161,16 @@ function build(G) {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z);
       const hills = d > 34 ? Math.pow((d - 34) / 30, 1.6) * (5 + 3 * Math.sin(x * .07) + 2.5 * Math.cos(z * .09)) : 0;
-      p.setY(i, hills + Math.sin(x * .3) * Math.cos(z * .27) * .06);
+      const onPath = (Math.abs(x - 6.3) < 2.4 && z > -17 && z < 25) || (Math.abs(z + 6.8) < 2.4 && x > -21 && x < 15);
+      p.setY(i, hills + (onPath ? 0 : Math.sin(x * .3) * Math.cos(z * .27) * .06));
     }
     g.computeVertexNormals();
     const grass = new THREE.MeshStandardMaterial({ map: wk === 'snow' ? noiseTex(night ? '#9aa8b4' : '#eef3f6', ['#ffffff', '#dfe8ee', '#cfdbe4'], 1500, 256, 40) : noiseTex(night ? '#3c6a2e' : '#6fae3d', ['#86c24f', '#5d9a30', '#9bd060', '#4f8a2a'], 2600, 256, 40), roughness: 1 });
     const ground = mesh(g, grass, 0, 0, 0, false); ground.receiveShadow = true; scene.add(ground);
     // ścieżki
-    const pathM = new THREE.MeshStandardMaterial({ map: noiseTex('#cdb38a', ['#b89a6c', '#e0caa2', '#a88a5c'], 900, 128, 6), roughness: 1 });
-    const pa = mesh(new THREE.PlaneGeometry(3, 40), pathM, 6.3, .02, 4, false); pa.rotation.x = -Math.PI / 2; scene.add(pa);
-    const pb = mesh(new THREE.PlaneGeometry(34, 3), pathM, -3, .021, -6.8, false); pb.rotation.x = -Math.PI / 2; scene.add(pb);
+    const pathM = new THREE.MeshStandardMaterial({ map: noiseTex('#cdb38a', ['#b89a6c', '#e0caa2', '#a88a5c'], 900, 128, 6), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const pa = mesh(new THREE.PlaneGeometry(3, 40), pathM, 6.3, .035, 4, false); pa.rotation.x = -Math.PI / 2; scene.add(pa);
+    const pb = mesh(new THREE.PlaneGeometry(34, 3), pathM, -3, .037, -6.8, false); pb.rotation.x = -Math.PI / 2; scene.add(pb);
     // latarnie: ciepłe światło na ścieżkach (mocniejsze o zmierzchu, w nocy i przy złej pogodzie)
     const dim = night ? 1 : dusk || grey ? .7 : .28;
     const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gx = gc.getContext('2d'), gr = gx.createRadialGradient(64, 64, 4, 64, 64, 64);
@@ -406,11 +407,11 @@ function build(G) {
   function humanFace(g, x, y, sep) {
     for (const sz of [-1, 1]) {
       const w = sph(.026, 0xf3efe9, x - .006, y, sz * sep, { r: .45 }, 12); w.scale.set(.32, .58, 1); w.castShadow = false; g.add(w);
-      const ir = sph(.0145, 0x5a3b26, x - .002, y - .002, sz * sep, { r: .3 }, 10); ir.scale.set(.35, 1, 1); ir.castShadow = false; g.add(ir);
+      const ir = sph(.0145, 0x6a8a9c, x - .002, y - .002, sz * sep, { r: .3 }, 10); ir.scale.set(.35, 1, 1); ir.castShadow = false; g.add(ir);
       const pu = sph(.0075, 0x111111, x, y - .002, sz * sep, {}, 8); pu.scale.set(.4, 1, 1); g.add(pu);
       const br = box(.006, .007, .042, 0x9a5530, x - .004, y + .036, sz * sep); br.rotation.x = sz * .12; br.castShadow = false; g.add(br);
     }
-    const m = mesh(new THREE.TorusGeometry(.028, .0055, 6, 14, Math.PI * .9), mat(0xb4545e), x + .002, y - .066, 0, false); m.rotation.set(0, Math.PI / 2, Math.PI * 1.05); g.add(m);
+    const m = mesh(new THREE.TorusGeometry(.028, .0055, 6, 14, Math.PI * .9), mat(0xbf3b42), x + .002, y - .066, 0, false); m.rotation.set(0, Math.PI / 2, Math.PI * 1.05); g.add(m);
     const nose = sph(.016, 0xeec2aa, x + .006, y - .03, 0, {}, 8); nose.scale.set(.8, .9, .8); g.add(nose);
   }
   // świąteczna czapka Mikołaja (x,y,z = środek nasady na głowie)
@@ -541,7 +542,7 @@ function build(G) {
 
   /* ---------- farmerka chodząca po farmie ---------- */
   {
-    const H = 0xd98a4e, Hd = 0xb5683a, SK = 0xf7d4bf, DN = 0x3f6fb0;
+    const H = 0xc8703a, Hd = 0xa9552a, Hl = 0xdc8a4c, SK = 0xfad3bd, DN = 0x3f6fb0;
     const sc = document.createElement('canvas'); sc.width = 64; sc.height = 64; const sx = sc.getContext('2d');
     sx.fillStyle = '#f59ab0'; sx.fillRect(0, 0, 64, 64); sx.fillStyle = '#d93a55'; for (let y = 2; y < 64; y += 8) sx.fillRect(0, y, 64, 3);
     const stripeT = new THREE.CanvasTexture(sc); stripeT.colorSpace = THREE.SRGBColorSpace; stripeT.wrapS = stripeT.wrapT = THREE.RepeatWrapping;
@@ -554,7 +555,7 @@ function build(G) {
       f.add(lg); legs.push(lg);
     }
     f.add(box(.3, .24, .4, DN, 0, .9, 0)); // spodnie
-    const torso = mesh(new THREE.CylinderGeometry(.17, .18, .44, 14), shirtM, 0, 1.22, 0); torso.scale.z = 1.15; f.add(torso);
+    const torso = mesh(new THREE.CylinderGeometry(.155, .165, .44, 14), shirtM, 0, 1.22, 0); torso.scale.z = 1.15; f.add(torso);
     f.add(box(.05, .26, .26, DN, .16, 1.15, 0)); f.add(box(.02, .08, .12, 0x2f5690, .19, 1.17, 0)); // śliniak i kieszonka
     for (const z of [-.1, .1]) { const st = box(.32, .04, .05, DN, 0, 1.36, z); st.rotation.z = .08; f.add(st); f.add(sph(.022, 0xe8c35a, .19, 1.27, z * 1.05, {}, 6)); }
     for (const z of [-.25, .25]) { // ręce
@@ -563,17 +564,20 @@ function build(G) {
       ar.add(cyl(.045, .04, .42, SK, 0, -.3, 0, 8)); ar.add(sph(.05, SK, 0, -.53, 0, {}, 8));
       f.add(ar); arms.push(ar);
     }
-    f.add(cyl(.05, .055, .1, SK, 0, 1.48, 0, 8));
-    f.add(sph(.17, SK, 0, 1.64, 0, {}, 18));
-    humanFace(f, .158, 1.665, .064);
-    for (const [y, z] of [[1.625, .088], [1.61, .066], [1.632, .1], [1.625, -.088], [1.61, -.066], [1.632, -.1]]) { const fr = sph(.0055, 0xd99a72, .158 - Math.abs(z) * .25, y, z, {}, 4); fr.castShadow = false; f.add(fr); } // piegi
-    // włosy: czubek, długie fale na plecach i pasma po bokach
-    const cap = sph(.185, H, -.065, 1.71, 0, {}, 16); cap.scale.set(.92, .95, 1.06); f.add(cap);
-    const fringe = sph(.12, H, .09, 1.8, 0, {}, 12); fringe.scale.set(.55, .38, 1.2); f.add(fringe);
-    for (let i = 0; i < 6; i++) { const y = 1.6 - i * .065, w = sph(.11 + (i % 2) * .015, i % 2 ? Hd : H, -.11 - (i % 2) * .02, y, 0, {}, 10); w.scale.set(.75, .9, 1.55 - i * .05); f.add(w); }
-    for (const z of [-.16, .16]) for (let i = 0; i < 4; i++) { const l = sph(.055, i % 2 ? Hd : H, .02 - i * .015, 1.62 - i * .08, z * (1 + i * .1), {}, 8); l.scale.set(.9, 1.2, .8); f.add(l); }
-    f.add(box(.03, .03, .09, 0xc9ccd2, .05, 1.79, .13, { m: .6, r: .3 })); // spinka
-    if (G.xmas) hat(f, -.04, 1.87, 0, .95, -.15);
+    f.add(cyl(.045, .05, .12, SK, 0, 1.47, 0, 8));
+    // głowa w osobnej grupie, zmniejszona dla bardziej naturalnych proporcji
+    const hp = new THREE.Group(), hg = new THREE.Group(); hp.position.set(0, 1.5, 0); hg.position.set(0, -1.5, 0); hp.add(hg); hp.scale.setScalar(.86); f.add(hp);
+    const head = sph(.17, SK, 0, 1.64, 0, {}, 22); head.scale.set(1, 1.08, .94); hg.add(head);
+    humanFace(hg, .158, 1.67, .062);
+    for (const [y, z] of [[1.625, .088], [1.61, .066], [1.632, .1], [1.64, .074], [1.625, -.088], [1.61, -.066], [1.632, -.1], [1.64, -.074], [1.63, .03], [1.632, -.03]]) { const fr = sph(.0042, 0xe0a07a, .162 - Math.abs(z) * .27, y, z, {}, 4); fr.scale.x = .4; fr.castShadow = false; hg.add(fr); } // piegi
+    // włosy: przedziałek na środku, długie rude fale na plecach i pasma opadające na ramiona
+    const cap = sph(.19, H, -.05, 1.715, 0, {}, 18); cap.scale.set(.95, .96, 1.04); hg.add(cap);
+    for (const z of [-1, 1]) { const fr = sph(.1, z > 0 ? Hl : H, .07, 1.82, z * .095, {}, 12); fr.scale.set(.42, .3, .85); fr.rotation.x = z * .65; hg.add(fr); }
+    const part = box(.16, .006, .012, 0xe6b8a0, .02, 1.893, 0); part.rotation.z = -.25; part.castShadow = false; hg.add(part);
+    for (let i = 0; i < 9; i++) { const y = 1.62 - i * .06, w = sph(.11 + (i % 2) * .012, [H, Hd, Hl][i % 3], -.12 - (i % 2) * .02 + Math.min(i, 4) * .004, y, Math.sin(i * 1.7) * .02, {}, 10); w.scale.set(.7, .9, 1.6 - i * .07); hg.add(w); }
+    for (const z of [-.17, .17]) for (let i = 0; i < 7; i++) { const l = sph(.05 - i * .002, [H, Hl, Hd][(i + (z > 0)) % 3], .03 - i * .012, 1.64 - i * .07, z * (1 + i * .06) + Math.sin(i * 1.9 + z * 9) * .018, {}, 8); l.scale.set(.85, 1.25, .75); hg.add(l); }
+    hg.add(box(.03, .025, .08, 0xf2e6d8, .06, 1.8, .135, { r: .4 })); // jasna spinka jak na zdjęciach
+    if (G.xmas) hat(hg, -.04, 1.89, 0, .95, -.15);
     f.traverse(o => { if (o.isMesh) o.castShadow = true; });
     scene.add(f); pickables.push(f); ov.__farmer = f;
     // spacer między ciekawymi miejscami farmy
