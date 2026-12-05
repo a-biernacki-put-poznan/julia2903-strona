@@ -302,9 +302,14 @@ function drawScene(){
   `<g transform="translate(196 6)"><rect x="0" y="62" width="186" height="66" fill="#a9a9b3"/>${Array.from({length:12},(_,i)=>`<rect x="${i*16}" y="54" width="10" height="9" fill="#a9a9b3"/>`).join('')}<rect x="64" y="34" width="58" height="94" fill="#b8b8c2"/>${Array.from({length:4},(_,i)=>`<rect x="${64+i*16}" y="26" width="10" height="9" fill="#b8b8c2"/>`).join('')}${[0,154].map(x=>`<rect x="${x}" y="24" width="32" height="104" fill="#9a9aa6"/><path d="M${x-4} 26 ${x+16} -2 ${x+36} 26z" fill="#3f5aa8"/><path d="M${x+16} -2v-8" stroke="#555" stroke-width="2"/><path d="M${x+16} -10l12 4-12 4z" fill="#d9432b"/><rect x="${x+10}" y="44" width="12" height="16" rx="6" ${W}/>`).join('')}<path d="M80 128v-28a13 13 0 0 1 26 0v28z" fill="#3a2a1c"/>${[74,104].map(x=>`<rect x="${x}" y="48" width="9" height="14" rx="4" ${W}/>`).join('')}<g stroke="#8d8d99" stroke-width="1">${[78,96,112].map(y=>`<path d="M32 ${y}h32M122 ${y}h32"/>`).join('')}</g></g>`];
  const house=houses[Math.min(S.dom||0,5)];
  const mill=S.mach.mlyn?`<g transform="translate(150 40)"><path d="M-8 60 0 10h12l8 50z" fill="#e9dcc0"/><g transform="translate(6 14)"><g class="blades">${[0,90,180,270].map(a=>`<rect x="-2" y="-30" width="4" height="30" fill="#8c5a2e" transform="rotate(${a})"/><rect x="2" y="-28" width="8" height="22" fill="#f4ead6" transform="rotate(${a})"/>`).join('')}</g><circle r="3" fill="#6e4a2a"/></g></g>`:'';
+ const hillY=x=>{let best=96,bd=1e9;for(let n=0;n<=80;n++){const t=n/80,u=1-t,px=3*u*u*t*80+3*u*t*t*160+t*t*t*230,py=u*u*u*96+3*u*u*t*60+3*u*t*t*70+t*t*t*92;if(Math.abs(px-x)<bd){bd=Math.abs(px-x);best=py}}return best};
+ const MCOL={kuchnia:'#e8b93c',kolowrotek:'#c94f7c',piec:'#c0763a',maselnica:'#f2d36b',serownia:'#f6c443',tlocznia:'#d9b21a',pracownia:'#a8622c',winiarnia:'#7a2a4a'};
+ const SPOS=[[26,0],[49,0],[72,0],[95,0],[118,0],[37,10],[60,10],[83,10]];
+ const sheds=Object.keys(M).filter(k=>k!=='mlyn'&&S.mach[k]).map((k,i)=>{const[x,dy]=SPOS[i]||SPOS[7],y=hillY(x+11)+3+dy,busy=S.mach[k].job&&!jobDone(k),ready=jobDone(k);
+  return`<g transform="translate(${x} ${y}) scale(1.12)"><title>${M[k].n}</title><rect x="14" y="-26" width="3.5" height="9" fill="#7a4a24"/>${busy?`<circle cx="15.8" cy="-30" r="2.6" fill="#fff" opacity=".75"/><circle cx="18" cy="-35" r="3.2" fill="#fff" opacity=".5"/>`:''}<rect x="1" y="-16" width="19" height="16" fill="${MCOL[k]}"/><path d="M-1.5 -15 10.5 -23.5 22.5 -15z" fill="#8c3a26"/><rect x="3" y="-7" width="4.5" height="7" fill="#5a3a20"/><circle cx="13" cy="-9" r="4.6" fill="#fff8e6" stroke="${ready?'#f2b632':'#6e4a2a'}" stroke-width="${ready?1.4:.6}"/><g transform="translate(8.8 -13.2) scale(.21)">${produce(M[k].r[0].out)}</g></g>`}).join('');
  const ani=S.an.slice(0,7).map((a,i)=>`<g transform="translate(${16+i*25} ${a.k==='krowa'?100:108}) scale(${a.k==='krowa'?.75:.55})">${animalInner(a.k)}</g>`).join('');
  $('scene').innerHTML=`<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}
- <path d="M0 96C80 60 160 70 230 92S360 80 400 74V140H0z" fill="${hill2}"/>${mill}
+ <path d="M0 96C80 60 160 70 230 92S360 80 400 74V140H0z" fill="${hill2}"/>${sheds}${mill}
  <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${ani}</svg>`;
 }
 
@@ -331,7 +336,7 @@ function renderTools(){
  $('seeds').innerHTML=tool!=='seed'?'':ks.length?ks.map(k=>`<button class="chip${seed===k?' on':''}" data-seed="${k}">${svg(produce(k))}${C[k].n} ×${S.seeds[k]} · ${fmtT(C[k].t)}</button>`).join(''):'<span class="note">Brak nasion — kup je w zakładce Sklep.</span>';
 }
 const TABS=[['sklep','Sklep'],['spich','Spichlerz'],['zwierz','Zwierzęta'],['maszyny','Maszyny'],['zad','Zadania']];
-function alerts(){return{zwierz:S.an.some(aniReady),maszyny:Object.keys(S.mach).some(jobDone),zad:S.orders.some(o=>have(o.item)>=o.qty)}}
+function alerts(){return{zwierz:S.an.some(aniReady),maszyny:Object.keys(S.mach).some(jobDone),zad:S.orders.some(orderOk)}}
 const canMake=r=>Object.entries(r.in).every(([k,n])=>have(k)>=n);
 function recipeHtml(mk,r,ri,own){
  const inSum=Object.entries(r.in).reduce((a,[k,n])=>a+iSell(k)*n,0),gain=iSell(r.out)-inSum,rl=recLv(mk,r);
@@ -359,7 +364,7 @@ function renderPanel(){
   for(const [hk,ho] of Object.entries(HOME)){const A=ANI[ho.a],list=S.an.map((a,i)=>[a,i]).filter(([a])=>a.k===ho.a),lk=S.lv<ho.lv;
    h+=`<div class="mach${lk?' locked':''}"><div class="hd">${animalSvg(ho.a)}<div class="g"><b>${ho.n}</b><span>${A.n}: zjada 1× ${C[A.eat].n.toLowerCase()} (${zl(iSell(A.eat))}), po ${fmtT(A.t)} daje 1× ${PR[A.prod].n.toLowerCase()} wart ${zl(iSell(A.prod))}. +${Math.round(A.t/60)} XP</span></div>${lk?lockTag(ho.lv):S.homes[hk]?'':`<button class="btn" data-home="${hk}" ${S.money<ho.cost?'disabled':''}>${zl(ho.cost)}</button>`}</div>`;
    if(S.homes[hk]){
-    h+=list.map(([a,i])=>{const hd=(now()-a.fed)/DAY;return`<div class="rec"><div class="g"><b>${a.name}</b> ${hd>=7?`<span class="warnt">Nie karmiona od ${Math.floor(hd)} dni — ucieknie za ${fmt((a.fed+RUN-now())/1000)}!</span> `:''}${a.at?(aniReady(a)?`Gotowe: ${PR[A.prod].n.toLowerCase()}!`:`produkuje… ${cd(aniEnd(a))}`+pb(a.at,aniEnd(a))):`głodna — potrzebuje ${ic(A.eat,1)} (masz ${have(A.eat)})`}</div>${a.at?(aniReady(a)?`<button class="btn gold" data-coll="${i}">Odbierz ${ic(A.prod)}</button>`:''):`<button class="btn" data-feed="${i}" ${have(A.eat)<1?'disabled':''}>Nakarm</button>`}</div>`}).join('');
+    h+=list.map(([a,i])=>{const hd=(now()-a.fed)/DAY,fem=a.k!=='psz',starv=!a.at&&now()-a.fed-A.t*1000>=DAY;return`<div class="rec"><div class="g"><b>${a.name}</b> ${hd>=7?`<span class="warnt">Nie ${fem?'karmiona':'karmiony'} od ${Math.floor(hd)} dni — ucieknie za ${fmt((a.fed+RUN-now())/1000)}!</span> `:''}${a.at?(aniReady(a)?`Gotowe: ${PR[A.prod].n.toLowerCase()}!`:`produkuje… ${cd(aniEnd(a))}`+pb(a.at,aniEnd(a))):`${starv?'<span class="warnt">głoduje</span>':fem?'głodna':'głodny'} — potrzebuje ${ic(A.eat,1)} (masz ${have(A.eat)})`}</div>${a.at?(aniReady(a)?`<button class="btn gold" data-coll="${i}">Odbierz ${ic(A.prod)}</button>`:''):`<button class="btn" data-feed="${i}" ${have(A.eat)<1?'disabled':''}>Nakarm</button>`}</div>`}).join('');
     h+=`<div class="rec"><div class="g">Miejsca: ${list.length}/${ho.cap}</div><button class="btn sec" data-ani="${ho.a}" ${list.length>=ho.cap||S.money<A.cost?'disabled':''}>Kup: ${A.n.toLowerCase()} ${zl(A.cost)}</button></div>`;
    }
    h+='</div>';}
@@ -374,7 +379,7 @@ function renderPanel(){
    h+='</div>';}
  }
  if(tab==='zad'){
-  h=`<h2>Zamówienia sąsiadów</h2>`+S.orders.map((o,i)=>`<div class="row">${svg(produce(o.item))}<div class="g"><b>${o.who}: ${o.qty}× ${iName(o.item)}</b><span>masz ${have(o.item)} · nagroda ${zl(o.rew)} + ${Math.round(o.rew/10)} XP · wygasa za ${cd(o.until)}</span></div><button class="btn" data-ord="${i}" ${have(o.item)<o.qty?'disabled':''}>Oddaj</button></div>`).join('');
+  h=`<h2>Zadania na dziś</h2><p class="note" style="margin:0 0 8px">Codziennie o północy pojawiają się 3 nowe zamówienia. Niezrobione przepadają o północy. Nowe zadania za ${cd(nextMidnight())}.</p>`+S.orders.map((o,i)=>`<div class="mach"${o.done?' style="opacity:.6"':''}><div class="hd"><div class="g"><b>${o.lab} · ${o.who}</b><span>nagroda <b class="money">${zl(o.rew)}</b> + ${o.xp} XP</span></div>${o.done?'<span class="lock">Zrobione ✓</span>':`<button class="btn" data-ord="${i}" ${orderOk(o)?'':'disabled'}>Oddaj</button>`}</div>${o.items.map(it=>`<div class="rec"><div class="g">${ic(it.k,it.q)} <b>${iName(it.k)}</b> · ${o.done?'oddane':`<span class="${have(it.k)<it.q?'no':'gain'}">masz ${have(it.k)} z ${it.q}</span>`}</div></div>`).join('')}</div>`).join('')+(S.orders.every(o=>o.done)?'<p><b>Wszystkie dzisiejsze zadania zrobione!</b> Nowe pojawią się o północy.</p>':'');
   const nx=[];for(let l=S.lv+1;l<=S.lv+2;l++)unlocksAt(l).forEach(u=>nx.push([l,u[1]]));
   h+=`<h2 style="margin-top:14px">Twoja farma</h2><p>Poziom: <b>${S.lv}</b> (${S.xp}/${need(S.lv)} XP)<br>Zebrane plony: <b>${S.stats.harv}</b><br>Zarobione łącznie: <b>${zl(S.stats.earned)}</b><br>Dom: <b>${HOUSE[S.dom].n}</b>${HOUSE[S.dom+1]?' · następny: '+HOUSE[S.dom+1].n:' — najwspanialszy na wsi!'}</p>${nx.length?`<p><b>Wkrótce odblokujesz:</b><br>${nx.map(([l,t])=>`poz. ${l}: ${t}`).join('<br>')}</p>`:''}<button class="btn sec" data-reset>Zacznij od nowa</button>`;
  }
@@ -384,10 +389,30 @@ function render(){drawScene();renderHud();renderField();renderTools();renderPane
 
 /* ---------- logika ---------- */
 const WHO=['Pani Halina','Pan Zdzisiek','Babcia Jadzia','Sołtys Marek','Kasia z piekarni'];
-function newOrder(){const pool=Object.keys(C).filter(k=>C[k].lv<=S.lv&&C[k].t<=1800);
- for(const a of S.an)pool.push(ANI[a.k].prod);for(const k in S.mach)M[k].r.forEach(r=>{if(recLv(k,r)<=S.lv)pool.push(r.out)});
- const item=pool[Math.floor(Math.random()*pool.length)],qty=C[item]?3+Math.floor(Math.random()*5):1+Math.floor(Math.random()*3);
- return{who:WHO[Math.floor(Math.random()*WHO.length)],item,qty,rew:Math.round(iSell(item)*qty*1.5/5)*5,until:now()+(20+Math.floor(Math.random()*40))*60000}}
+const strHash=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return x>>>0};
+const rngOf=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const dayKey=(t=now())=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const nextMidnight=()=>{const d=new Date(now());d.setHours(24,0,0,0);return d.getTime()};
+function orderPool(){const crops=Object.keys(C).filter(k=>C[k].lv<=S.lv),prods=[];
+ for(const k in ANI)if(S.an.some(a=>a.k===k))prods.push(ANI[k].prod);
+ for(const k in S.mach)M[k].r.forEach(r=>{if(recLv(k,r)<=S.lv)prods.push(r.out)});
+ return{crops,prods:[...new Set(prods)]}}
+/* 3 zamówienia na dzień: łatwe, średnie i duże; takie same na każdym urządzeniu tego samego dnia i poziomu */
+function dailyOrders(){const R=rngOf(strHash(dayKey()+'|'+S.lv+'|farma')),pick=a=>a[Math.floor(R()*a.length)],{crops,prods}=orderPool();
+ const cropQ=(k,m)=>{const t=C[k].t;return Math.round((t<=120?8+R()*7:t<=600?5+R()*5:3+R()*3)*m)};
+ const prodQ=m=>Math.max(1,Math.round((1.5+R()*1.5)*m));
+ const tiers=[{n:1,m:1,mult:1.4,lab:'Łatwe'},{n:2,m:1.3,mult:1.55,lab:'Średnie'},{n:3,m:1.6,mult:1.7,lab:'Duże zamówienie'}];
+ const who=WHO.map(w=>[R(),w]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+ return tiers.map((tr,ti)=>{const items=[],used=new Set();
+  for(let j=0;j<tr.n;j++){const wantProd=prods.length>0&&(ti===2?j>0:ti===1?j===1&&R()<.6:R()<.25);let k=null;
+   for(let g=0;g<12;g++){const c=wantProd?pick(prods):pick(crops);if(!used.has(c)){k=c;break}}
+   if(!k)continue;used.add(k);items.push({k,q:C[k]?cropQ(k,tr.m):prodQ(tr.m)})}
+  const val=items.reduce((acc,it)=>acc+iSell(it.k)*it.q,0),rew=Math.round(val*tr.mult/5)*5;
+  return{who:who[ti],lab:tr.lab,items,rew,xp:Math.max(5,Math.round(rew/15)),until:nextMidnight(),done:false}})}
+function ensureOrders(){const dk=dayKey();
+ if(S.ordDay===dk&&Array.isArray(S.orders)&&S.orders.length===3&&S.orders.every(o=>o&&Array.isArray(o.items)))return false;
+ S.orders=dailyOrders();S.ordDay=dk;return true}
+const orderOk=o=>!o.done&&o.items.every(it=>have(it.k)>=it.q);
 const hxp=k=>Math.max(2,Math.round(C[k].t/30));
 function harvest(i,quiet){const t=S.tiles[i],k=t.c;const n=Math.random()<.15?2:1;add(k,n);S.stats.harv+=n;const x=xp(hxp(k));if(!quiet)toast(`${C[k].n} +${n}${n>1?' — podwójny plon!':''} · +${x} XP`);t.c=null;t.at=0;return[n,x]}
 function act(i){
@@ -446,9 +471,10 @@ document.addEventListener('click',e=>{
  if(d.mach){const m=M[d.mach];if(S.lv<m.lv||S.money<m.cost)return;S.money-=m.cost;S.mach[d.mach]={job:null};xp(10);toast(`Kupiono: ${m.n} · +10 XP`);return render()}
  if(d.make){const r=M[d.make].r[+d.r];if(!canMake(r)||S.mach[d.make].job||S.lv<recLv(d.make,r))return;for(const [k,n] of Object.entries(r.in))S.inv[k]-=n;S.mach[d.make].job={r:+d.r,at:now()};toast(`Start: ${PR[r.out].n} — gotowe za ${fmtT(r.t)}`);return render()}
  if(d.take){const j=S.mach[d.take].job;if(!jobDone(d.take))return;const r=M[d.take].r[j.r];add(r.out,1);S.mach[d.take].job=null;const x=xp(Math.round(r.t/30));toast(`+1 ${PR[r.out].n} · +${x} XP`);return render()}
- if(d.ord){const o=S.orders[+d.ord];if(have(o.item)<o.qty)return;S.inv[o.item]-=o.qty;S.money+=o.rew;S.stats.earned+=o.rew;const x=xp(Math.round(o.rew/10));S.orders.splice(+d.ord,1);S.orders.push(newOrder());toast(`${o.who} dziękuje, farmerze! +${zl(o.rew)} · +${x} XP`);return render()}
+ if(d.ord){const o=S.orders[+d.ord];if(!o||!orderOk(o))return;o.items.forEach(it=>S.inv[it.k]-=it.q);S.money+=o.rew;S.stats.earned+=o.rew;const x=xp(o.xp);o.done=true;
+  toast(S.orders.every(q=>q.done)?`Wszystkie zadania na dziś zrobione! +${zl(o.rew)} · +${x} XP`:`${o.who} dziękuje, farmerze! +${zl(o.rew)} · +${x} XP`);return render()}
  if(d.reset!==undefined)return modal(`<h2>Zacząć od nowa?</h2><p>Stracisz całą farmę.</p><button class="btn" data-doreset>Tak, od nowa</button> <button class="btn sec" data-close>Anuluj</button>`);
- if(d.doreset!==undefined){S=fresh();S.orders=[newOrder(),newOrder(),newOrder()];$('modal').classList.remove('show');tab='sklep';return render()}
+ if(d.doreset!==undefined){S=fresh();ensureOrders();$('modal').classList.remove('show');tab='sklep';return render()}
 });
 /* ---------- zapis i wczytywanie gry ---------- */
 const enc=t=>{const by=new TextEncoder().encode(t);let b='';for(let i=0;i<by.length;i+=0x8000)b+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(b)};
@@ -487,7 +513,7 @@ function tryLoad(t){const d=parseSave(t);
 function applyState(d){S=d;
  S.lv=S.lv||1;S.xp=S.xp||0;S.stats=S.stats||{harv:0,earned:0};S.homes=S.homes||{};S.mach=S.mach||{};S.orders=Array.isArray(S.orders)?S.orders:[];
  S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});
- if(!S.orders.length)S.orders=[newOrder(),newOrder(),newOrder()];S.orders.forEach(o=>o.seen=1);
+ ensureOrders();
  S.enAt=S.enAt||now();S.last=now();clockCheck();decay();render();sig=stateSig()}
 function doLoad(){if(!pendingSave)return;const d=pendingSave;pendingSave=null;$('modal').classList.remove('show');tab='sklep';applyState(d);toast('Wczytano zapis farmy ✔')}
 $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -500,15 +526,14 @@ let sig='';
 function stateSig(){return S.tiles.slice(0,S.rows*6).map(t=>t.dead?'d':warn(t)?'w':ripe(t)?1:t.c&&t.at?Math.min(2,Math.floor((now()-t.at)/(C[t.c].t*1000)*3)):0).join('')+'|'+S.an.map(aniReady).join()+'|'+Object.keys(S.mach).map(jobDone).join()+'|'+getEn()+'|'+new Date().getHours()}
 function tick(){
  clockCheck();if(decay())sig='x';
- const ex=S.orders.length;S.orders=S.orders.filter(o=>o.until>now());while(S.orders.length<3)S.orders.push(newOrder());
+ const ch=ensureOrders();
  const s=stateSig();
- if(s!==sig||S.orders.length!==ex||S.orders.some(o=>!o.seen)){S.orders.forEach(o=>o.seen=1);const old=sig;sig=s;if(old){const y=scrollY;drawScene();renderHud();renderField();renderPanel();save();scrollTo(0,y)}}
+ if(s!==sig||ch){const old=sig;sig=s;if(old){const y=scrollY;drawScene();renderHud();renderField();renderPanel();save();scrollTo(0,y)}}
  const n=now();
  document.querySelectorAll('.cd').forEach(el=>el.textContent=fmt((+el.dataset.end-n)/1000));
  document.querySelectorAll('.pb').forEach(el=>{const a=+el.dataset.s,b=+el.dataset.e;el.style.width=Math.min(100,(n-a)/(b-a)*100)+'%'});
 }
-clockCheck();if(!S.orders.length)S.orders=[newOrder(),newOrder(),newOrder()];
-S.orders.forEach(o=>o.seen=1);
+clockCheck();ensureOrders();
 decay();render();sig=stateSig();setInterval(tick,1000);setInterval(save,10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else save()});
 /* zapis w chmurze (konto.js) */
