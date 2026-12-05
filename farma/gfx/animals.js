@@ -1,7 +1,7 @@
 // Zwierzęta farmy 3D: gładkie bryły obrotowe, sierść/wełna/pióra z mapami normalnych,
 // małe, płasko osadzone oczy. Rozmiary zgodne z zagrodami w scenie.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261205s';
+import * as TX from './tex.js?v=20261205t';
 
 const V2 = (r, t) => new THREE.Vector2(r, t);
 const mats = new Map();

@@ -2,10 +2,10 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261205s';
-import { makeFarmer } from './gfx/farmer.js?v=20261205s';
-import * as TX from './gfx/tex.js?v=20261205s';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261205s';
+import { makePost } from './gfx/post.js?v=20261205t';
+import { makeFarmer } from './gfx/farmer.js?v=20261205t';
+import * as TX from './gfx/tex.js?v=20261205t';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261205t';
 
 let active = null;
 
@@ -591,7 +591,7 @@ gl_FragColor=vec4(c,1.);}`
   {
     farmer = makeFarmer({ low: LOW }); const f = farmer.group;
     if (G.xmas) hat(farmer.head, -.025, .098, 0, .66, -.18);
-    scene.add(f); pickables.push(f); ov.__farmer = f;
+    scene.add(f); pickables.push(f); ov.__farmer = f; ov.__farmerObj = farmer;
     // spacer między ciekawymi miejscami farmy
     const SPOTS = [[6.3, 18], [6.3, 8], [6.3, -2], [4.5, -6.8], [-3, -6.8], [-9, -6.8], [-2.5, 5.5], [-6.5, 0], [9.5, 2], [9.5, 9], [12.5, 13.5], [6.3, -9.5]];
     let cur = 1, tgt = 2, wait = 1, ph = 0; f.position.set(SPOTS[cur][0], 0, SPOTS[cur][1]);

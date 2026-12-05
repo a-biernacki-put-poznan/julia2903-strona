@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261205s';
+import * as TX from './tex.js?v=20261205t';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -11,19 +11,22 @@ const RX = .104, RY = .122, RZ = .092; // półosie głowy (x = przód, z = bok)
 
 const gauss = (a, b, ca, cb, sa, sb) => Math.exp(-(((a - ca) / sa) ** 2) - (((b - cb) / sb) ** 2));
 function sculpt(d) {
-  const x = d.x, y = d.y, z = d.z, az = Math.abs(z), fx = Math.max(0, x);
+  const x = d.x, y = d.y, z = d.z, az = Math.abs(z), fx = Math.max(0, x), sz = Math.sign(z);
   let px = x * RX, py = y * RY, pz = z * RZ;
-  if (y < 0) { const t = Math.pow(-y, 1.3); pz *= 1 - .25 * t; px *= 1 - .1 * t * (x < 0 ? 1.6 : 1); py *= 1 - .1 * t; }
-  if (y > .3) pz *= 1 - .05 * (y - .3);
-  if (x < 0) px *= 1.07;
-  if (x > .55) px -= (x - .55) * .02;
-  px += .021 * gauss(y, z, -.13, 0, .11, .075) * fx;   // nos
-  px += .008 * gauss(y, z, .05, 0, .17, .05) * fx;     // grzbiet nosa
-  px -= .011 * gauss(y, az, .12, .38, .09, .13) * fx;  // oczodoły
-  px += .007 * gauss(y, az, -.12, .5, .12, .15) * fx;  // kości policzkowe
-  px += .006 * gauss(y, z, -.40, 0, .07, .2) * fx;     // usta
-  px += .007 * gauss(y, z, -.72, 0, .12, .25) * fx;    // broda
-  px += .005 * gauss(y, az, .32, .38, .06, .2) * fx;   // łuk brwiowy
+  if (y > .2) pz *= 1 - .07 * (y - .2);                       // węższe skronie
+  if (y < 0) { const t = -y; pz *= 1 - .2 * t * t - .07 * t; px *= 1 - (x < 0 ? .28 * t * t : .04 * t * t); py *= 1 - .09 * t; } // zaokrąglona żuchwa
+  if (x < 0) px *= 1.08;                                       // pełna potylica
+  px += .013 * gauss(y, z, -.42, 0, .3, .45) * fx;              // lekko wysunięta dolna część twarzy
+  px += .016 * gauss(y, z, -.15, 0, .09, .075) * fx;            // czubek nosa
+  px += .008 * gauss(y, z, -.03, 0, .15, .05) * fx;            // grzbiet nosa
+  px += .006 * (gauss(y, z, -.2, .085, .05, .04) + gauss(y, z, -.2, -.085, .05, .04)) * fx; // skrzydełka nosa
+  px -= .013 * gauss(y, az, .1, .36, .08, .13) * fx;           // oczodoły
+  px += .007 * gauss(y, az, .3, .36, .05, .2) * fx;            // łuk brwiowy
+  px += .008 * gauss(y, az, -.18, .52, .12, .13) * fx; pz += .005 * sz * gauss(y, az, -.2, .62, .16, .15); // policzki
+  px += .008 * gauss(y, z, -.37, 0, .04, .17) * fx;            // górna warga
+  px += .009 * gauss(y, z, -.46, 0, .045, .15) * fx;           // dolna warga
+  px -= .004 * gauss(y, z, -.54, 0, .04, .15) * fx;            // bruzda pod wargą
+  px += .012 * gauss(y, z, -.74, 0, .1, .22) * fx;               // broda
   return new V(px, py, pz);
 }
 const dirEA = (e, a) => new V(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
@@ -135,7 +138,7 @@ function buildHair(low) {
       const w = Math.sin(u * 9 + ph) * amp * (.3 + u); p.x += w * -out.z * .6 + Math.cos(u * 7 + ph) * amp * .4; p.z += w * out.x * .6 + w * .5 * Math.sign(p.z);
       // ramiona i plecy: przednie pasma kładą się na piersi, reszta za plecami
       const ry = y, b = Math.min(1, Math.max(0, (-.08 - ry) / .14)); if (b > 0) {
-        const rx = ry > -.24 ? .07 + (-.08 - ry) / .16 * .06 : .132, rz = ry > -.24 ? .07 + (-.08 - ry) / .16 * .15 : .225;
+        const rx = ry > -.24 ? .07 + (-.08 - ry) / .16 * .065 : .138, rz = ry > -.24 ? .07 + (-.08 - ry) / .16 * .17 : .245;
         if (Math.abs(p.z) < rz) { const need = rx * Math.sqrt(Math.max(0, 1 - (p.z / rz) ** 2)) * 1.05; if (front) { if (p.x < need) p.x += (need - p.x) * b; } else if (p.x > -need) p.x += (-need - p.x) * b; }
       }
       pts.push(p);
@@ -157,6 +160,33 @@ function buildHair(low) {
   return merge(geos);
 }
 
+
+// --- tułów: przekroje superelipsy (y, pół-szerokość W, pół-głębokość D) ---
+const TORSO = [[.82, .116, .088], [.84, .118, .09], [.9, .148, .102], [.97, .146, .1], [1.04, .122, .088], [1.1, .124, .09], [1.18, .138, .097], [1.25, .146, .1], [1.31, .152, .096], [1.355, .166, .088], [1.39, .174, .074], [1.415, .148, .062], [1.435, .092, .053], [1.452, .05, .046]];
+function tRow(y) { for (let i = 1; i < TORSO.length; i++) if (y <= TORSO[i][0]) { const a = TORSO[i - 1], b = TORSO[i], t = (y - a[0]) / (b[0] - a[0]), k = (1 - Math.cos(t * Math.PI)) / 2; return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; } const l = TORSO[TORSO.length - 1]; return [l[1], l[2]]; }
+function torsoPt(y, a, off = 0) {
+  const [W, D] = tRow(y), c = Math.cos(a), s = Math.sin(a), e = 2 / 2.3;
+  let x = D * Math.sign(c) * Math.abs(c) ** e, z = W * Math.sign(s) * Math.abs(s) ** e;
+  if (c > 0) x += .022 * Math.exp(-(((y - 1.225) / .05) ** 2)) * (Math.exp(-(((z - .062) / .045) ** 2)) + Math.exp(-(((z + .062) / .045) ** 2))) * c; // biust
+  if (c < 0) x -= .008 * Math.exp(-(((y - .94) / .06) ** 2)) * (-c); // pośladki
+  return new V(x + off * c, y, z + off * s);
+}
+function torsoGeo(y0, y1, a0, a1, off, rows = 34, segs = 44) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= rows; i++) { const y = y0 + (y1 - y0) * i / rows; for (let j = 0; j <= segs; j++) { const p = torsoPt(y, a0 + (a1 - a0) * j / segs, off); pos.push(p.x, p.y, p.z); uv.push(j / segs, (y - .8) / .7); } }
+  for (let i = 0; i < rows; i++) for (let j = 0; j < segs; j++) { const a = i * (segs + 1) + j, b = a + 1, c = a + segs + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// --- kończyna: jedna bryła obrotowa z dwiema kośćmi i płynnym przejściem w stawie ---
+function limb(prof, jointY, blend, m, seg) {
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg), P = g.attributes.position, si = [], sw = [];
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i), t = Math.min(1, Math.max(0, (jointY + blend - y) / (2 * blend))), w = t * t * (3 - 2 * t); si.push(0, 1, 0, 0); sw.push(1 - w, w, 0, 0); }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const mesh = new THREE.SkinnedMesh(g, m), b0 = new THREE.Bone(), b1 = new THREE.Bone(); b1.position.y = jointY; b0.add(b1); mesh.add(b0);
+  mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton([b0, b1])); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  return { mesh, b0, b1 };
+}
+
 export function makeFarmer(opt = {}) {
   const low = !!opt.low;
   const disp = [];
@@ -173,49 +203,45 @@ export function makeFarmer(opt = {}) {
 
   const f = new THREE.Group(); f.userData.label = 'Farmerka';
   const body = new THREE.Group(); f.add(body);
-  // tułów w koszulce
-  const torso = lathe([[0, .86], [.128, .87], [.148, .93], [.14, 1.0], [.118, 1.06], [.124, 1.13], [.142, 1.22], [.146, 1.3], [.14, 1.36], [.112, 1.405], [.06, 1.43], [.044, 1.44], [0, 1.445]], shirtM, 32);
-  torso.scale.x = .74; body.add(torso);
-  const chest = new THREE.Group(); body.add(chest);
-  // ogrodniczki: spodnie + śliniak dopasowany do tułowia + szelki
-  const pants = lathe([[0, .82], [.132, .83], [.153, .9], [.146, 1.0], [.126, 1.07], [0, 1.071]], denimM, 32); pants.scale.x = .76; body.add(pants);
-  const bib = lathe([[.128, 1.05], [.132, 1.13], [.15, 1.22], [.154, 1.29], [.15, 1.31]], denimM, 14, Math.PI / 2 - .78, 1.56); bib.scale.x = .77; bib.material.side = THREE.DoubleSide; body.add(bib);
-  body.add(mesh(new THREE.BoxGeometry(.012, .06, .08), denimM, .118, 1.2, 0));
-  for (const s of [-1, 1]) {
-    const c = new THREE.CatmullRomCurve3([new V(.112, 1.3, s * .085), new V(.07, 1.395, s * .1), new V(0, 1.43, s * .105), new V(-.075, 1.39, s * .095), new V(-.108, 1.25, s * .06), new V(-.108, 1.07, -s * .04)]);
-    body.add(mesh(new THREE.TubeGeometry(c, 24, .011, 5, false), denimM));
-    const bt = mesh(new THREE.CylinderGeometry(.012, .012, .006, 12), goldM, .118, 1.298, s * .085); bt.rotation.z = Math.PI / 2; body.add(bt);
+  // tułów z jednej gładkiej bryły: biodra, talia, biust, barki i mięśnie czworoboczne
+  const torso = mesh(torsoGeo(.84, 1.452, 0, Math.PI * 2, 0), shirtM); body.add(torso);
+  const pants = mesh(torsoGeo(.82, 1.075, 0, Math.PI * 2, .008, 14), denimM); body.add(pants);
+  const bib = mesh(torsoGeo(1.05, 1.31, -.82, .82, .011, 14, 20), M({ map: dn.map, normalMap: dn.normalMap, roughness: .9, side: THREE.DoubleSide })); body.add(bib);
+  { const pk = torsoPt(1.2, 0, .016); const pocket = mesh(new THREE.BoxGeometry(.008, .065, .085), denimM, pk.x, pk.y, 0); body.add(pocket); }
+  for (const s of [-1, 1]) { // szelki przez barki, krzyżują się na plecach
+    const P = (y, a, o = .016) => torsoPt(y, s * a, o);
+    const c = new THREE.CatmullRomCurve3([P(1.305, .62), P(1.375, .8), P(1.43, 1.1, .02), P(1.43, 2.05, .02), P(1.37, 2.4), P(1.24, 2.75), P(1.08, 3.4)]);
+    body.add(mesh(new THREE.TubeGeometry(c, 30, .011, 5, false), denimM));
+    const bp = P(1.298, .62, .02), bt = mesh(new THREE.CylinderGeometry(.012, .012, .006, 12), goldM, bp.x, bp.y, bp.z); bt.rotation.z = Math.PI / 2; bt.rotation.x = -s * .5; body.add(bt);
   }
-  body.add(mesh(new THREE.CylinderGeometry(.045, .052, .13, 18), skinM, .005, 1.47, 0)); // szyja
+  { const nk = lathe([[0, 1.395], [.056, 1.4], [.05, 1.44], [.045, 1.49], [.043, 1.53], [0, 1.545]], skinM, 22); nk.scale.x = .92; nk.position.x = .006; body.add(nk); } // szyja
+  const chest = torso;
 
-  // nogi
+  // nogi: jedna gładka nogawka zginana w kolanie (skinning), kalosze
   const legs = [];
   for (const s of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(0, .87, s * .078); body.add(hip);
-    hip.add(lathe([[.0, .02], [.076, .015], [.08, -.05], [.07, -.25], [.06, -.42], [0, -.43]], denimM, 20));
-    const knee = new THREE.Group(); knee.position.y = -.41; hip.add(knee);
-    knee.add(lathe([[0, .02], [.06, .015], [.058, -.12], [.053, -.3], [.055, -.34], [0, -.35]], denimM, 20));
-    const cuff = mesh(new THREE.TorusGeometry(.05, .012, 8, 20), denimM, 0, -.3, 0); cuff.rotation.x = Math.PI / 2; knee.add(cuff);
-    const ankle = new THREE.Group(); ankle.position.y = -.36; knee.add(ankle);
-    ankle.add(lathe([[0, .1], [.047, .1], [.05, .02], [.052, -.02], [0, -.02]], bootM, 18));
-    const foot = mesh(new THREE.SphereGeometry(1, 20, 12), bootM, .05, -.045, 0); foot.scale.set(.13, .055, .055); ankle.add(foot);
-    const sole = mesh(new THREE.BoxGeometry(.25, .025, .1), soleM, .045, -.085, 0); ankle.add(sole);
-    legs.push({ hip, knee, ankle });
+    const L = limb([[0, -.775], [.058, -.772], [.064, -.75], [.06, -.72], [.053, -.66], [.052, -.58], [.057, -.48], [.06, -.41], [.066, -.33], [.074, -.18], [.08, -.06], [.079, .02], [0, .03]], -.41, .055, denimM, 20);
+    L.mesh.position.set(0, .87, s * .078); body.add(L.mesh);
+    const ankle = new THREE.Group(); ankle.position.y = -.36; L.b1.add(ankle);
+    ankle.add(lathe([[0, -.02], [.052, -.02], [.05, .02], [.047, .1], [.044, .13], [0, .132]], bootM, 18));
+    const foot = mesh(new THREE.SphereGeometry(1, 20, 12), bootM, .05, -.045, 0); foot.scale.set(.13, .055, .056); ankle.add(foot);
+    ankle.add(mesh(new THREE.BoxGeometry(.25, .025, .1), soleM, .045, -.085, 0));
+    legs.push({ hip: L.b0, knee: L.b1, ankle });
   }
-  // ręce
+  // ręce: rękaw z bufką na barku, ręka z jednej bryły zginana w łokciu (bez widocznych przegubów)
   const arms = [];
   for (const s of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(0, 1.375, s * .17); sh.rotation.x = -s * .1; body.add(sh);
-    const sleeve = lathe([[0, .058], [.03, .054], [.052, .035], [.062, .0], [.062, -.06], [.058, -.13], [.056, -.136]], shirtM, 20); sleeve.material = shirtM; sh.add(sleeve);
-    sh.add(lathe([[0, -.05], [.047, -.05], [.046, -.15], [.04, -.27], [0, -.29]], skinM, 18));
-    const el = new THREE.Group(); el.position.y = -.27; sh.add(el);
-    el.add(mesh(new THREE.SphereGeometry(.038, 14, 10), skinM));
-    el.add(lathe([[0, .0], [.04, -.01], [.039, -.08], [.03, -.22], [0, -.235]], skinM, 18));
-    const hand = new THREE.Group(); hand.position.y = -.235; el.add(hand);
-    const palm = mesh(new THREE.SphereGeometry(1, 14, 10), skinM, 0, -.04, 0); palm.scale.set(.036, .05, .018); hand.add(palm);
-    for (let i = 0; i < 4; i++) { const fg = mesh(new THREE.CapsuleGeometry(.0075, .038, 3, 8), skinM, .024 - i * .016, -.098 + Math.abs(i - 1.5) * .006, -s * .004); fg.rotation.z = .12; hand.add(fg); }
-    const th = mesh(new THREE.CapsuleGeometry(.008, .03, 3, 8), skinM, .034, -.055, -s * .012); th.rotation.z = .7; th.rotation.x = s * .3; hand.add(th);
-    arms.push({ sh, el, hand, s });
+    const L = limb([[0, -.512], [.027, -.506], [.031, -.475], [.035, -.4], [.039, -.32], [.037, -.272], [.04, -.24], [.045, -.17], [.048, -.08], [.048, .0], [.03, .045], [0, .05]], -.272, .045, skinM, 18);
+    L.mesh.position.set(0, 1.372, s * .168); body.add(L.mesh);
+    const sl = new THREE.LatheGeometry([[.058, -.145], [.061, -.1], [.064, -.03], [.063, .01], [.054, .038], [.034, .056], [0, .062]].map(([r, y]) => new THREE.Vector2(r, y)), 22);
+    { const U = sl.attributes.uv, Pp = sl.attributes.position; for (let i = 0; i < U.count; i++) U.setY(i, (Pp.getY(i) + 1.372 - .8) / .7); }
+    const sleeve = mesh(sl, shirtM); L.b0.add(sleeve);
+    const hand = new THREE.Group(); hand.position.y = -.234; L.b1.add(hand);
+    const palm = mesh(new THREE.SphereGeometry(1, 18, 14), skinM, 0, -.044, 0); palm.scale.set(.037, .05, .021); hand.add(palm);
+    const wr = mesh(new THREE.SphereGeometry(1, 14, 10), skinM, 0, -.004, 0); wr.scale.set(.03, .03, .025); hand.add(wr);
+    for (let i = 0; i < 4; i++) { const fg = mesh(new THREE.CapsuleGeometry(.0075, .036 - Math.abs(i - 1.2) * .004, 3, 8), skinM, .024 - i * .016, -.098 + Math.abs(i - 1.5) * .006, -s * .004); fg.rotation.z = .15; hand.add(fg); }
+    const th = mesh(new THREE.CapsuleGeometry(.0085, .028, 3, 8), skinM, .03, -.056, -s * .014); th.rotation.z = .38; th.rotation.x = s * .2; hand.add(th);
+    arms.push({ sh: L.b0, el: L.b1, hand, s });
   }
 
   // głowa
@@ -261,11 +287,11 @@ export function makeFarmer(opt = {}) {
       L.knee.rotation.z = -w * (Math.max(0, Math.sin(p - 1.3)) * .8 + .05);
       L.ankle.rotation.z = w * Math.max(0, -Math.sin(p)) * .2;
       const A = arms[i]; const sw = w ? -Math.sin(p) * .35 : Math.sin(time * 1.1 + i) * .02;
-      A.sh.rotation.z = sw; A.el.rotation.z = .18 + (w ? Math.max(0, Math.sin(-p)) * .3 : .02);
+      A.sh.rotation.z = sw; A.sh.rotation.x = -A.s * .09; A.el.rotation.z = .2 + (w ? Math.max(0, Math.sin(-p)) * .35 : .03);
     }
     body.position.y = w ? Math.abs(Math.cos(ph)) * .025 - .01 : 0;
     body.rotation.y = w ? Math.sin(ph) * .05 : 0;
-    const br = Math.sin(time * 1.6) * .5 + .5; chest.position.x = br * .003; torso.scale.x = .74 + br * .008;
+    const br = Math.sin(time * 1.6) * .5 + .5; torso.scale.x = 1 + br * .02;
     // rozglądanie się i mruganie
     lookT -= dt; if (lookT < 0) { lookT = 2 + Math.random() * 4; lookTo = (Math.random() - .5) * (w ? .3 : .9); }
     look += (lookTo - look) * Math.min(1, dt * 2.5); neck.rotation.y = look; neck.rotation.z = w ? -.04 : Math.sin(time * .7) * .03;
