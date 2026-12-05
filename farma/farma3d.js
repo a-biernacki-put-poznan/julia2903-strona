@@ -2,10 +2,10 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261205t';
-import { makeFarmer } from './gfx/farmer.js?v=20261205t';
-import * as TX from './gfx/tex.js?v=20261205t';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261205t';
+import { makePost } from './gfx/post.js?v=20261206a';
+import { makeFarmer } from './gfx/farmer.js?v=20261206a';
+import * as TX from './gfx/tex.js?v=20261206a';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206a';
 
 let active = null;
 
@@ -15,7 +15,7 @@ export function open(G) {
 }
 
 function build(G) {
-  const { S, C, ANI, HOME, M, HOUSE, produce, iName } = G;
+  const { S, C, ANI, HOME, M, HOUSE, produce, iName } = G, TREES = G.TREES || {}, PR = G.PR || {};
   const now = Date.now();
   const P = G.pogoda || { phase: (h => h < 6 || h >= 21 ? 'night' : h < 8 || h >= 18 ? 'twilight' : 'day')(new Date().getHours()), wk: 'clear', cloud: 0, wind: 0 };
   const night = P.phase === 'night', dusk = P.phase === 'twilight', wk = P.wk || 'clear';
@@ -245,6 +245,7 @@ gl_FragColor=vec4(c,1.);}`
   }
 
   /* ---------- trawa: tysiące źdźbeł kołysanych wiatrem ---------- */
+  const MSLOT = [[-14, -3], [-18.6, -3], [-14, 1.4], [-18.6, 1.4], [-14, 5.8], [-18.6, 5.8], [-23.2, -3], [-23.2, 1.4], [-23.2, 5.8], [-16.5, -11.6], [-21.2, -11.6]];
   const windU = { value: 0 }, nMach = Object.keys(M).filter(k => k !== 'mlyn' && S.mach[k]).length;
   if (wk !== 'snow') {
     const N = LOW ? 22000 : 60000, SEG = 4, pos = [], uv = [], nor = [], col = [], idx = [];
@@ -257,7 +258,7 @@ gl_FragColor=vec4(c,1.);}`
       transformed.z += hh * (.1 + wv * .06); transformed.y -= hh * .03;`); };
     const blades = new THREE.InstancedMesh(bg, bm, N), o = new THREE.Object3D(), c = new THREE.Color();
     const free = (x, z) => !((Math.abs(x) < 5.3 && z > -7.4 && z < 5.4) || (Math.abs(x - 6.3) < 1.7 && z > -16 && z < 24) || (Math.abs(z + 6.8) < 1.7 && x > -20 && x < 14) ||
-      (x > 9.4 && x < 24.2 && z > -3.2 && z < 18.2) || (x > 3 && x < 24 && z < -6.5) || (nMach && x > -18.5 - (nMach > 1 ? 4.6 : 0) && x < -11.6 && z > -5 && z < -1 + Math.ceil(nMach / 2) * 4.4) || Math.hypot(x + 21, z - 13) < 4.4 || Math.hypot(x + 11, z + 13) < 3.2);
+      (x > 9.4 && x < 24.2 && z > -3.2 && z < 18.2) || (x > 3 && x < 24 && z < -6.5) ||  Math.hypot(x + 21, z - 13) < 4.4 || Math.hypot(x + 11, z + 13) < 3.2 || (S.orch?.n && z > 9.2 && z < 17.3 && x > -9.8 && x < 3.3 && [[-8.5, 10.5], [-5, 10.5], [-1.5, 10.5], [2, 10.5], [-8.5, 16], [-5, 16], [-1.5, 16], [2, 16]].some(([a, b]) => Math.hypot(x - a, z - b) < 1.1)) || MSLOT.slice(0, nMach).some(([a, b]) => Math.abs(x - a) < 2 && Math.abs(z - b) < 2.2));
     let n = 0;
     for (let tries = 0; n < N && tries < N * 3; tries++) {
       const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 36; if (r > 29 && Math.random() < (r - 29) / 8) continue; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z)) continue;
@@ -284,7 +285,7 @@ gl_FragColor=vec4(c,1.);}`
   const pineLayer = (() => { const g = new THREE.ConeGeometry(1, 1, 18, 3, true), P = g.attributes.position, p = new THREE.Vector3(), cols = [];
       for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const a = Math.atan2(p.z, p.x), low = p.y < -.4; if (low) { p.y += Math.sin(a * 9) * .06 - .05; const r = 1 + Math.sin(a * 9) * .07; p.x *= r; p.z *= r; } P.setXYZ(i, p.x, p.y, p.z); const sh = .65 + (p.y + .5) * .5; cols.push(sh, sh, sh); }
       g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); return g; })();
-  const trees = [];
+  const trees = [], soilRingM = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 1 });
   const tree = (x, z, s = 1) => {
     const g = new THREE.Group(); g.userData.label = 'Drzewo';
     if (Math.random() < .5) { // świerk
@@ -302,7 +303,29 @@ gl_FragColor=vec4(c,1.);}`
   };
   animated.push(() => { const t = performance.now() / 1000, k = .012 + Math.min(.03, (P.wind || 0) / 900); for (const g of trees) { g.rotation.z = Math.sin(t * .9 + g.userData.ph) * k; g.rotation.x = Math.cos(t * .7 + g.userData.ph) * k * .6; } });
   for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + rnd(-.05, .05), r = rnd(31, 42); tree(Math.cos(a) * r, Math.sin(a) * r, rnd(.9, 1.5)); }
-  [[-25, 6], [-17, 18], [27, -16], [-27, -18]].forEach(([x, z]) => tree(x, z, 1.2));
+  [[-25, 6], [-20, 21], [27, -16], [-27, -18]].forEach(([x, z]) => tree(x, z, 1.2));
+  /* ---------- sad owocowy: 2 rzędy drzewek za polem ---------- */
+  const ORCH_POS = [[-8.5, 10.5], [-5, 10.5], [-1.5, 10.5], [2, 10.5], [-8.5, 16], [-5, 16], [-1.5, 16], [2, 16]];
+  if (S.orch && S.orch.n) {
+    const fruitG = new THREE.SphereGeometry(.11, 10, 8);
+    S.orch.t.forEach((x, i) => {
+      const [px, pz] = ORCH_POS[i] || ORCH_POS[7];
+      const ring = mesh(new THREE.CircleGeometry(1.1, 24), soilRingM, px, .045, pz, false); ring.rotation.x = -Math.PI / 2; ring.receiveShadow = true; scene.add(ring);
+      if (!x || !TREES[x.k]) return;
+      const T = TREES[x.k], ready = now >= x.at, stage = x.h ? 1 : Math.min(1, (now - x.pt) / (T.grow * 1000)), s = x.h ? 1 : .3 + .7 * stage;
+      const left = Math.max(0, Math.ceil((x.at - now) / 60000));
+      const g = group(`${T.n}${ready ? ` — gotowe ${T.y}× ${(PR[T.fruit]?.n || '').toLowerCase()}!` : x.h ? ` — owoce za ${left} min` : ` — rośnie (${Math.round(stage * 100)}%)`}`);
+      g.add(mesh(new THREE.CylinderGeometry(.11, .17, 1.5, 9), barkM, 0, .75, 0));
+      for (const [bx, bz] of [[.35, .1], [-.3, -.2], [0, .35]]) { const br = mesh(new THREE.CylinderGeometry(.04, .07, .8, 6), barkM, bx * .6, 1.55, bz * .6); br.rotation.set(bz * 1.3, 0, -bx * 1.3); g.add(br); }
+      const crown = new THREE.Group(); crown.position.y = 2.15; g.add(crown);
+      const lm = leafM[(i + 1) % 4];
+      for (let b = 0; b < 5; b++) { const a = b / 5 * 6.28, r = b === 4 ? 0 : .55, bl = mesh(blob[b % 4], lm, Math.cos(a) * r, b === 4 ? .45 : rnd(-.1, .25), Math.sin(a) * r); bl.scale.setScalar(b === 4 ? .85 : .7); crown.add(bl); }
+      if (ready) { const fm = mat(T.col, { r: .35 }); for (let f = 0; f < 16; f++) { const a = f * 2.4, yy = rnd(-.35, .75), rr = 1.02 - Math.abs(yy - .2) * .35, fr = mesh(fruitG, fm, Math.cos(a) * rr, yy, Math.sin(a) * rr); crown.add(fr); } }
+      else if (!x.h && stage > .66 || x.h && (x.at - now) < T.every * 400) { const bm = mat(0xfff6f8, { r: .6 }); for (let f = 0; f < 22; f++) { const a = f * 2.4, yy = rnd(-.3, .8), rr = 1.0 - Math.abs(yy - .2) * .3; crown.add(mesh(new THREE.SphereGeometry(.05, 6, 5), bm, Math.cos(a) * rr, yy, Math.sin(a) * rr)); } }
+      if (ready) { const halo = mesh(new THREE.RingGeometry(.9, 1.05, 32), new THREE.MeshBasicMaterial({ color: 0xf2b632, transparent: true, opacity: .8 }), 0, .06, 0, false); halo.rotation.x = -Math.PI / 2; g.add(halo); animated.push(() => halo.scale.setScalar(1 + Math.sin(performance.now() / 300) * .06)); }
+      g.scale.setScalar(s); g.position.set(px, 0, pz); g.rotation.y = i * 1.3; scene.add(g); pickables.push(g); trees.push(g); g.userData.ph = i;
+    });
+  }
   // kwiatki
   const fl = [0xff6b8b, 0xffd23f, 0xffffff, 0xb36ae2];
   for (let i = 0; i < 120; i++) { const a = rnd(0, 6.28), r = rnd(22, 31); scene.add(sph(.12, fl[i % 4], Math.cos(a) * r, .15, Math.sin(a) * r, {}, 6)); }
@@ -340,6 +363,23 @@ gl_FragColor=vec4(c,1.);}`
       case 'dy': leaves(4, .28, .12, G3.leaf2); if (ripe) { const p = sph(.42, col, 0, .3, 0, { flat: true }, 12); p.scale.y = .72; g.add(p); g.add(cyl(.03, .04, .15, 0x6b4a20, 0, .62, 0, 5)); } break;
       case 'sl': g.add(cyl(.035, .05, 1.9, G3.stem, 0, .95, 0, 6)); leaves(3, .18, .7); if (ripe || r > .6) { const d = cyl(.3, .3, .06, ripe ? col : 0x9ccc4a, 0, 1.95, .05, 16); d.rotation.x = 1.2; g.add(d); if (ripe) { const c = cyl(.14, .14, .07, 0x6b3d1f, 0, 1.96, .09, 12); c.rotation.x = 1.2; g.add(c); } } break;
       case 'wi': g.add(box(.05, 1.4, .05, 0x8c5a2e, -.45, .7, 0)); g.add(box(.05, 1.4, .05, 0x8c5a2e, .45, .7, 0)); g.add(box(.95, .03, .03, 0xc9b48a, 0, 1.1, 0)); leaves(4, .2, 1.0); if (ripe) for (let i = 0; i < 2; i++) for (let j = 0; j < 6; j++) g.add(sph(.065, col, -.2 + i * .4 + (j % 2) * .06, .85 - (j / 2 | 0) * .1, .1)); break;
+      case 'sa': case 'ka': leaves(6, k === 'ka' ? .22 : .17, .1, 0x7fbf4a); if (ripe) { const hd = sph(k === 'ka' ? .26 : .19, col, 0, .16, 0, { flat: false }, 12); hd.scale.y = .8; g.add(hd); } break;
+      case 'ce': for (let i = 0; i < 6; i++) { const c = cone(.025, .55, G3.leaf, Math.cos(i) * .05, .35, Math.sin(i) * .05, 5); c.rotation.z = Math.cos(i) * .2; c.rotation.x = Math.sin(i) * .2; g.add(c); } if (ripe) g.add(sph(.13, col, 0, .1, 0, {}, 10)); break;
+      case 'og': case 'ar': leaves(5, .24, .08, G3.leaf2); leaves(3, .16, .15); if (ripe) { if (k === 'ar') { const w = sph(.32, col, .1, .25, 0, {}, 14); w.scale.set(1.15, .9, .9); g.add(w); } else for (let i = 0; i < 3; i++) { const o = mesh(new THREE.CapsuleGeometry(.05, .2, 4, 8), mat(col), Math.cos(i * 2.1) * .25, .07, Math.sin(i * 2.1) * .25); o.rotation.z = Math.PI / 2; o.rotation.y = i * 2.1; g.add(o); } } break;
+      case 'pa': case 'bk': g.add(cyl(.025, .03, .7, G3.stem, 0, .35, 0, 5)); leaves(5, .2, .35); leaves(4, .16, .6); if (ripe) for (let i = 0; i < 4; i++) { const o = mesh(new THREE.CapsuleGeometry(k === 'bk' ? .07 : .06, k === 'bk' ? .16 : .1, 4, 8), mat(col, { r: .3 }), Math.cos(i * 1.6) * .2, .3 + (i % 2) * .15, Math.sin(i * 1.6) * .2); g.add(o); } break;
+      case 'tu': case 'ro': case 'la': case 'pi': case 'li': {
+        const n = k === 'la' ? 7 : 3;
+        for (let i = 0; i < n; i++) { const a = i / n * 6.28, ox = Math.cos(a) * (n > 3 ? .14 : .12), oz = Math.sin(a) * (n > 3 ? .14 : .12), h = k === 'la' ? .55 : .62 + (i % 2) * .1;
+          g.add(cyl(.012, .015, h, G3.stem, ox, h / 2, oz, 4));
+          if (k !== 'la') { const lf = sph(.08, G3.leaf, ox * 1.6, .2, oz * 1.6, { flat: true }, 6); lf.scale.set(.5, .3, 1.4); lf.rotation.y = -a; g.add(lf); }
+          if (!(ripe || r > .66)) continue;
+          const fc = ripe ? col : 0x9ccc4a;
+          if (k === 'tu') { const b = cone(.07, .14, fc, ox, h + .04, oz, 8); b.rotation.x = Math.PI; g.add(b); g.add(sph(.072, fc, ox, h + .1, oz, {}, 8)); }
+          else if (k === 'ro' || k === 'pi') { const b = sph(k === 'pi' ? .11 : .085, fc, ox, h + .05, oz, {}, 10); b.scale.y = .8; g.add(b); }
+          else if (k === 'li') { for (let p = 0; p < 6; p++) { const pt = sph(.07, fc, ox + Math.cos(p) * .06, h + .04, oz + Math.sin(p) * .06, {}, 6); pt.scale.set(.5, .3, 1.3); pt.rotation.y = -p; g.add(pt); } g.add(sph(.025, 0xe8762a, ox, h + .08, oz, {}, 5)); }
+          else for (let p = 0; p < 6; p++) g.add(sph(.028, ripe ? (p % 2 ? 0x8466c4 : col) : fc, ox, h - .12 + p * .035, oz, {}, 5));
+        }
+        break; }
     }
     g.scale.setScalar(s);
     return g;
@@ -468,7 +508,7 @@ gl_FragColor=vec4(c,1.);}`
   }
 
   /* ---------- maszyny ---------- */
-  const MCOL = { kuchnia: 0xe8b93c, kolowrotek: 0xc94f7c, piec: 0xc0763a, maselnica: 0xf2d36b, serownia: 0xf6c443, tlocznia: 0xd9b21a, pracownia: 0xa8622c, winiarnia: 0x7a2a4a };
+  const MCOL = { kuchnia: 0xe8b93c, kolowrotek: 0xc94f7c, piec: 0xc0763a, maselnica: 0xf2d36b, serownia: 0xf6c443, tlocznia: 0xd9b21a, pracownia: 0xa8622c, winiarnia: 0x7a2a4a, beczka: 0x8c6a3a, prasa: 0xd8a63a, kwiaciarnia: 0xe86a9a };
   Object.keys(M).filter(k => k !== 'mlyn' && S.mach[k]).forEach((k, i) => {
     const job = S.mach[k].job, end = job ? job.at + M[k].r[job.r].t * 1000 : 0, busy = job && now < end, ready = job && now >= end;
     const g = group(`${M[k].n}${busy ? ' — pracuje' : ready ? ' — gotowe do odebrania!' : ''}`);
@@ -479,8 +519,8 @@ gl_FragColor=vec4(c,1.);}`
     const sign = mesh(new THREE.CircleGeometry(.55, 28), new THREE.MeshStandardMaterial({ map: iconTex(produce(M[k].r[0].out)), roughness: .8 }), .55, 1.45, 1.33, false); g.add(sign);
     if (G.xmas) { xLine(g, -1.7, 2.3, 1.62, 1.7, 2.3, 1.62, .4); xWreath(g, -.7, 1.85, 1.36, .24); }
     if (ready) { const halo = mesh(new THREE.RingGeometry(.58, .72, 28), new THREE.MeshBasicMaterial({ color: 0xf2b632 }), .55, 1.45, 1.335, false); g.add(halo); animated.push(() => halo.scale.setScalar(1 + Math.sin(performance.now() / 250) * .08)); }
-    const col = i % 2, row = i / 2 | 0;
-    g.position.set(-14 - col * 4.6, 0, -3 + row * 4.4); g.rotation.y = Math.PI / 2;
+    const [mx, mz] = MSLOT[i] || MSLOT[MSLOT.length - 1];
+    g.position.set(mx, 0, mz); g.rotation.y = mz < -8 ? 0 : Math.PI / 2;
     scene.add(g); pickables.push(g);
     if (busy) for (let s = 0; s < 4; s++) { const p = sph(.25, 0xf4f4f4, 0, 0, 0, { t: .5 }, 8); p.castShadow = false; scene.add(p); const ph = s / 4; animated.push(() => { const t = (performance.now() / 2600 + ph) % 1; p.position.set(g.position.x + .5 + t * .6, 4.1 + t * 2.6, g.position.z + .9); p.scale.setScalar(.6 + t * 1.4); p.material.opacity = .6 * (1 - t); }); }
   });

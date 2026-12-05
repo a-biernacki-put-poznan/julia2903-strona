@@ -57,9 +57,14 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .chip svg{width:30px;height:30px}.chip.on{border-color:var(--acc);background:light-dark(#ffe9df,#4a2a20)}
 .harvest{width:100%;margin-top:10px;min-height:50px;border-radius:14px;border:0;background:var(--gold);color:#3a2a10;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b9851a}
 .harvest:disabled{opacity:.55;cursor:default}
-.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:16px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:16px 0 0}
+.orch{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:6px 0 10px}
+.tree{border:2px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.tree>svg{width:64px;height:64px}.tree b{font-size:15px}.tree span{font-size:12.5px;opacity:.85;min-height:2.4em}.tree .btn{min-height:38px;width:100%}.tree.ripe{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}.tree.empty{border-style:dashed;opacity:.75}
+.tree .pbar{width:100%;flex:0 0 8px;height:8px}
 .tab{min-height:46px;border:2px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:var(--bg);color:var(--ink);font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;padding:0 2px;position:relative}
 .tab.on{background:var(--card)}
+@media(max-width:440px){.tab{font-size:11px;padding:0 1px}}
 .tab .dot{position:absolute;top:5px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
 .panel{background:var(--card);border:2px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:14px}
 .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
@@ -134,13 +139,38 @@ const C={
  tr:{n:'Truskawka',cost:40,sell:150,t:1200,lv:8,col:'#e0283f'},
  dy:{n:'Dynia',cost:80,sell:320,t:2700,lv:10,col:'#ee7d1c'},
  sl:{n:'Słonecznik',cost:60,sell:210,t:1800,lv:12,col:'#f7c31a'},
- wi:{n:'Winogrono',cost:120,sell:400,t:3600,lv:14,col:'#7b3f8c'}
+ wi:{n:'Winogrono',cost:120,sell:400,t:3600,lv:14,col:'#7b3f8c'},
+ sa:{n:'Sałata',cost:7,sell:20,t:90,lv:2,col:'#86c94e'},
+ ce:{n:'Cebula',cost:14,sell:44,t:240,lv:3,col:'#d9a35a'},
+ og:{n:'Ogórek',cost:20,sell:68,t:450,lv:4,col:'#4f9a3a'},
+ ka:{n:'Kapusta',cost:28,sell:98,t:750,lv:6,col:'#a8d673'},
+ pa:{n:'Papryka',cost:50,sell:180,t:1500,lv:9,col:'#e8402a'},
+ bk:{n:'Bakłażan',cost:70,sell:255,t:2100,lv:11,col:'#6a3a7a'},
+ ar:{n:'Arbuz',cost:140,sell:520,t:4500,lv:13,col:'#3f8f3a'},
+ tu:{n:'Tulipan',cost:45,sell:150,t:1200,lv:7,col:'#e8406a',fl:1},
+ ro:{n:'Róża',cost:90,sell:300,t:2400,lv:9,col:'#d81e3a',fl:1},
+ la:{n:'Lawenda',cost:70,sell:230,t:1800,lv:11,col:'#9b7fd4',fl:1},
+ pi:{n:'Piwonia',cost:110,sell:380,t:3000,lv:13,col:'#f28ab0',fl:1},
+ li:{n:'Lilia',cost:150,sell:520,t:4200,lv:15,col:'#fbf6ef',fl:1}
 };
+/* sad: drzewka rosną raz (grow), potem co jakiś czas (every) dają owoce */
+const TREES={
+ jab:{n:'Jabłoń',fruit:'jablko',cost:600,grow:1800,every:900,y:3,lv:5,col:'#d8342a'},
+ gru:{n:'Grusza',fruit:'gruszka',cost:900,grow:2700,every:1200,y:3,lv:7,col:'#c9cf3a'},
+ sli:{n:'Śliwa',fruit:'sliwka',cost:1300,grow:3600,every:1500,y:4,lv:9,col:'#5b3a8c'},
+ wis:{n:'Wiśnia',fruit:'wisnia',cost:1800,grow:5400,every:1800,y:4,lv:11,col:'#b0142a'},
+ brz:{n:'Brzoskwinia',fruit:'brzoskwinia',cost:2600,grow:7200,every:2700,y:4,lv:13,col:'#f6a25a'}};
+const ORCH={lv:5,cost:1500,n:4,up:{lv:10,cost:5000,n:8}};
 const PR={jaj:{n:'Jajko',sell:45},wel:{n:'Wełna',sell:120},mle:{n:'Mleko',sell:140},trufla:{n:'Trufla',sell:500},miod:{n:'Miód',sell:380},
  maka:{n:'Mąka',sell:45},chleb:{n:'Chleb',sell:130},ciasto:{n:'Ciasto truskawkowe',sell:400},
  sok:{n:'Sok marchwiowy',sell:120},chipsy:{n:'Frytki domowe',sell:200},przecier:{n:'Przecier pomidorowy',sell:450},dzem:{n:'Dżem truskawkowy',sell:400},zupa:{n:'Zupa dyniowa',sell:480},
  maslo:{n:'Masło',sell:220},ser:{n:'Ser',sell:420},wloczka:{n:'Włóczka',sell:230},olej:{n:'Olej słonecznikowy',sell:700},
- pierniki:{n:'Pierniki',sell:1100},pralinki:{n:'Pralinki truflowe',sell:1700},wino:{n:'Wino',sell:2000}};
+ pierniki:{n:'Pierniki',sell:1100},pralinki:{n:'Pralinki truflowe',sell:1700},wino:{n:'Wino',sell:2000},
+ jablko:{n:'Jabłko',sell:60},gruszka:{n:'Gruszka',sell:80},sliwka:{n:'Śliwka',sell:95},wisnia:{n:'Wiśnie',sell:120},brzoskwinia:{n:'Brzoskwinia',sell:170},
+ ogkis:{n:'Ogórki kiszone',sell:330},kapkis:{n:'Kapusta kiszona',sell:320},salatka:{n:'Sałatka',sell:360},leczo:{n:'Leczo',sell:800},
+ powidla:{n:'Powidła śliwkowe',sell:480},konfit:{n:'Konfitura wiśniowa',sell:600},szarlotka:{n:'Szarlotka',sell:420},
+ sokjab:{n:'Sok jabłkowy',sell:300},nektar:{n:'Nektar gruszkowy',sell:390},kompot:{n:'Kompot brzoskwiniowy',sell:800},
+ btul:{n:'Bukiet tulipanów',sell:700},broz:{n:'Bukiet róż',sell:1350},wianek:{n:'Wianek lawendowy',sell:1050},bpol:{n:'Bukiet polny',sell:950},bpiw:{n:'Bukiet piwonii',sell:1700},bslub:{n:'Bukiet ślubny',sell:3200}};
 const ANI={
  kura:{n:'Kura',cost:150,eat:'ps',t:180,prod:'jaj',home:'kurnik'},
  owca:{n:'Owca',cost:400,eat:'ma',t:480,prod:'wel',home:'zagroda'},
@@ -151,14 +181,17 @@ const HOME={kurnik:{n:'Kurnik',cost:300,cap:4,a:'kura',lv:3},zagroda:{n:'Zagroda
 const NAMES={kura:['Kwoka','Złotka','Pestka','Czubatka'],owca:['Beza','Chmurka','Kłębek'],krowa:['Mućka','Krasula'],swinia:['Chrumka','Różyczka'],psz:['Bzyk','Miodka','Żądełko']};
 const M={
  mlyn:{n:'Młyn',cost:400,lv:4,d:'Miele pszenicę na mąkę. Mąka przyda się w piecu i w pracowni słodkości.',r:[{out:'maka',in:{ps:3},t:120}]},
- kuchnia:{n:'Kuchnia przetworów',cost:600,lv:7,d:'Gotuje soki, frytki, przeciery, dżemy i zupy z Twoich warzyw i owoców.',r:[{out:'sok',in:{ma:3},t:180},{out:'chipsy',in:{zi:3},t:240},{out:'przecier',in:{po:3},t:300},{out:'dzem',in:{tr:2},t:360},{out:'zupa',in:{dy:1,ma:1},t:600}]},
+ kuchnia:{n:'Kuchnia przetworów',cost:600,lv:7,d:'Gotuje soki, frytki, przeciery, dżemy i zupy z Twoich warzyw i owoców.',r:[{out:'sok',in:{ma:3},t:180},{out:'chipsy',in:{zi:3},t:240},{out:'przecier',in:{po:3},t:300},{out:'dzem',in:{tr:2},t:360},{out:'zupa',in:{dy:1,ma:1},t:600},{out:'salatka',in:{sa:2,og:1,po:1},t:240},{out:'leczo',in:{pa:2,po:1,ce:1},t:600},{out:'powidla',in:{sliwka:3},t:480},{out:'konfit',in:{wisnia:3},t:600}]},
  kolowrotek:{n:'Kociokręt',cost:900,lv:7,d:'Przędzie wełnę od owiec na kolorową włóczkę.',r:[{out:'wloczka',in:{wel:1},t:360}]},
- piec:{n:'Piec chlebowy',cost:1000,lv:8,d:'Piecze chleb z mąki i ciasto z mąki, jajek i truskawek.',r:[{out:'chleb',in:{maka:2},t:300},{out:'ciasto',in:{maka:1,jaj:2,tr:1},t:480}]},
+ piec:{n:'Piec chlebowy',cost:1000,lv:8,d:'Piecze chleb z mąki i ciasto z mąki, jajek i truskawek.',r:[{out:'chleb',in:{maka:2},t:300},{out:'ciasto',in:{maka:1,jaj:2,tr:1},t:480},{out:'szarlotka',in:{jablko:2,maka:1,jaj:1},t:480}]},
  maselnica:{n:'Maselnica',cost:700,lv:10,d:'Ubija mleko od krowy na masło.',r:[{out:'maslo',in:{mle:1},t:240}]},
  serownia:{n:'Serowarnia',cost:1500,lv:12,d:'Robi dojrzewający ser z mleka.',r:[{out:'ser',in:{mle:2},t:600}]},
  tlocznia:{n:'Tłocznia oleju',cost:3500,lv:13,d:'Tłoczy złoty olej z nasion słonecznika.',r:[{out:'olej',in:{sl:2},t:900}]},
  pracownia:{n:'Pracownia słodkości',cost:5000,lv:15,d:'Piecze pierniki z miodem i robi pralinki z trufli.',r:[{out:'pierniki',in:{miod:1,maka:2,jaj:2},t:1200},{out:'pralinki',in:{trufla:1,maslo:1,miod:1},t:1500}]},
- winiarnia:{n:'Winiarnia',cost:6000,lv:16,d:'Robi wino z winogron. To najdroższy przetwór na farmie.',r:[{out:'wino',in:{wi:3},t:2400}]}};
+ winiarnia:{n:'Winiarnia',cost:6000,lv:16,d:'Robi wino z winogron. To najdroższy przetwór na farmie.',r:[{out:'wino',in:{wi:3},t:2400}]},
+ beczka:{n:'Beczka do kiszenia',cost:800,lv:5,d:'Kisi ogórki i kapustę. Kiszonki nigdy się nie psują!',r:[{out:'ogkis',in:{og:3},t:300},{out:'kapkis',in:{ka:2},t:360}]},
+ prasa:{n:'Prasa do owoców',cost:1200,lv:6,d:'Wyciska soki, nektary i kompoty z owoców z sadu.',r:[{out:'sokjab',in:{jablko:3},t:300},{out:'nektar',in:{gruszka:3},t:420},{out:'kompot',in:{brzoskwinia:3},t:900}]},
+ kwiaciarnia:{n:'Kwiaciarnia',cost:2000,lv:8,d:'Układa piękne bukiety i wianki z Twoich kwiatów. Bukiety są warte dużo więcej niż kwiaty.',r:[{out:'btul',in:{tu:3},t:300},{out:'bpol',in:{tu:1,la:1,sl:1},t:360},{out:'broz',in:{ro:3},t:480},{out:'wianek',in:{la:3},t:420},{out:'bpiw',in:{pi:3},t:600},{out:'bslub',in:{ro:2,li:2,pi:1},t:1200}]}};
 const UPG=[
  {k:'can',n:'Miedziana konewka — podlewa 3 grządki w rzędzie',c:350,lv:3,ok:()=>!S.can,go:()=>S.can=1},
  {k:'rows6',n:'Większe pole (6 rzędów)',c:400,lv:4,ok:()=>S.rows<6,go:()=>S.rows=6},
@@ -176,22 +209,25 @@ const fresh=()=>({money:120,en:30,enAt:now(),max:30,rows:4,tiles:Array.from({len
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.tiles)S=fresh();
 S.lv=S.lv||1;S.xp=S.xp||0;S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});
-let tool='hoe',seed='rz',tab='sklep';
+const fixOrch=()=>{if(!S.orch||typeof S.orch!=='object'||!Array.isArray(S.orch.t))S.orch={n:0,t:[]};S.orch.n=S.orch.n|0;while(S.orch.t.length<S.orch.n)S.orch.t.push(null);S.orch.t=S.orch.t.map(x=>x&&TREES[x.k]?x:null)};fixOrch();
+let tool='hoe',seed='rz',tab='sklep',cutArm=-1;
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2000)};
 const zl=n=>n.toLocaleString('pl-PL')+' Jl';
 const fmt=s=>{s=Math.max(0,Math.ceil(s));if(s>=86400)return Math.floor(s/86400)+' d '+Math.floor(s%86400/3600)+' h';if(s<60)return s+' s';if(s<3600)return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');return Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min'};
-const fmtT=s=>s<60?s+' s':s<3600?(s/60)+' min':(s/3600)+' h';
+const fmtT=s=>{if(s<60)return s+' s';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+' h'+(m?' '+m+' min':''):m+' min'+(x?' '+x+' s':'')};
 const iName=k=>C[k]?.n||PR[k].n, iSell=k=>Math.round((C[k]?.sell||PR[k].sell)*(1+.05*(S.dom||0))), have=k=>S.inv[k]||0;
 const add=(k,n)=>S.inv[k]=have(k)+n;
 
 /* ---------- poziomy ---------- */
 const need=l=>Math.round(50*Math.pow(l,1.6));
-function itemLv(k){if(C[k])return C[k].lv;for(const a in ANI)if(ANI[a].prod===k)return HOME[ANI[a].home].lv;for(const m in M)if(M[m].r.some(r=>r.out===k))return M[m].lv;return 1}
+function itemLv(k){if(C[k])return C[k].lv;for(const t in TREES)if(TREES[t].fruit===k)return TREES[t].lv;for(const a in ANI)if(ANI[a].prod===k)return HOME[ANI[a].home].lv;for(const m in M)if(M[m].r.some(r=>r.out===k))return M[m].lv;return 1}
 const recLv=(m,r)=>Math.max(M[m].lv,...Object.keys(r.in).map(itemLv));
 function unlocksAt(l){const u=[];
- for(const k in C)if(C[k].lv===l)u.push([produce(k),'Nowa roślina: '+C[k].n]);
+ for(const k in C)if(C[k].lv===l)u.push([produce(k),(C[k].fl?'Nowy kwiat: ':'Nowa roślina: ')+C[k].n]);
+ if(ORCH.lv===l)u.push([treeInner('jab',3,true),'Sad owocowy — sadź drzewka!']);if(ORCH.up.lv===l)u.push([treeInner('gru',3,true),'Większy sad (8 drzew)']);
+ for(const k in TREES)if(TREES[k].lv===l)u.push([produce(TREES[k].fruit),'Nowe drzewko: '+TREES[k].n]);
  for(const k in HOME)if(HOME[k].lv===l)u.push([animalInner(HOME[k].a),HOME[k].n+' — '+ANI[HOME[k].a].n.toLowerCase()]);
  for(const k in M)if(M[k].lv===l)u.push([produce(M[k].r[0].out),'Maszyna: '+M[k].n]);
  for(const k in M)M[k].r.forEach(r=>{if(recLv(k,r)===l&&M[k].lv!==l)u.push([produce(r.out),'Nowy przepis: '+PR[r.out].n])});
@@ -205,15 +241,17 @@ function showLevelUp(){if(!pendingLv.length)return;const ls=pendingLv;pendingLv=
  modal(`<h2>Poziom ${ls[ls.length-1]}!</h2><p>Brawo, farmerze! ${u.length?'Odblokowano:':'Zdobywaj dalej XP, a odblokujesz kolejne rzeczy.'}</p>${u.map(([s,t])=>`<div class="unl">${svg(s)}<span>${t}</span></div>`).join('')}<p></p><button class="btn" data-close>Super!</button>`)}
 
 /* ---------- czas ---------- */
-function shift(d){for(const k in (S.lots||{}))S.lots[k].forEach(l=>l.t-=d);S.tiles.forEach(t=>{if(t.at)t.at-=d;if(t.pt)t.pt-=d});S.an.forEach(a=>{if(a.at)a.at-=d;if(a.fed)a.fed-=d});for(const k in S.mach){const j=S.mach[k].job;if(j)j.at-=d}S.orders.forEach(o=>o.until-=d);S.enAt-=d}
+function shift(d){for(const k in (S.lots||{}))S.lots[k].forEach(l=>l.t-=d);S.tiles.forEach(t=>{if(t.at)t.at-=d;if(t.pt)t.pt-=d});S.an.forEach(a=>{if(a.at)a.at-=d;if(a.fed)a.fed-=d});for(const k in S.mach){const j=S.mach[k].job;if(j)j.at-=d}S.orders.forEach(o=>o.until-=d);(S.orch?.t||[]).forEach(x=>{if(x){x.at-=d;x.pt-=d}});S.enAt-=d}
 function clockCheck(){const n=now();if(n<S.last-2000)shift(S.last-n);S.last=n}
 function getEn(){const n=now();if(S.en>=S.max){S.enAt=n;return S.en}const g=Math.floor((n-S.enAt)/EN_MS);if(g>0){S.en=Math.min(S.max,S.en+g);S.enAt+=g*EN_MS;if(S.en>=S.max)S.enAt=n}return S.en}
 function spend(e){getEn();if(S.en<e){toast('Brak energii, farmerze — odnowi się za '+fmt((S.enAt+EN_MS-now())/1000));return false}if(S.en>=S.max)S.enAt=now();S.en-=e;return true}
 const tileEnd=t=>t.at+C[t.c].t*1000, ripe=t=>t.c&&!t.dead&&t.at&&now()>=tileEnd(t);
 const wiltAt=t=>t.at?tileEnd(t)+WILT:t.pt+WILT, warn=t=>t.c&&!t.dead&&(!t.at||ripe(t))&&wiltAt(t)-now()<DAY;
 /* ---------- psucie się jedzenia w spichlerzu ---------- */
-// dni do zepsucia: owoce i warzywa 3, przetwory z nich 7, jajka i mleko 2; reszta się nie psuje
-const SPOIL={rz:3,ma:3,zi:3,ku:3,po:3,tr:3,dy:3,wi:3,sok:7,chipsy:7,przecier:7,dzem:7,zupa:7,jaj:2,mle:2};
+// dni do zepsucia: warzywa 3, owoce z sadu 4, kwiaty 2, bukiety 3, przetwory 7, jajka i mleko 2; kiszonki i reszta się nie psują
+const SPOIL={rz:3,ma:3,zi:3,ku:3,po:3,tr:3,dy:3,wi:3,sok:7,chipsy:7,przecier:7,dzem:7,zupa:7,jaj:2,mle:2,
+ sa:3,ce:3,og:3,ka:3,pa:3,bk:3,ar:3,jablko:4,gruszka:4,sliwka:4,wisnia:4,brzoskwinia:4,tu:2,ro:2,la:2,pi:2,li:2,
+ salatka:2,szarlotka:3,leczo:7,powidla:7,konfit:7,sokjab:7,nektar:7,kompot:7,btul:3,broz:3,wianek:3,bpol:3,bpiw:3,bslub:3};
 // partie (lots) pamiętają, kiedy rzecz trafiła do spichlerza; zużywa się najpierw najstarsze
 function syncLots(){S.lots=S.lots&&typeof S.lots==='object'?S.lots:{};const t=now();
  for(const k in S.inv){const n=Math.max(0,S.inv[k]|0);if(!SPOIL[k]||!n){delete S.lots[k];continue}
@@ -236,6 +274,9 @@ function decay(){let w=0;const run=[];const gone=spoil(),gk=Object.keys(gone);S.
   if($('modal').classList.contains('show'))toast('Coś się zepsuło, zwiędło albo uciekło — sprawdź farmę');else modal(msg)}
  return w||run.length||gk.length}
 const aniEnd=a=>a.at+ANI[a.k].t*1000, aniReady=a=>a.at&&now()>=aniEnd(a);
+const treeReady=x=>!!x&&now()>=x.at, treeStage=x=>x.h?3:Math.min(3,1+Math.floor((now()-x.pt)/(TREES[x.k].grow*1000)*3));
+const freeSlot=()=>S.orch.t.findIndex(x=>!x);
+function pickTree(i,quiet){const x=S.orch.t[i];if(!treeReady(x))return 0;const T=TREES[x.k],n=T.y+(Math.random()<.2?1:0);add(T.fruit,n);S.stats.harv+=n;x.at=now()+T.every*1000;x.h=1;const g=xp(Math.max(3,Math.round(T.every/40)));if(!quiet)toast(`${PR[T.fruit].n} +${n} · +${g} XP`);return n}
 const jobEnd=k=>{const j=S.mach[k].job;return j.at+M[k].r[j.r].t*1000}, jobDone=k=>S.mach[k]?.job&&now()>=jobEnd(k);
 
 /* ---------- grafiki ---------- */
@@ -243,6 +284,17 @@ const leaf=(x,y,r,c)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.55}" fill
 const lf=(x,y,rx,ry,a,c)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`;
 const jar=(c,l)=>`<rect x="11" y="12" width="18" height="25" rx="4" fill="${c}"/><rect x="10" y="7" width="20" height="6" rx="2" fill="${l}"/><rect x="14" y="20" width="12" height="8" rx="1" fill="#fff8e6"/><rect x="13" y="14" width="3" height="18" rx="1.5" fill="#fff" opacity=".35"/>`;
 const bottle=(c,cap,lab)=>`<path d="M17 4h6v8l4 5v20H13V17l4-5z" fill="${c}"/><rect x="16" y="2" width="8" height="4" rx="1" fill="${cap}"/><rect x="13" y="22" width="14" height="8" fill="${lab}"/>`;
+function bouquet(cols,kind,paper='#f3e2c4'){const heads=[[14,13],[26,13],[20,9],[11,20],[29,20]].map(([x,y],i)=>{const c=cols[i];
+  if(kind==='tu')return`<path d="M${x-4} ${y-4}c0 6 2 8 4 8s4-2 4-8l-2 2-2-3-2 3z" fill="${c}"/>`;
+  if(kind==='ro')return`<circle cx="${x}" cy="${y}" r="4.6" fill="${c}"/><path d="M${x-2} ${y}a2 2 0 1 1 2 2" stroke="#7a0c1e" stroke-width="1" fill="none"/>`;
+  if(kind==='pi')return`<circle cx="${x}" cy="${y}" r="5.2" fill="${c}"/><circle cx="${x}" cy="${y}" r="2.8" fill="#fbd3e2"/>`;
+  return`<circle cx="${x}" cy="${y}" r="4.4" fill="${c}"/><circle cx="${x}" cy="${y}" r="1.6" fill="#f2c21a"/>`}).join('');
+ return`${lf(9,15,5,2.4,-40,'#4f9e36')}${lf(31,15,5,2.4,40,'#4f9e36')}${heads}<path d="M8 21l12 18 12-18z" fill="${paper}" stroke="#c9b48a" stroke-width="1"/><path d="M14 30l6 3 6-3-1 4-5 2-5-2z" fill="#d93a55"/>`}
+/* drzewko owocowe: st 1 sadzonka, 2 młode, 3 dorosłe; ripe — z owocami */
+function treeInner(k,st,ripe){const T=TREES[k],s=[.45,.72,1][st-1];
+ const fr=ripe?[[12,13],[25,10],[29,19],[16,21],[21,15],[9,20],[23,23]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="${T.col}"/><circle cx="${x-.7}" cy="${y-.7}" r=".7" fill="#fff" opacity=".5"/>`).join(''):'';
+ const bloom=!ripe&&st===3?[[13,12],[26,11],[19,20],[10,19],[28,20]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="#fff" opacity=".85"/>`).join(''):'';
+ return`<g transform="translate(20 39) scale(${s}) translate(-20 -39)"><ellipse cx="20" cy="37.5" rx="11" ry="2" fill="rgba(0,0,0,.18)"/><path d="M19 38V24c0-3-4-5-6-7M21 30c2-3 5-4 7-7" stroke="#7a4f2a" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="8" fill="#4f9e36"/><circle cx="27" cy="15" r="8.5" fill="#5fb33f"/><circle cx="20" cy="11" r="9" fill="#6cc04a"/><circle cx="20" cy="20" r="7" fill="#58a83a"/>${bloom}${fr}</g>`}
 function produce(id){const c=C[id]?.col;switch(id){
  case'rz':return`<path d="M20 8c-3 4-7 6-8 10M20 8c3 4 7 6 8 10" stroke="#3f8f2f" stroke-width="3" fill="none"/><circle cx="20" cy="25" r="9" fill="${c}"/><circle cx="17" cy="22" r="2.5" fill="#fff" opacity=".5"/><path d="M20 34v4" stroke="#f6d7de" stroke-width="2"/>`;
  case'ma':return`<path d="M20 14 13 4M20 14l0-11M20 14l7-10" stroke="#3f8f2f" stroke-width="3"/><path d="M13 15h14l-7 22z" fill="${c}"/><path d="M15 20h4M17 26h3" stroke="#c96a12" stroke-width="2"/>`;
@@ -273,6 +325,39 @@ function produce(id){const c=C[id]?.col;switch(id){
  case'ser':return`<path d="M5 31l30-12v12z" fill="#f6c443"/><path d="M5 31l30-12-8-6z" fill="#f9d978"/><circle cx="18" cy="27" r="2" fill="#d9a520"/><circle cx="28" cy="26" r="1.6" fill="#d9a520"/>`;
  case'wloczka':return`<circle cx="20" cy="22" r="13" fill="#c94f7c"/><path d="M9 16c8 2 16 8 20 18M12 30c4-8 12-14 20-14M20 9c-2 8 0 18 6 25" stroke="#e98bb0" stroke-width="2" fill="none"/><path d="M33 22c4 0 4 8 1 12" stroke="#c94f7c" stroke-width="2" fill="none"/>`;
  case'pierniki':return`<path d="M20 36C8 28 4 20 8 13c3-5 10-5 12 1 2-6 9-6 12-1 4 7 0 15-12 23z" fill="#a8622c"/><path d="M20 31C12 25 9 20 11 15c2-3 6-3 8 1M21 16c2-4 6-4 8-1" stroke="#fff" stroke-width="1.6" fill="none"/>`;
+ case'sa':return`${[[-40,13,24],[40,27,24],[-15,16,16],[15,24,16],[0,20,26]].map(([a,x,y],i)=>lf(x,y,9,7,a,i%2?'#6fb33f':c)).join('')}<path d="M20 30c-3-6-3-12 0-16M20 30c3-6 3-12 0-16" stroke="#d9f0b8" stroke-width="1.2" fill="none"/><circle cx="20" cy="22" r="6" fill="#b9e08a"/>`;
+ case'ce':return`<path d="M18 13C16 8 15 5 13 3M22 13c1-5 3-8 5-10" stroke="#5fb33f" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M20 12c-9 4-12 12-9 18 2 5 16 5 18 0 3-6 0-14-9-18z" fill="${c}"/><path d="M20 13c-4 5-5 12-3 19M20 13c4 5 5 12 3 19" stroke="#b07a3a" stroke-width="1.2" fill="none"/><path d="M17 34l-1 3M20 34v4M23 34l1 3" stroke="#e9d8b0" stroke-width="1.4"/><ellipse cx="15" cy="21" rx="2" ry="4" fill="#fff" opacity=".35"/>`;
+ case'og':return`<path d="M7 30C5 22 18 9 29 8c6 0 5 6 2 10-6 9-16 17-21 15-2-.5-3-1.5-3-3z" fill="${c}"/><path d="M10 28C14 20 22 13 29 11" stroke="#7cc45a" stroke-width="2" fill="none"/>${[[13,24],[18,18],[24,14],[16,28],[22,22]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".9" fill="#2f6a25"/>`).join('')}<path d="M30 9l4-4" stroke="#6e4a2a" stroke-width="2"/>`;
+ case'ka':return`<circle cx="20" cy="23" r="14" fill="#7fbf4a"/><circle cx="20" cy="23" r="10.5" fill="${c}"/><path d="M20 13v20M13 17c4 3 5 8 4 14M27 17c-4 3-5 8-4 14" stroke="#e6f5c8" stroke-width="1.4" fill="none"/>${lf(8,24,7,4,-60,'#6fb33f')}${lf(32,24,7,4,60,'#6fb33f')}`;
+ case'pa':return`<path d="M20 6c0 3 2 5 4 5" stroke="#3f8f2f" stroke-width="2.6" fill="none"/><path d="M11 13c3-3 15-3 18 0 3 4 1 12-1 17-2 5-6 7-8 7s-6-2-8-7c-2-5-4-13-1-17z" fill="${c}"/><path d="M20 12v24" stroke="#b8261a" stroke-width="1.4"/><path d="M12 11c3 2 13 2 16 0" stroke="#3f8f2f" stroke-width="3" fill="none"/><ellipse cx="15" cy="20" rx="1.8" ry="5" fill="#fff" opacity=".35"/>`;
+ case'bk':return`<path d="M14 12c-6 6-8 18-2 23 6 5 16 2 18-6 2-7-4-14-8-18z" fill="${c}"/><path d="M13 13c2-4 8-5 10-1l-2 3-3-2-2 3z" fill="#4f9e36"/><path d="M18 9V5" stroke="#3f8f2f" stroke-width="2.4"/><ellipse cx="14" cy="24" rx="2" ry="6" fill="#fff" opacity=".3"/>`;
+ case'ar':return`<path d="M4 18a16 16 0 0 0 32 0z" fill="#3f8f3a"/><path d="M6.5 18a13.5 13.5 0 0 0 27 0z" fill="#d8f0b0"/><path d="M8.5 18a11.5 11.5 0 0 0 23 0z" fill="#ef4b5a"/>${[[13,21],[18,26],[22,22],[27,21],[20,30],[15,26],[25,27]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx=".9" ry="1.4" fill="#2a1a14"/>`).join('')}`;
+ case'tu':return`<path d="M20 38V18" stroke="#3f8f2f" stroke-width="2.6"/>${lf(14,30,8,3,-60,'#4f9e36')}${lf(26,28,8,3,60,'#5fb33f')}<path d="M12 8c0 8 3 12 8 12s8-4 8-12l-4 4-4-6-4 6z" fill="${c}"/><path d="M20 6l-4 6 4 8 4-8z" fill="#f47a94"/>`;
+ case'ro':return`<path d="M20 38V20" stroke="#3f8f2f" stroke-width="2.4"/>${lf(13,28,6,3.5,-35,'#4f9e36')}${lf(27,31,6,3.5,35,'#4f9e36')}<circle cx="20" cy="13" r="10" fill="${c}"/><path d="M20 13m-6 0a6 6 0 1 1 6 6M20 13m-3 0a3 3 0 1 1 3 3" stroke="#9e1028" stroke-width="1.6" fill="none"/><path d="M12 19c3 3 13 3 16 0" stroke="#a81530" stroke-width="1.4" fill="none"/>`;
+ case'la':return`${[[13,-12],[20,0],[27,12]].map(([x,a])=>`<g transform="rotate(${a} 20 38)"><path d="M20 38V8" stroke="#6f9a52" stroke-width="1.8"/>${[0,1,2,3,4,5].map(i=>`<ellipse cx="${20+(i%2?2:-2)}" cy="${8+i*3.4}" rx="2.2" ry="2.8" fill="${i%2?'#8466c4':c}"/>`).join('')}</g>`).join('')}`;
+ case'pi':return`<path d="M20 38V24" stroke="#3f8f2f" stroke-width="2.6"/>${lf(13,32,7,3.5,-35,'#4f9e36')}${lf(27,32,7,3.5,35,'#4f9e36')}${[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a} 20 15)"><ellipse cx="20" cy="7" rx="6" ry="7" fill="${c}"/></g>`).join('')}<circle cx="20" cy="15" r="7" fill="#f7a8c6"/><circle cx="20" cy="15" r="4" fill="#fbc8dc"/>`;
+ case'li':return`<path d="M20 38V20" stroke="#3f8f2f" stroke-width="2.4"/>${lf(14,30,7,3,-50,'#4f9e36')}${[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a} 20 15)"><path d="M20 15c-3-4-3-9 0-13 3 4 3 9 0 13z" fill="${c}" stroke="#e8c8b8" stroke-width=".6"/><path d="M20 13V6" stroke="#f2a7a7" stroke-width=".8"/></g>`).join('')}${[0,72,144,216,288].map(a=>`<g transform="rotate(${a} 20 15)"><path d="M20 15v-6" stroke="#9a8a3a" stroke-width=".6"/><ellipse cx="20" cy="8.5" rx="1" ry="1.6" fill="#e8762a"/></g>`).join('')}`;
+ case'jablko':return`<path d="M20 12c-2-4 0-7 2-8" stroke="#6e4a2a" stroke-width="2.4" fill="none"/>${lf(27,8,6,3,-25,'#4f9e36')}<path d="M20 13c-6-4-15-1-15 9 0 9 7 15 11 15 2 0 3-1 4-1s2 1 4 1c4 0 11-6 11-15 0-10-9-13-15-9z" fill="#d8342a"/><ellipse cx="13" cy="20" rx="2.5" ry="4" fill="#fff" opacity=".4"/>`;
+ case'gruszka':return`<path d="M20 8c0-3 1-5 3-6" stroke="#6e4a2a" stroke-width="2.4" fill="none"/>${lf(26,7,5,2.6,-20,'#4f9e36')}<path d="M20 8c-4 0-5 5-6 9-5 3-7 8-6 13 1 6 7 8 12 8s11-2 12-8c1-5-1-10-6-13-1-4-2-9-6-9z" fill="#c9cf3a"/><ellipse cx="14" cy="26" rx="2.4" ry="4" fill="#fff" opacity=".35"/><circle cx="25" cy="29" r="1.2" fill="#a8722a" opacity=".6"/>`;
+ case'sliwka':return`<path d="M18 8l3 6M24 7l-2 7" stroke="#6e4a2a" stroke-width="1.8"/><ellipse cx="14" cy="24" rx="8" ry="10" fill="#5b3a8c"/><ellipse cx="26" cy="25" rx="8" ry="10" fill="#6d469e"/><path d="M14 15c-2 5-2 13 0 18M26 16c-2 5-2 13 0 18" stroke="#3e2563" stroke-width="1" fill="none"/><ellipse cx="11" cy="21" rx="1.8" ry="3.5" fill="#c9b8e8" opacity=".5"/>`;
+ case'wisnia':return`<path d="M22 4c-4 6-8 12-10 19M22 4c2 7 4 14 7 21" stroke="#4f7a2a" stroke-width="1.8" fill="none"/>${lf(27,6,6,3,10,'#4f9e36')}<circle cx="12" cy="28" r="7.5" fill="#b0142a"/><circle cx="28" cy="29" r="7.5" fill="#c41c34"/><circle cx="9.5" cy="25.5" r="2" fill="#fff" opacity=".45"/><circle cx="25.5" cy="26.5" r="2" fill="#fff" opacity=".45"/>`;
+ case'brzoskwinia':return`${lf(26,8,6,3,-25,'#4f9e36')}<circle cx="20" cy="23" r="14" fill="#f6a25a"/><path d="M20 23a14 14 0 0 1 0-14 8 14 0 0 0 0 28" fill="#ef7b56" opacity=".55"/><path d="M20 9c-3 6-3 22 0 28" stroke="#d9603a" stroke-width="1.4" fill="none"/><ellipse cx="13" cy="18" rx="3" ry="4" fill="#ffd6a8" opacity=".55"/>`;
+ case'ogkis':return jar('#7a9a3a','#c9a227')+`<g fill="#4f7a2a"><rect x="13" y="15" width="4" height="9" rx="2"/><rect x="18" y="14" width="4" height="10" rx="2"/><rect x="23" y="15" width="4" height="9" rx="2"/></g>`;
+ case'kapkis':return`<path d="M8 12h24l-2 25H10z" fill="#a8784a"/><path d="M8 16h24M9 30h22" stroke="#6e4a2a" stroke-width="2.2"/><ellipse cx="20" cy="12" rx="12" ry="3.5" fill="#e6efb8"/><path d="M12 11c3 1 5-1 8 0s5 1 8 0" stroke="#c9d68a" stroke-width="1.2" fill="none"/>`;
+ case'salatka':return`<path d="M4 20h32a16 13 0 0 1-32 0z" fill="#fbf7ef" stroke="#c9b48a" stroke-width="2"/>${lf(13,17,6,4,-20,'#86c94e')}${lf(24,16,6,4,20,'#6fb33f')}<circle cx="18" cy="18" r="3" fill="#e23b2a"/><circle cx="27" cy="19" r="2.4" fill="#e23b2a"/><ellipse cx="12" cy="20" rx="3" ry="1.6" fill="#4f9a3a"/><ellipse cx="22" cy="20" rx="3" ry="1.6" fill="#7cc45a"/>`;
+ case'leczo':return`<path d="M6 18h28v12a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6z" fill="#3a3a44"/><rect x="2" y="18" width="5" height="3" rx="1.5" fill="#3a3a44"/><rect x="33" y="18" width="5" height="3" rx="1.5" fill="#3a3a44"/><ellipse cx="20" cy="18" rx="14" ry="4" fill="#e2502a"/><circle cx="15" cy="17" r="2" fill="#f2c21a"/><circle cx="24" cy="18" r="2" fill="#4f9a3a"/><path d="M16 11c-2-3 2-4 0-7M24 11c-2-3 2-4 0-7" stroke="#bbb" stroke-width="1.4" fill="none"/>`;
+ case'powidla':return jar('#4a2a5e','#c9a227');
+ case'konfit':return jar('#9e1028','#f2f2f2')+`<circle cx="16" cy="31" r="2" fill="#d8304a"/><circle cx="23" cy="32" r="2" fill="#d8304a"/>`;
+ case'szarlotka':return`<path d="M6 30l28-8v10L6 38z" fill="#e8c27a"/><path d="M6 30l28-8-14-8z" fill="#f6dda2"/><path d="M11 25l14-4M14 28l14-4" stroke="#c98a3c" stroke-width="1.6"/><path d="M6 33l28-8" stroke="#f3e2b8" stroke-width="2"/><g fill="#fff"><circle cx="16" cy="19" r=".8"/><circle cx="22" cy="21" r=".8"/><circle cx="19" cy="24" r=".8"/></g>`;
+ case'sokjab':return bottle('#f2c94a','#d8342a','#fff8e6')+`<circle cx="20" cy="26" r="2.5" fill="#d8342a"/>`;
+ case'nektar':return bottle('#d8d65a','#4f9e36','#fff8e6')+`<path d="M20 23c-2 0-3 3-3 5s1 3 3 3 3-1 3-3-1-5-3-5z" fill="#a8b030"/>`;
+ case'kompot':return`<rect x="9" y="8" width="22" height="30" rx="5" fill="#f9d9a8" opacity=".9"/><rect x="8" y="4" width="24" height="6" rx="2" fill="#c9a227"/><circle cx="15" cy="20" r="5" fill="#f6a25a"/><circle cx="25" cy="25" r="5" fill="#ef8a50"/><circle cx="16" cy="31" r="4.5" fill="#f6a25a"/><rect x="12" y="11" width="3" height="24" rx="1.5" fill="#fff" opacity=".35"/>`;
+ case'btul':return bouquet(['#e8406a','#f47a94','#e8406a','#ffd23f','#e8406a'],'tu');
+ case'broz':return bouquet(['#d81e3a','#b0142a','#d81e3a','#e8405a','#c41c34'],'ro');
+ case'bpol':return bouquet(['#e8406a','#9b7fd4','#f7c31a','#ffffff','#9b7fd4'],'mix');
+ case'bpiw':return bouquet(['#f28ab0','#f7a8c6','#f28ab0','#fbc8dc','#f28ab0'],'pi');
+ case'bslub':return bouquet(['#fbf6ef','#d81e3a','#fbf6ef','#f28ab0','#fbf6ef'],'mix','#f5e6ef');
+ case'wianek':return`<circle cx="20" cy="21" r="12" fill="none" stroke="#6f9a52" stroke-width="5"/>${Array.from({length:12},(_,i)=>{const a=i/12*6.283;return`<ellipse cx="${20+Math.cos(a)*12}" cy="${21+Math.sin(a)*12}" rx="2.4" ry="3.4" fill="${i%2?'#9b7fd4':'#8466c4'}" transform="rotate(${i*30} ${20+Math.cos(a)*12} ${21+Math.sin(a)*12})"/>`}).join('')}<path d="M16 33l4-3 4 3-1 5-3-2-3 2z" fill="#c94f7c"/>`;
  case'pralinki':return`<path d="M4 28h32l-4 9H8z" fill="#e8b93c"/><circle cx="12" cy="24" r="6" fill="#3a2418"/><circle cx="28" cy="24" r="6" fill="#3a2418"/><circle cx="20" cy="20" r="6.5" fill="#5a3826"/><path d="M17 18c2-2 4-2 6 0" stroke="#e8b93c" stroke-width="1.5" fill="none"/>`;
 }}
 /* rosnące rośliny — każda wygląda inaczej; st: 1 kiełek, 2 młoda, 3 prawie dojrzała */
@@ -288,6 +373,11 @@ function growInner(id,st){const g='#5fb33f',g2='#4f9e36',g3='#6cc04a',h=st===3;l
  case'dy':p=`<path d="M3 34C10 28 14 36 20 32S30 28 37 31" stroke="${g2}" stroke-width="3" fill="none"/>${lf(9,27,7,6,-10,g)}${lf(30,25,7,6,10,g3)}${lf(20,24,5,5,0,g)}<path d="M33 30c3-2 3-5 1-6" stroke="${g2}" stroke-width="1.5" fill="none"/>`+(h?`<ellipse cx="20" cy="33" rx="7" ry="5" fill="#8fbf3a"/><path d="M20 28v10" stroke="#6f9a2a" stroke-width="1.2"/>`:'');break;
  case'sl':p=`<path d="M20 38V6" stroke="${g2}" stroke-width="3.5"/>${lf(11,28,9,5,-25,g)}${lf(29,22,9,5,25,g3)}${lf(13,14,7,4,-25,g)}`+(h?`<circle cx="20" cy="6" r="5" fill="${g2}"/>${[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a} 20 6)"><ellipse cx="20" cy="0.5" rx="1.6" ry="2.6" fill="#f7c31a"/></g>`).join('')}`:'');break;
  case'wi':p=`<path d="M6 39V8M34 39V8" stroke="#8c5a2e" stroke-width="2.5"/><path d="M6 14h28M6 24h28" stroke="#c9b48a" stroke-width="1"/><path d="M20 39C18 30 10 28 12 20S26 16 28 10" stroke="#6e4a2a" stroke-width="2.5" fill="none"/>${lf(12,18,5,4,-20,g)}${lf(26,12,5,4,20,g3)}${lf(22,26,5,4,0,g2)}`+(h?[[16,28],[19,31],[13,31],[16,34]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#a9cf6a"/>`).join(''):'');break;
+ case'sa':case'ka':p=`${lf(11,31,8,5,-30,g)}${lf(29,31,8,5,30,g2)}${lf(20,26,6,8,0,g3)}`+(h?`<circle cx="20" cy="32" r="${id==='ka'?7:5.5}" fill="${C[id].col}"/>`:'');break;
+ case'ce':p=[13,17,21,25].map((x,i)=>`<path d="M20 38Q${x} 24 ${x+(i-1.5)*2} ${8+i%2*3}" stroke="${i%2?g2:g3}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join('')+(h?`<ellipse cx="20" cy="35" rx="5" ry="4" fill="#e3c08a"/>`:'');break;
+ case'og':case'ar':p=`<path d="M3 36C10 30 16 37 22 33S32 30 37 33" stroke="${g2}" stroke-width="2.6" fill="none"/>${lf(10,29,6,5,-15,g)}${lf(26,28,6,5,15,g3)}${lf(18,26,5,4,0,g2)}`+(h?(id==='ar'?`<circle cx="20" cy="34" r="5" fill="#5f9e3a"/>`:`<ellipse cx="16" cy="34" rx="5" ry="2" fill="#5f9e3a"/>`):'');break;
+ case'pa':case'bk':p=`<path d="M20 38V14" stroke="${g2}" stroke-width="2.6"/>${lf(12,28,7,4,-30,g)}${lf(28,24,7,4,30,g3)}${lf(14,16,6,3.5,-30,g)}${lf(26,12,6,3.5,30,g2)}`+(h?`<ellipse cx="25" cy="31" rx="2.4" ry="4" fill="#8fbf4a"/>`:'');break;
+ case'tu':case'ro':case'la':case'pi':case'li':p=`<path d="M20 38V${id==='la'?10:14}" stroke="${g2}" stroke-width="2.4"/>${lf(13,30,7,3,-50,g)}${lf(27,27,7,3,50,g3)}`+(h?`<ellipse cx="20" cy="12" rx="3.4" ry="5" fill="${id==='la'?'#9b7fd4':'#9ccc4a'}"/><path d="M18 9c1 3 3 3 4 0" stroke="${C[id].col}" stroke-width="1.6" fill="none"/>`:'');break;
  }
  const k=[.55,.8,1][st-1];return`<g transform="translate(20 39) scale(${k}) translate(-20 -39)">${p}</g>`}
 const svg=i=>`<svg viewBox="0 0 40 40" aria-hidden="true">${i}</svg>`;
@@ -433,9 +523,9 @@ function drawScene(){
   house+=li+wreath+tree}
  const mill=S.mach.mlyn?`<g transform="translate(150 40)"><path d="M-8 60 0 10h12l8 50z" fill="#e9dcc0"/><g transform="translate(6 14)"><g class="blades">${[0,90,180,270].map(a=>`<rect x="-2" y="-30" width="4" height="30" fill="#8c5a2e" transform="rotate(${a})"/><rect x="2" y="-28" width="8" height="22" fill="#f4ead6" transform="rotate(${a})"/>`).join('')}</g><circle r="3" fill="#6e4a2a"/></g></g>`:'';
  const hillY=x=>{let best=96,bd=1e9;for(let n=0;n<=80;n++){const t=n/80,u=1-t,px=3*u*u*t*80+3*u*t*t*160+t*t*t*230,py=u*u*u*96+3*u*u*t*60+3*u*t*t*70+t*t*t*92;if(Math.abs(px-x)<bd){bd=Math.abs(px-x);best=py}}return best};
- const MCOL={kuchnia:'#e8b93c',kolowrotek:'#c94f7c',piec:'#c0763a',maselnica:'#f2d36b',serownia:'#f6c443',tlocznia:'#d9b21a',pracownia:'#a8622c',winiarnia:'#7a2a4a'};
- const SPOS=[[26,0],[49,0],[72,0],[95,0],[118,0],[37,10],[60,10],[83,10]];
- const sheds=Object.keys(M).filter(k=>k!=='mlyn'&&S.mach[k]).map((k,i)=>{const[x,dy]=SPOS[i]||SPOS[7],y=hillY(x+11)+3+dy,busy=S.mach[k].job&&!jobDone(k),ready=jobDone(k);
+ const MCOL={kuchnia:'#e8b93c',kolowrotek:'#c94f7c',piec:'#c0763a',maselnica:'#f2d36b',serownia:'#f6c443',tlocznia:'#d9b21a',pracownia:'#a8622c',winiarnia:'#7a2a4a',beczka:'#8c6a3a',prasa:'#d8a63a',kwiaciarnia:'#e86a9a'};
+ const SPOS=[[26,0],[49,0],[72,0],[95,0],[118,0],[37,10],[60,10],[83,10],[106,10],[129,8],[14,8]];
+ const sheds=Object.keys(M).filter(k=>k!=='mlyn'&&S.mach[k]).map((k,i)=>{const[x,dy]=SPOS[i]||SPOS[SPOS.length-1],y=hillY(x+11)+3+dy,busy=S.mach[k].job&&!jobDone(k),ready=jobDone(k);
   return`<g transform="translate(${x} ${y}) scale(1.12)"><title>${M[k].n}</title><rect x="14" y="-26" width="3.5" height="9" fill="#7a4a24"/>${busy?`<circle cx="15.8" cy="-30" r="2.6" fill="#fff" opacity=".75"/><circle cx="18" cy="-35" r="3.2" fill="#fff" opacity=".5"/>`:''}<rect x="1" y="-16" width="19" height="16" fill="${MCOL[k]}"/><path d="M-1.5 -15 10.5 -23.5 22.5 -15z" fill="#8c3a26"/><rect x="3" y="-7" width="4.5" height="7" fill="#5a3a20"/><circle cx="13" cy="-9" r="4.6" fill="#fff8e6" stroke="${ready?'#f2b632':'#6e4a2a'}" stroke-width="${ready?1.4:.6}"/><g transform="translate(8.8 -13.2) scale(.21)">${produce(M[k].r[0].out)}</g></g>`}).join('');
  const ORD=['kura','owca','krowa','swinia','psz'],anS=[...S.an].sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k)),perRow=Math.max(7,Math.ceil(anS.length/2));
  const ani=anS.map((a,i)=>{const row=i<perRow?0:1,col=row?i-perRow:i,sp=Math.min(22,150/perRow),big=a.k==='krowa',sc=big?.6:.46;
@@ -472,8 +562,8 @@ function renderTools(){
  const ks=Object.keys(C).filter(k=>S.seeds[k]>0);if(!ks.includes(seed))seed=ks[0];
  $('seeds').innerHTML=tool!=='seed'?'':ks.length?ks.map(k=>`<button class="chip${seed===k?' on':''}" data-seed="${k}">${svg(produce(k))}${C[k].n} ×${S.seeds[k]} · ${fmtT(C[k].t)}</button>`).join(''):'<span class="note">Brak nasion — kup je w zakładce Sklep.</span>';
 }
-const TABS=[['sklep','Sklep'],['spich','Spichlerz'],['zwierz','Zwierzęta'],['maszyny','Maszyny'],['zad','Zadania']];
-function alerts(){return{zwierz:S.an.some(aniReady),maszyny:Object.keys(S.mach).some(jobDone),zad:S.orders.some(orderOk),spich:soonLots().length>0}}
+const TABS=[['sklep','Sklep'],['spich','Spichlerz'],['sad','Sad'],['zwierz','Zwierzęta'],['maszyny','Maszyny'],['zad','Zadania']];
+function alerts(){return{sad:S.orch.t.some(treeReady),zwierz:S.an.some(aniReady),maszyny:Object.keys(S.mach).some(jobDone),zad:S.orders.some(orderOk),spich:soonLots().length>0}}
 const canMake=r=>Object.entries(r.in).every(([k,n])=>have(k)>=n);
 function recipeHtml(mk,r,ri,own){
  const inSum=Object.entries(r.in).reduce((a,[k,n])=>a+iSell(k)*n,0),gain=iSell(r.out)-inSum,rl=recLv(mk,r);
@@ -487,7 +577,8 @@ function renderPanel(){
  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-tab="${k}">${n}${al[k]?'<span class="dot"></span>':''}</button>`).join('');
  let h='';
  if(tab==='sklep'){
-  h=`<h2>Nasiona</h2>`+Object.entries(C).map(([k,c])=>{const lk=S.lv<c.lv;return`<div class="row${lk?' locked':''}">${svg(produce(k))}<div class="g"><b>${c.n} · rośnie ${fmtT(c.t)}</b><span>sprzedaż ${zl(iSell(k))} · +${Math.max(2,Math.round(c.t/30))} XP za zbiór · masz ${S.seeds[k]||0}</span></div>${lk?lockTag(c.lv):`<button class="btn" data-buy="${k}" ${S.money<c.cost?'disabled':''}>${zl(c.cost)}</button><button class="btn sec" data-buy5="${k}" ${S.money<c.cost*6?'disabled':''}>×6</button>`}</div>`}).join('');
+  const seedRow=([k,c])=>{const lk=S.lv<c.lv;return`<div class="row${lk?' locked':''}">${svg(produce(k))}<div class="g"><b>${c.n} · rośnie ${fmtT(c.t)}</b><span>sprzedaż ${zl(iSell(k))} · +${Math.max(2,Math.round(c.t/30))} XP za zbiór · masz ${S.seeds[k]||0}</span></div>${lk?lockTag(c.lv):`<button class="btn" data-buy="${k}" ${S.money<c.cost?'disabled':''}>${zl(c.cost)}</button><button class="btn sec" data-buy5="${k}" ${S.money<c.cost*6?'disabled':''}>×6</button>`}</div>`};
+  h=`<h2>Nasiona warzyw i owoców</h2>`+Object.entries(C).filter(([,c])=>!c.fl).sort((a,b)=>a[1].lv-b[1].lv||a[1].t-b[1].t).map(seedRow).join('')+`<h2 style="margin-top:14px">Kwiaty</h2><p class="note" style="margin:0 0 6px">Kwiaty sprzedasz od razu albo ułożysz z nich bukiet w Kwiaciarni (zakładka Maszyny). Ścięte kwiaty więdną po 2 dniach.</p>`+Object.entries(C).filter(([,c])=>c.fl).sort((a,b)=>a[1].lv-b[1].lv).map(seedRow).join('');
   const nh=HOUSE[S.dom+1];
   h+=`<h2 style="margin-top:14px">Twój dom</h2><div class="row">${svg(houseIcon)}<div class="g"><b>Teraz: ${HOUSE[S.dom].n}</b><span>${S.dom?`premia +${S.dom*5}% do wszystkich cen sprzedaży`:'zarośnięta ruina po dziadku'}</span></div></div>`+(nh?`<div class="row${S.lv<nh.lv?' locked':''}"><div class="g"><b>Rozbuduj: ${nh.n}</b><span>${nh.d} Premia +5% do cen sprzedaży.${HOUSE[S.dom+2]?' Potem: '+HOUSE.slice(S.dom+2).map(x=>x.n).join(' → ')+'.':''}</span></div>${S.lv<nh.lv?lockTag(nh.lv):`<button class="btn gold" data-house ${S.money<nh.c?'disabled':''}>${zl(nh.c)}</button>`}</div>`:'<p>Masz już zamek — najwspanialszy dom na wsi!</p>');
   h+=`<h2 style="margin-top:14px">Ulepszenia</h2>`+UPG.filter(u=>u.ok()).map(u=>`<div class="row${S.lv<u.lv?' locked':''}"><div class="g"><b>${u.n}</b></div>${S.lv<u.lv?lockTag(u.lv):`<button class="btn" data-up="${u.k}" ${S.money<u.c?'disabled':''}>${zl(u.c)}</button>`}</div>`).join('');
@@ -497,6 +588,21 @@ function renderPanel(){
   const fr=(k,n)=>{const L=S.lots[k];if(!SPOIL[k]||!L||!L.length)return SPOIL[k]?'':' · nie psuje się';const left=spoilAt(k,L[0])-now(),n0=L[0].n,more=L.length>1?` (reszta później)`:'';
    return left<DAY?` · <span class="warnt">⚠️ ${n0<n?n0+' szt. ':''}zepsuje się za ${cd(spoilAt(k,L[0]))}!</span>`:` · świeże jeszcze ${cd(spoilAt(k,L[0]))}${n0<n?` (${n0} szt.)`+more:''}`};
   h=`<h2>Spichlerz</h2>`+(items.length?items.map(([k,n])=>`<div class="row">${svg(produce(k))}<div class="g"><b>${iName(k)} ×${n}</b><span>${zl(iSell(k))} / szt.${fr(k,n)}</span></div><div class="sellg"><button class="btn sec" data-sell1="${k}"><span>Sprzedaj 1</span><small>${zl(iSell(k))}</small></button><button class="btn" data-sell="${k}"><span>Wszystkie ×${n}</span><small>${zl(n*iSell(k))}</small></button></div></div>`).join('')+`<div class="row"><div class="g"><b>Wartość spichlerza</b><span class="money">${zl(val)}</span></div><button class="btn gold" data-sellall>Sprzedaj wszystko · ${zl(val)}</button></div>`:'<p>Pusto. Zbieraj plony, a potem sprzedawaj je tutaj albo przerabiaj w maszynach na droższe przetwory.</p>')+`<p class="note">Za sprzedaż dostajesz 1 XP za każde 10 Jl. Jedzenie się psuje: owoce i warzywa po 3 dniach, przetwory z nich (soki, frytki, przeciery, dżemy, zupa) po tygodniu, jajka i mleko po 2 dniach. Dzień wcześniej pojawi się ostrzeżenie. Sprzedajesz i przerabiasz zawsze najpierw najstarsze sztuki.</p>`;
+ }
+ if(tab==='sad'){const O=S.orch;
+  h=`<h2>Sad owocowy</h2>`;
+  if(!O.n)h+=`<p class="note" style="margin:0 0 8px">Drzewko sadzisz tylko raz. Gdy urośnie, samo co jakiś czas daje owoce — nie trzeba go podlewać ani kupować nasion.</p><div class="row${S.lv<ORCH.lv?' locked':''}">${svg(treeInner('jab',3,true))}<div class="g"><b>Załóż sad</b><span>Miejsce na ${ORCH.n} drzewa owocowe</span></div>${S.lv<ORCH.lv?lockTag(ORCH.lv):`<button class="btn" data-orch ${S.money<ORCH.cost?'disabled':''}>${zl(ORCH.cost)}</button>`}</div>`;
+  else{
+   h+=`<p class="note" style="margin:0 0 4px">Drzewko rośnie raz, potem samo daje owoce. Zbiór kosztuje 1 energii, a owoce poczekają na drzewie, aż je zerwiesz.</p><div class="orch">`+O.t.map((x,i)=>{
+    if(!x)return`<div class="tree empty">${svg(`<path d="M20 38v-6" stroke="#7a4f2a" stroke-width="2.4"/><ellipse cx="20" cy="38" rx="9" ry="2" fill="#8a5a33" opacity=".5"/>`)}<b>Wolne miejsce</b><span>Kup sadzonkę poniżej</span></div>`;
+    const T=TREES[x.k],r=treeReady(x),st=treeStage(x);
+    const info=r?`Gotowe: ${T.y}× ${PR[T.fruit].n.toLowerCase()}!`:x.h?`Owoce za ${cd(x.at)}`:`Rośnie · ${cd(x.at)}`;
+    return`<div class="tree${r?' ripe':''}">${svg(treeInner(x.k,st,r))}<b>${T.n}</b><span>${info}</span>${r?'':pb(x.h?x.at-T.every*1000:x.pt,x.at)}${r?`<button class="btn gold" data-pick="${i}">Zbierz ${ic(T.fruit)}</button>`:`<button class="btn sec" data-cut="${i}">${cutArm===i?'Na pewno wyciąć?':'Wytnij'}</button>`}</div>`}).join('')+`</div>`;
+   if(O.t.some(treeReady))h+=`<button class="btn gold" data-pickall>Zbierz wszystkie owoce</button>`;
+   h+=`<h2 style="margin-top:14px">Sadzonki</h2>`+Object.entries(TREES).map(([k,T])=>{const lk=S.lv<T.lv;return`<div class="row${lk?' locked':''}">${svg(produce(T.fruit))}<div class="g"><b>${T.n} · rośnie ${fmtT(T.grow)}</b><span>potem co ${fmtT(T.every)} daje ${T.y}× ${PR[T.fruit].n.toLowerCase()} (${zl(iSell(T.fruit))} / szt.) · +${Math.max(3,Math.round(T.every/40))} XP</span></div>${lk?lockTag(T.lv):`<button class="btn" data-sap="${k}" ${S.money<T.cost||freeSlot()<0?'disabled':''}>Posadź ${zl(T.cost)}</button>`}</div>`}).join('');
+   if(freeSlot()<0&&O.n<ORCH.up.n)h+=`<p class="note">Brak wolnego miejsca w sadzie — powiększ go albo wytnij drzewko.</p>`;
+   if(O.n<ORCH.up.n)h+=`<div class="row${S.lv<ORCH.up.lv?' locked':''}"><div class="g"><b>Powiększ sad</b><span>Miejsce na ${ORCH.up.n} drzew zamiast ${O.n}</span></div>${S.lv<ORCH.up.lv?lockTag(ORCH.up.lv):`<button class="btn" data-orchup ${S.money<ORCH.up.cost?'disabled':''}>${zl(ORCH.up.cost)}</button>`}</div>`;
+  }
  }
  if(tab==='zwierz'){
   h=`<h2>Zwierzęta</h2><p class="note" style="margin:0 0 8px">Nakarm zwierzę swoim plonem, a po pewnym czasie da produkt. Zwierzę, którego nie nakarmisz przez miesiąc, ucieknie z farmy.</p>`;
@@ -511,7 +617,7 @@ function renderPanel(){
  }
  if(tab==='maszyny'){
   h=`<h2>Maszyny i przetwory</h2><p class="note" style="margin:0 0 8px">Przetwory są warte więcej niż surowce. Każda maszyna robi jedną rzecz naraz.</p>`;
-  for(const [mk,m] of Object.entries(M)){const own=S.mach[mk],j=own&&own.job,lk=S.lv<m.lv;
+  for(const [mk,m] of Object.entries(M).sort((a,b)=>a[1].lv-b[1].lv)){const own=S.mach[mk],j=own&&own.job,lk=S.lv<m.lv;
    h+=`<div class="mach${lk?' locked':''}"><div class="hd">${svg(produce(m.r[0].out))}<div class="g"><b>${m.n}</b><span>${m.d}</span></div>${lk?lockTag(m.lv):own?'':`<button class="btn" data-mach="${mk}" ${S.money<m.cost?'disabled':''}>Kup ${zl(m.cost)}</button>`}</div>`;
    if(j){const r=m.r[j.r];h+=`<div class="rec"><div class="g">${jobDone(mk)?`<b>Gotowe: ${PR[r.out].n}!</b>`:`Robi: <b>${PR[r.out].n}</b> · ${cd(jobEnd(mk))}`+pb(j.at,jobEnd(mk))}</div>${jobDone(mk)?`<button class="btn gold" data-take="${mk}">Odbierz ${ic(r.out)}</button>`:''}</div>`}
    else h+=m.r.map((r,ri)=>recipeHtml(mk,r,ri,!!own)).join('');
@@ -535,6 +641,7 @@ const nextMidnight=()=>{const d=new Date(now());d.setHours(24,0,0,0);return d.ge
 function orderPool(){const crops=Object.keys(C).filter(k=>C[k].lv<=S.lv),prods=[];
  for(const k in ANI)if(S.an.some(a=>a.k===k))prods.push(ANI[k].prod);
  for(const k in S.mach)M[k].r.forEach(r=>{if(recLv(k,r)<=S.lv)prods.push(r.out)});
+ (S.orch?.t||[]).forEach(x=>{if(x&&x.h)prods.push(TREES[x.k].fruit)});
  return{crops,prods:[...new Set(prods)]}}
 /* 3 zamówienia na dzień: łatwe, średnie i duże; takie same na każdym urządzeniu tego samego dnia i poziomu */
 function dailyOrders(){const R=rngOf(strHash(dayKey()+'|'+S.lv+'|farma')),pick=a=>a[Math.floor(R()*a.length)],{crops,prods}=orderPool();
@@ -592,7 +699,13 @@ document.addEventListener('click',e=>{
  if(d.i!==undefined)return act(+d.i);
  if(d.tool){tool=d.tool;return renderTools()}
  if(d.seed){seed=d.seed;return renderTools()}
- if(d.tab){tab=d.tab;return renderPanel()}
+ if(d.tab){tab=d.tab;cutArm=-1;return renderPanel()}
+ if(d.orch!==undefined){if(S.orch.n||S.lv<ORCH.lv||S.money<ORCH.cost)return;S.money-=ORCH.cost;S.orch={n:ORCH.n,t:Array(ORCH.n).fill(null)};xp(15);toast('Sad założony! Posadź pierwsze drzewko · +15 XP');return render()}
+ if(d.orchup!==undefined){if(S.orch.n>=ORCH.up.n||S.lv<ORCH.up.lv||S.money<ORCH.up.cost)return;S.money-=ORCH.up.cost;S.orch.n=ORCH.up.n;fixOrch();xp(20);toast('Sad powiększony · +20 XP');return render()}
+ if(d.sap){const T=TREES[d.sap],i=freeSlot();if(!T||i<0||S.lv<T.lv||S.money<T.cost)return;S.money-=T.cost;S.orch.t[i]={k:d.sap,pt:now(),at:now()+T.grow*1000,h:0};xp(5);toast(`Posadzono: ${T.n.toLowerCase()} · +5 XP`);return render()}
+ if(d.pick!==undefined){if(!treeReady(S.orch.t[+d.pick])||!spend(1))return;pickTree(+d.pick);return render()}
+ if(d.pickall!==undefined){let n=0,c=0;for(let i=0;i<S.orch.t.length;i++){if(!treeReady(S.orch.t[i]))continue;if(!spend(1))break;n+=pickTree(i,true);c++}if(c)toast(`Zebrano ${n} owoców z ${c} ${c===1?'drzewa':'drzew'}`);return render()}
+ if(d.cut!==undefined){const i=+d.cut;if(cutArm!==i){cutArm=i;return renderPanel()}cutArm=-1;const x=S.orch.t[i];if(x){S.orch.t[i]=null;toast(`Wycięto: ${TREES[x.k].n.toLowerCase()}`)}return render()}
  if(d.close!==undefined){$('modal').classList.remove('show');return showLevelUp()}
  if(d.buy||d.buy5){const k=d.buy||d.buy5,n=d.buy5?6:1;if(S.lv<C[k].lv||S.money<C[k].cost*n)return;S.money-=C[k].cost*n;S.seeds[k]=(S.seeds[k]||0)+n;seed=k;toast(`Kupiono: ${C[k].n} ×${n}`);return render()}
  if(d.up){const u=UPG.find(x=>x.k===d.up);if(!u||S.lv<u.lv||S.money<u.c)return;S.money-=u.c;u.go();xp(10);
@@ -651,7 +764,7 @@ function tryLoad(t){const d=parseSave(t);
  $('loadBtns').innerHTML='<button class="btn gold" data-doload>Tak, wczytaj ten zapis</button><button class="btn sec" data-close>Anuluj</button>'}
 function applyState(d){S=d;
  S.lv=S.lv||1;S.xp=S.xp||0;S.stats=S.stats||{harv:0,earned:0};S.homes=S.homes||{};S.mach=S.mach||{};S.orders=Array.isArray(S.orders)?S.orders:[];
- S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});
+ S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});fixOrch();
  ensureOrders();
  S.enAt=S.enAt||now();S.last=now();clockCheck();decay();render();sig=stateSig()}
 function doLoad(){if(!pendingSave)return;const d=pendingSave;pendingSave=null;$('modal').classList.remove('show');tab='sklep';applyState(d);toast('Wczytano zapis farmy ✔')}
@@ -660,7 +773,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261205t').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js?v=20261206a').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */
