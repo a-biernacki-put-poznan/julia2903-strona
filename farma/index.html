@@ -321,6 +321,13 @@ function sunElev(t=now()){const d=t/864e5-10957.5,r=Math.PI/180,g=(357.529+0.985
 let PZF=null;try{PZF=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Warsaw',hour:'numeric',minute:'numeric',hour12:false})}catch(e){}
 const poznanHour=()=>{try{const p=PZF.formatToParts(new Date(now()));return(+p.find(x=>x.type==='hour').value)%24+(+p.find(x=>x.type==='minute').value)/60}catch(e){const d=new Date(now());return d.getHours()+d.getMinutes()/60}};
 const WKEY='farma-pogoda-v1';let WX=null;try{WX=JSON.parse(localStorage.getItem(WKEY))}catch(e){}
+// faza księżyca: 0 nów, 0.25 pierwsza kwadra, 0.5 pełnia, 0.75 ostatnia kwadra
+const moonPhase=(t=now())=>{const d=(t-Date.UTC(2000,0,6,18,14))/864e5;return((d/29.530588853)%1+1)%1};
+// kształt oświetlonej części tarczy (jak widać z Polski: przybywa z prawej, ubywa z lewej)
+function moonPath(cx,cy,r,p){const k=Math.cos(2*Math.PI*p),rx=Math.abs(k)*r,top=`${cx} ${cy-r}`,bot=`${cx} ${cy+r}`;
+ if(p<.5)return`M${top}A${r} ${r} 0 0 1 ${bot}A${rx} ${r} 0 0 ${k>0?0:1} ${top}Z`;
+ return`M${top}A${r} ${r} 0 0 0 ${bot}A${rx} ${r} 0 0 ${k<0?0:1} ${top}Z`}
+function moonSvg(cx,cy,r,p){return`<circle cx="${cx}" cy="${cy}" r="${r+5}" fill="#f4f1d0" opacity="${(.06+.12*(1-Math.cos(2*Math.PI*p))/2).toFixed(2)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" opacity=".1"/><path d="${moonPath(cx,cy,r,p)}" fill="#f4f1d0"/>`}
 function wxKind(c){if(c==null||c<=1)return'clear';if(c===2)return'partly';if(c===3)return'cloudy';if(c===45||c===48)return'fog';if(c>=51&&c<=57)return'drizzle';if((c>=61&&c<=67)||(c>=80&&c<=82))return'rain';if((c>=71&&c<=77)||c===85||c===86)return'snow';if(c>=95)return'storm';return'cloudy'}
 const WXN={clear:['☀️','słonecznie','🌙','pogodnie'],partly:['⛅','trochę chmur','☁️','trochę chmur'],cloudy:['☁️','pochmurno','☁️','pochmurno'],fog:['🌫️','mgła','🌫️','mgła'],drizzle:['🌦️','mżawka','🌧️','mżawka'],rain:['🌧️','deszcz','🌧️','deszcz'],snow:['🌨️','śnieg','🌨️','śnieg'],storm:['⛈️','burza','⛈️','burza']};
 async function loadWx(force){if(!force&&WX&&now()-WX.t<15*60000)return;
@@ -351,8 +358,7 @@ function drawScene(){
  const X=skyNow(),night=X.phase==='night',dusk=X.phase==='twilight',wk=X.wk,snowy=wk==='snow',hidden=['cloudy','fog','drizzle','rain','snow','storm'].includes(wk);
  const sky=SKYC[X.phase][wk]||SKYC.day.clear,hill=night?(snowy?'#7f8f9b':'#2f5a2a'):snowy?'#eef3f6':hidden?'#6fae45':'#7cbc4a',hill2=night?(snowy?'#6f7f8b':'#264a22'):snowy?'#dde7ee':hidden?'#5a9a34':'#62a336';
  const sx=Math.max(26,Math.min(374,200+(poznanHour()-11.8)*34)),sy=Math.max(16,80-X.el*3.6);
- const sun=hidden?'':night?`<circle cx="${sx>200?sx-150:sx+150}" cy="28" r="12" fill="#f4f1d0"/><circle cx="${(sx>200?sx-150:sx+150)+5}" cy="24" r="10.5" fill="${sky}"/>${X.cloud<55?[30,90,150,200,260,370,120,330].map((x,i)=>`<circle cx="${x}" cy="${10+(i*17)%44}" r="${i%3?1.2:1.7}" fill="#fff"/>`).join(''):''}`:`<circle cx="${sx}" cy="${sy}" r="18" fill="${dusk?'#ffb347':'#ffd54a'}"/><circle cx="${sx}" cy="${sy}" r="27" fill="${dusk?'#ffb347':'#ffd54a'}" opacity=".25"/>`;
- const wxIco=WXN[wk][night?2:0],wxTxt=X.live?`${wxIco} Poznań ${Math.round(X.temp)}°C · ${WXN[wk][night?3:1]}`:`${night?'🌙':dusk?'🌅':'☀️'} Poznań · ${night?'noc':dusk?(poznanHour()<12?'świt':'zmierzch'):'dzień'}`;
+ const sun=hidden?'':night?`${moonSvg(sx>200?sx-150:sx+150,28,12,moonPhase())}${X.cloud<55?[30,90,150,200,260,370,120,330].map((x,i)=>`<circle cx="${x}" cy="${10+(i*17)%44}" r="${i%3?1.2:1.7}" fill="#fff"/>`).join(''):''}`:`<circle cx="${sx}" cy="${sy}" r="18" fill="${dusk?'#ffb347':'#ffd54a'}"/><circle cx="${sx}" cy="${sy}" r="27" fill="${dusk?'#ffb347':'#ffd54a'}" opacity=".25"/>`;
  const win=night?'#ffd76a':'#9fd3f0';
  const W=`fill="${win}" stroke="#6e4a2a" stroke-width="2"`;
  const houses=[
@@ -372,7 +378,7 @@ function drawScene(){
  const ORD=['kura','owca','krowa','swinia','psz'],anS=[...S.an].sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k)),perRow=Math.max(7,Math.ceil(anS.length/2));
  const ani=anS.map((a,i)=>{const row=i<perRow?0:1,col=row?i-perRow:i,sp=Math.min(22,150/perRow),big=a.k==='krowa',sc=big?.6:.46;
   return`<g transform="translate(${24+col*sp+(row?sp/2:0)} ${(row?111:99)-(big?6:0)}) scale(${sc})"><title>${a.name}</title>${animalInner(a.k)}</g>`}).join('');
- $('scene').innerHTML=`<span class="wx">${wxTxt}</span><span class="z3d">🔍 Zobacz w 3D</span><svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}${weatherFx(X)}
+ $('scene').innerHTML=`<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}${weatherFx(X)}
  <path d="M0 96C80 60 160 70 230 92S360 80 400 74V140H0z" fill="${hill2}"/>${sheds}${mill}
  <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${ani}${precipFx(X)}</svg>`;
 }
@@ -587,7 +593,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,produce,iName,pogoda:skyNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,produce,iName,pogoda:skyNow(),moonPhase,moonPath})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 $('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){const r=harvest(i,1);n+=r[0];x+=r[1]}});if(n)toast(`Zebrano ${n} plonów · +${x} XP`);render()};

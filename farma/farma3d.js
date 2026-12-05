@@ -89,7 +89,14 @@ function build(G) {
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun);
   {
-    const disc = new THREE.Mesh(new THREE.SphereGeometry(night ? 4 : 6, 24, 12), new THREE.MeshBasicMaterial({ color: night ? 0xf4f1d0 : 0xffe27a, fog: false }));
+    let disc;
+    if (night && G.moonPath) { // księżyc w aktualnej fazie (tekstura z tym samym kształtem co w 2D)
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
+      c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(64, 64, 56, 0, 7); c.fill();
+      c.fillStyle = '#f4f1d0'; c.fill(new Path2D(G.moonPath(64, 64, 56, G.moonPhase())));
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      disc = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, transparent: true, depthWrite: false })); disc.scale.set(16, 16, 1);
+    } else disc = new THREE.Mesh(new THREE.SphereGeometry(night ? 4 : 6, 24, 12), new THREE.MeshBasicMaterial({ color: night ? 0xf4f1d0 : 0xffe27a, fog: false }));
     disc.position.copy(sun.position).normalize().multiplyScalar(180);
     if (!grey) scene.add(disc);
   }
