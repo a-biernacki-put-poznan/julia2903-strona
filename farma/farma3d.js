@@ -2,10 +2,10 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261206a';
-import { makeFarmer } from './gfx/farmer.js?v=20261206a';
-import * as TX from './gfx/tex.js?v=20261206a';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206a';
+import { makePost } from './gfx/post.js?v=20261206b';
+import { makeFarmer } from './gfx/farmer.js?v=20261206b';
+import * as TX from './gfx/tex.js?v=20261206b';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206b';
 
 let active = null;
 
@@ -214,7 +214,8 @@ gl_FragColor=vec4(c,1.);}`
     const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gx = gc.getContext('2d'), gr = gx.createRadialGradient(64, 64, 4, 64, 64, 64);
     gr.addColorStop(0, 'rgba(255,214,140,.95)'); gr.addColorStop(.45, 'rgba(255,190,100,.35)'); gr.addColorStop(1, 'rgba(255,170,80,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 128);
     const glowT = new THREE.CanvasTexture(gc); glowT.colorSpace = THREE.SRGBColorSpace;
-    const glowM = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, opacity: .75 * dim, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glowM = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, opacity: .32 * dim, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
+    const lampLight = dim >= .7; // prawdziwe światło latarni o zmierzchu, w nocy i przy złej pogodzie
     const headM = new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffc96a, emissiveIntensity: .4 + 1.6 * dim });
     const lamp = (x, z, rot) => { const face = 1;
       const l = new THREE.Group(); l.userData.label = 'Latarnia';
@@ -222,7 +223,8 @@ gl_FragColor=vec4(c,1.);}`
       l.add(box(.06, .06, .55, 0x2e3a33, 0, 2.75, .25 * face));
       const head = mesh(new THREE.CylinderGeometry(.13, .2, .32, 8), headM, 0, 2.55, .5 * face); l.add(head); l.add(cone(.24, .18, 0x2e3a33, 0, 2.78, .5 * face, 8));
       if (G.xmas) { for (let i = 0; i < 5; i++) { const r = mesh(new THREE.TorusGeometry(.105, .03, 6, 12), mat(i % 2 ? 0xffffff : 0xd62f3a), 0, .5 + i * .38, 0, false); r.rotation.x = Math.PI / 2; r.rotation.y = .4; l.add(r); } l.add(box(.32, .16, .06, 0xd62f3a, 0, 2.3, .09)); }
-      const pool = mesh(new THREE.PlaneGeometry(5.5, 5.5), glowM, 0, .05, .5 * face, false); pool.rotation.x = -Math.PI / 2; pool.receiveShadow = false; l.add(pool);
+      const pool = mesh(new THREE.PlaneGeometry(5.5, 5.5), glowM, 0, .06, .5 * face, false); pool.rotation.x = -Math.PI / 2; pool.receiveShadow = false; pool.renderOrder = 2; l.add(pool);
+      if (lampLight) { const pl = new THREE.PointLight(0xffc27a, (night ? 11 : 7) * dim, 11, 2); pl.position.set(0, 2.4, .5 * face); l.add(pl); }
       l.position.set(x, 0, z); l.rotation.y = rot; l.traverse(o => { if (o.isMesh && o !== pool) o.castShadow = true; }); scene.add(l); pickables.push(l);
     };
     [-12, -5.5, 1, 7.5, 14, 20.5].forEach((z, i) => i % 2 ? lamp(8.2, z, -Math.PI / 2) : lamp(4.4, z, Math.PI / 2)); // wzdłuż ścieżki do bramy
