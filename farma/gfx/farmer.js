@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261206g';
+import * as TX from './tex.js?v=20261206h';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -195,11 +195,28 @@ export const OUTFITS = {
   letnia: { n: 'Letnia sukienka', top: 'puff', topT: 'floralCream', bottom: 'dress', hem: .52, shoes: 'sandals' },
   zolta: { n: 'Żółta bluzka i spódniczka', top: 'cami', topT: 'yellow', bottom: 'skirt', skirtT: 'denim', hem: .74, shoes: 'sneakers' },
   czarna: { n: 'Czarna bluzka i dżinsy', top: 'long', topT: 'ribbed', bottom: 'jeans', shoes: 'sneakers' },
-  zimowa: { n: 'Kurtka zimowa', top: 'jacket', topT: 'puffer', bottom: 'jeans', shoes: 'boots', scarf: true }
+  zimowa: { n: 'Kurtka zimowa', top: 'jacket', topT: 'puffer', bottom: 'jeans', shoes: 'boots', scarf: true },
+  pilkarka: { n: 'Strój piłkarski', top: 'tee', topT: 'football', bottom: 'shorts', shoes: 'cleats', socks: '#f2c21a' },
+  cesarz: { n: 'Strój cesarza rzymskiego', top: 'tee', topT: 'tunic', bottom: 'dress', hem: .5, shoes: 'sandals', toga: true, laurel: true }
 };
 const texCache = new Map();
 function clothTex(key) {
   if (key === 'stripes') return stripeTexture();
+  if (key === 'football' || key === 'tunic') { // koszulka z numerem 10 i imieniem na plecach / tunika ze złotym brzegiem
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 512; const q = c2.getContext('2d');
+    if (key === 'football') {
+      q.fillStyle = '#17a8a0'; q.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 32) { q.fillStyle = 'rgba(255,255,255,.07)'; q.fillRect(x, 0, 12, 512); }
+      q.fillStyle = '#f2c21a'; q.fillRect(0, 0, 512, 14); // kołnierzyk
+      q.save(); q.translate(512, 0); q.scale(-1, 1); // napisy w lustrze, bo UV biegnie w drugą stronę
+      q.fillStyle = '#ffffff'; q.font = '900 150px Nunito,Arial,sans-serif'; q.textAlign = 'center'; q.fillText('10', 256, 400);
+      q.font = '900 56px Nunito,Arial,sans-serif'; q.fillText('JULIA', 256, 230);
+      q.font = '900 46px Nunito,Arial,sans-serif'; q.fillStyle = '#f2c21a'; q.fillText('10', 34, 250); q.restore();
+    } else {
+      q.fillStyle = '#f6f1e4'; q.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 18) { q.fillStyle = 'rgba(180,160,120,.12)'; q.fillRect(x, 0, 6, 512); }
+      q.fillStyle = '#d9a520'; q.fillRect(0, 0, 512, 16); q.fillRect(0, 492, 512, 20);
+    }
+    const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; t2.wrapS = t2.wrapT = THREE.RepeatWrapping; t2.anisotropy = 8; return t2;
+  }
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), R = (a, b) => a + Math.random() * (b - a);
   const flower = (x, y, r, col, mid) => { g.fillStyle = col; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; g.beginPath(); g.ellipse(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .5, r * .32, a, 0, 7); g.fill(); } g.fillStyle = mid; g.beginPath(); g.arc(x, y, r * .22, 0, 7); g.fill(); };
   if (key === 'floralCoral') { g.fillStyle = '#fbe9e2'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 26; i++) { const x = R(0, 128), y = R(0, 128), r = R(9, 18); for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) { flower(x + ox, y + oy, r, ['#f2645a', '#ef8a7a', '#f7a59a', '#e8503f'][i % 4], '#f9c7b8'); } } for (let i = 0; i < 20; i++) { g.fillStyle = 'rgba(120,190,200,.35)'; g.beginPath(); g.ellipse(R(0, 128), R(0, 128), 4, 2, R(0, 3), 0, 7); g.fill(); } }
@@ -223,7 +240,7 @@ export function makeFarmer(opt = {}) {
   const O = OUTFITS[opt.outfit] || OUTFITS.ogrodniczki;
   const tex = (key, rx, ry) => { const t = clothTex(key); t.repeat.set(rx, ry); return t; };
   const dn = TX.denim(); const denimM = M({ map: dn.map, normalMap: dn.normalMap, roughness: .9, side: THREE.DoubleSide });
-  const topM = O.topT === 'denim' ? denimM : M({ map: tex(O.topT, O.topT === 'stripes' ? 6 : 4, O.topT === 'stripes' ? 5 : O.topT === 'puffer' ? 1.4 : 3), roughness: O.topT === 'puffer' ? .45 : .85, side: THREE.DoubleSide });
+  const topM = O.topT === 'denim' ? denimM : M({ map: tex(O.topT, O.topT === 'stripes' ? 6 : O.topT === 'football' || O.topT === 'tunic' ? 1 : 4, O.topT === 'stripes' ? 5 : O.topT === 'puffer' ? 1.4 : O.topT === 'football' || O.topT === 'tunic' ? 1 : 3), roughness: O.topT === 'puffer' ? .45 : .85, side: THREE.DoubleSide });
   const skirtM = O.bottom === 'dress' ? topM : O.skirtT === 'denim' ? denimM : topM;
   const shirtM = topM;
   const bootM = M({ color: '#6d4022', roughness: .45 }), soleM = M({ color: '#3a2618', roughness: .8 }), goldM = M({ color: '#e5c15a', roughness: .3, metalness: .8 });
@@ -247,7 +264,19 @@ export function makeFarmer(opt = {}) {
   }
   if (O.top === 'cami') { const rf = mesh(torsoGeo(.975, 1.0, 0, Math.PI * 2, .012, 2, 60), topM); body.add(rf); } // falbanka
   if (O.scarf) { const sc = M({ map: tex('knit', 6, 1), roughness: .95 }); const t = mesh(new THREE.TorusGeometry(.068, .03, 10, 24), sc, .008, 1.45, 0); t.rotation.x = Math.PI / 2; t.scale.set(.95, 1, 1); body.add(t); const tail = mesh(new THREE.BoxGeometry(.02, .24, .07), sc, .1, 1.32, .045); tail.rotation.z = .12; body.add(tail); }
+  if (O.toga) { // purpurowa toga przez ramię i pas
+    const tg = M({ color: '#9a2a86', roughness: .75, side: THREE.DoubleSide }), gold = M({ color: '#d9a520', metalness: .7, roughness: .3 });
+    const P = (y, a, o) => torsoPt(y, a, o);
+    const band = new THREE.CatmullRomCurve3([P(1.43, -1.25, .03), P(1.36, -.6, .03), P(1.24, 0, .032), P(1.1, .7, .032), P(.98, 1.35, .04), P(1.05, 2.1, .035), P(1.25, 2.7, .03), P(1.43, -2.0, .03), P(1.44, -1.3, .03)]);
+    const tb = mesh(new THREE.TubeGeometry(band, 60, .05, 8, true), tg); tb.scale.set(1, 1, 1); body.add(tb);
+    const cape = new THREE.CatmullRomCurve3([P(1.42, -1.6, .035), P(1.2, -2.2, .05), P(.9, -2.4, .09), P(.62, -2.5, .14)]);
+    body.add(mesh(new THREE.TubeGeometry(cape, 30, .06, 8, false), tg));
+    body.add(mesh(torsoGeo(1.0, 1.04, 0, Math.PI * 2, .02, 2), gold)); // złoty pas
+    const br = mesh(new THREE.SphereGeometry(.022, 10, 8), gold); br.position.copy(P(1.4, -1.0, .06)); body.add(br); // zapinka
+  }
   // dół stroju
+  const shortsM = M({ color: '#1d2f5a', roughness: .7, side: THREE.DoubleSide });
+  if (O.bottom === 'shorts') body.add(mesh(torsoGeo(.82, 1.06, 0, Math.PI * 2, .01, 14), shortsM));
   if (O.bottom === 'overalls' || O.bottom === 'jeans') body.add(mesh(torsoGeo(.82, O.bottom === 'jeans' ? 1.055 : 1.075, 0, Math.PI * 2, O.top === 'jacket' ? .006 : .008, 14), denimM));
   if (O.bottom === 'jeans' && O.top !== 'jacket') body.add(mesh(torsoGeo(1.03, 1.055, 0, Math.PI * 2, .011, 2), M({ color: '#5a3a22', roughness: .5 })));
   if (O.bottom === 'overalls') {
@@ -275,6 +304,8 @@ export function makeFarmer(opt = {}) {
     const L = limb([[0, -.775], [.033, -.772], [.036, -.72], [.045, -.62], [.052, -.52], [.049, -.43], [.051, -.38], [.061, -.28], [.069, -.16], [.075, -.05], [.074, .02], [0, .03]], -.41, .055, skinM, 18);
     L.mesh.position.set(0, .87, s * .078); body.add(L.mesh);
     if (O.bottom === 'overalls' || O.bottom === 'jeans') layer(L, [[.058, -.772], [.064, -.75], [.06, -.72], [.053, -.66], [.052, -.58], [.057, -.48], [.06, -.41], [.066, -.33], [.074, -.18], [.08, -.06], [.079, .02], [0, .03]], -.41, .055, denimM, 20);
+    if (O.bottom === 'shorts') layer(L, [[.08, -.2], [.084, -.12], [.086, -.04], [.083, .02], [0, .035]], -.41, .055, shortsM, 20);
+    if (O.socks) layer(L, [[.038, -.74], [.04, -.72], [.049, -.62], [.056, -.52], [.055, -.46], [.056, -.43]], -.41, .055, M({ color: O.socks, roughness: .8, side: THREE.DoubleSide }), 18);
     const ankle = new THREE.Group(); ankle.position.y = -.36; L.b1.add(ankle);
     if (O.bottom === 'overalls') { const cuff = mesh(new THREE.TorusGeometry(.05, .012, 8, 20), denimM, 0, .06, 0); cuff.rotation.x = Math.PI / 2; ankle.add(cuff); }
     if (O.shoes === 'boots') {
@@ -287,6 +318,13 @@ export function makeFarmer(opt = {}) {
       ankle.add(lathe([[0, -.06], [.042, -.06], [.04, -.02], [.036, .0], [0, .002]], wm, 16));
       ankle.add(mesh(new THREE.BoxGeometry(.25, .022, .1), gm, .045, -.088, 0));
       for (let k = 0; k < 3; k++) ankle.add(mesh(new THREE.BoxGeometry(.008, .004, .05), M({ color: '#c8c2b8' }), .07 + k * .022, -.016 - k * .006, 0));
+    } else if (O.shoes === 'cleats') { // korki
+      const bm = M({ color: '#1a1a1e', roughness: .4 }), sm = M({ color: '#f2c21a', roughness: .5 });
+      const foot = mesh(new THREE.SphereGeometry(1, 20, 12), bm, .045, -.058, 0); foot.scale.set(.125, .046, .05); ankle.add(foot);
+      ankle.add(lathe([[0, -.06], [.041, -.06], [.039, -.025], [0, -.022]], bm, 16));
+      ankle.add(mesh(new THREE.BoxGeometry(.24, .014, .095), bm, .045, -.09, 0));
+      for (const x of [-.03, .03, .09, .14]) for (const z of [-.028, .028]) ankle.add(mesh(new THREE.CylinderGeometry(.007, .006, .014, 6), sm, x, -.1, z));
+      const sw = mesh(new THREE.BoxGeometry(.1, .006, .004), sm, .05, -.05, .05); sw.rotation.z = .3; ankle.add(sw);
     } else { // sandały
       const foot = mesh(new THREE.SphereGeometry(1, 18, 10), skinM, .05, -.06, 0); foot.scale.set(.115, .034, .043); ankle.add(foot);
       ankle.add(mesh(new THREE.BoxGeometry(.24, .016, .09), M({ color: '#c89a6a', roughness: .6 }), .045, -.09, 0));
@@ -341,6 +379,11 @@ export function makeFarmer(opt = {}) {
     up.rotation.z = -.25;
     const lo = mesh(new THREE.SphereGeometry(rl * .98, 24, 8, 0, Math.PI * 2, Math.PI - 1.0, 1.0), skinM); lo.rotation.z = .22; lo.castShadow = false; eg.add(lo);
     lids.push(up);
+  }
+  if (O.laurel) { // złoty wieniec laurowy
+    const lg = M({ color: '#d9a520', metalness: .6, roughness: .35 }), wr = new THREE.Group(); wr.position.set(-.01, .055, 0); wr.rotation.z = .12; head.add(wr);
+    const ring = mesh(new THREE.TorusGeometry(.112, .006, 6, 32), lg); ring.rotation.x = Math.PI / 2; ring.scale.set(1.08, 1, 1); wr.add(ring);
+    for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .35) continue; const l = mesh(new THREE.SphereGeometry(.016, 6, 5), lg, Math.cos(a) * .121, .006 * (k % 2 ? 1 : -1), Math.sin(a) * .112); l.scale.set(.45, .3, 1.1); l.rotation.y = -a + (k % 2 ? .5 : -.5); wr.add(l); }
   }
   // włosy + spinka
   const hair = mesh(buildHair(low), hairM); head.add(hair);
