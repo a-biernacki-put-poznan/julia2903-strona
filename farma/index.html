@@ -58,6 +58,9 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .harvest{width:100%;margin-top:10px;min-height:50px;border-radius:14px;border:0;background:var(--gold);color:#3a2a10;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b9851a}
 .harvest:disabled{opacity:.55;cursor:default}
 .tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:16px 0 0}
+.wardrobe{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:4px 0 6px}
+.outfit{border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:700 12px Nunito,system-ui,sans-serif;line-height:1.15}
+.outfit svg{width:46px;height:84px}.outfit.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent)}
 .orch{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:6px 0 10px}
 .tree{border:2px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 .tree>svg{width:64px;height:64px}.tree b{font-size:15px}.tree span{font-size:12.5px;opacity:.85;min-height:2.4em}.tree .btn{min-height:38px;width:100%}.tree.ripe{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}.tree.empty{border-style:dashed;opacity:.75}
@@ -457,19 +460,39 @@ function precipFx(X){const wk=X.wk;let o='';
  if(wk==='fog')o+=`<rect width="400" height="140" fill="#eef1f2" opacity=".45"/><rect y="70" width="400" height="70" fill="#eef1f2" opacity=".3"/>`;
  return o}
 /* ---------- farmerka spacerująca po farmie ---------- */
-function farmerSvg(){const H='#d98a4e',Hl='#f0b27a',Hd='#b5683a',SK='#f7d4bf',DN='#3f6fb0',DNd='#2f5690';
- const stripes=[-23.6,-22.2,-20.8,-19.4,-18].map(y=>`<path d="M-5.4 ${y}h10.8" stroke="#d93a55" stroke-width=".7"/>`).join('');
- return`<g id="farmer"><ellipse cx="0" cy="0" rx="7" ry="1.6" fill="#000" opacity=".22"/><g class="fb">
- <g class="lg" data-s="-1"><rect x="-4.4" y="-11.5" width="3.6" height="10.5" rx="1.4" fill="${DN}"/><ellipse cx="-2.6" cy="-1" rx="2.7" ry="1.6" fill="#6d4022"/></g>
- <g class="lg" data-s="1"><rect x=".8" y="-11.5" width="3.6" height="10.5" rx="1.4" fill="${DNd}"/><ellipse cx="2.6" cy="-1" rx="2.7" ry="1.6" fill="#6d4022"/></g>
- <path d="M-6.3-30C-8.4-24-7.2-19.5-8.6-15.4Q-6.4-13.6-4.4-15.8L-4.6-28z M6.3-30C8.4-24 7.2-19.5 8.6-15.4Q6.4-13.6 4.4-15.8L4.6-28z" fill="${Hd}"/>
- <g class="ar" data-s="1"><rect x="-8" y="-24" width="2.5" height="9" rx="1.2" fill="${SK}"/><circle cx="-6.75" cy="-14.8" r="1.4" fill="${SK}"/><rect x="-8.2" y="-24.6" width="3" height="3.4" rx="1.2" fill="#f59ab0"/></g>
- <g class="ar" data-s="-1"><rect x="5.5" y="-24" width="2.5" height="9" rx="1.2" fill="${SK}"/><circle cx="6.75" cy="-14.8" r="1.4" fill="${SK}"/><rect x="5.2" y="-24.6" width="3" height="3.4" rx="1.2" fill="#f59ab0"/></g>
- <rect x="-5.6" y="-25" width="11.2" height="9" rx="2.6" fill="#f59ab0"/>${stripes}
- <rect x="-5.5" y="-17.2" width="11" height="6.8" rx="1.8" fill="${DN}"/>
+const OUTFITS={ogrodniczki:'Ogrodniczki',kwiaty:'Sukienka w kwiaty',letnia:'Letnia sukienka',zolta:'Żółta bluzka i spódniczka',czarna:'Czarna bluzka i dżinsy',zimowa:'Kurtka zimowa'};
+/* wygląd farmerki 2D dla każdego stroju: kolor góry, rękawy, dół, buty */
+const OUT2D={ogrodniczki:{top:'#f59ab0',stripes:1,sleeve:'short',bottom:'overalls',shoe:'#6d4022'},
+ kwiaty:{top:'#f47a6e',dots:'#fde3dc',sleeve:'none',bottom:'dress',shoe:'#c89a6a',sandal:1},
+ letnia:{top:'#fbf3df',dots:'#f2b632',sleeve:'puff',bottom:'dress',shoe:'#c89a6a',sandal:1},
+ zolta:{top:'#f4e48c',sleeve:'none',bottom:'skirt',skirt:'#3f6fb0',shoe:'#f4f2ee'},
+ czarna:{top:'#24222a',sleeve:'long',bottom:'jeans',shoe:'#f4f2ee'},
+ zimowa:{top:'#c8282e',sleeve:'long',bottom:'jeans',shoe:'#6d4022',scarf:1,puffy:1}};
+function farmerFig(ok){const H='#d98a4e',Hl='#f0b27a',Hd='#b5683a',SK='#f7d4bf',DN='#3f6fb0',DNd='#2f5690',O=OUT2D[ok]||OUT2D.ogrodniczki,T=O.top;
+ const stripes=O.stripes?[-23.6,-22.2,-20.8,-19.4,-18].map(y=>`<path d="M-5.4 ${y}h10.8" stroke="#d93a55" stroke-width=".7"/>`).join(''):'';
+ const dots=O.dots?[[-3.5,-23],[1.5,-21.5],[3.8,-24],[-1.5,-19.5],[3,-18.5],[-4,-14],[0,-12.5],[4,-13.5],[-2,-10.5],[2.5,-10]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".75" fill="${O.dots}"/>`).join(''):'';
+ const legC=O.bottom==='overalls'||O.bottom==='jeans'?[DN,DNd]:[SK,SK],legH=O.bottom==='dress'?-9:O.bottom==='skirt'?-11:-11.5;
+ const shoe=x=>O.sandal?`<ellipse cx="${x}" cy="-.8" rx="2.5" ry="1.1" fill="${O.shoe}"/>`:`<ellipse cx="${x}" cy="-1" rx="2.7" ry="1.6" fill="${O.shoe}"/>`;
+ const sleeveC=O.sleeve==='long'?T:O.sleeve==='none'?SK:T,armC=O.sleeve==='long'?T:SK;
+ const arm=(x,cx,ds)=>`<g class="ar" data-s="${ds}"><rect x="${x}" y="-24" width="2.5" height="9" rx="1.2" fill="${armC}"/><circle cx="${cx}" cy="-14.8" r="1.4" fill="${SK}"/>${O.sleeve==='none'?'':`<rect x="${x-.2}" y="${O.sleeve==='puff'?-25:-24.6}" width="3" height="${O.sleeve==='puff'?4:3.4}" rx="${O.sleeve==='puff'?1.5:1.2}" fill="${sleeveC}"/>`}</g>`;
+ let torso=`<rect x="${O.puffy?-6.2:-5.6}" y="-25" width="${O.puffy?12.4:11.2}" height="${O.bottom==='jeans'?10:9}" rx="2.6" fill="${T}"/>${stripes}`;
+ if(O.puffy)torso+=[-22.5,-20,-17.5].map(y=>`<path d="M-6 ${y}h12" stroke="#8e161b" stroke-width=".5"/>`).join('');
+ if(O.sleeve==='none')torso=`<rect x="-5.6" y="-22.5" width="11.2" height="6.5" rx="2" fill="${T}"/><path d="M-3.4-22.4l-.6-3M3.4-22.4l.6-3" stroke="${T}" stroke-width=".8"/>`;
+ let bottom='';
+ if(O.bottom==='overalls')bottom=`<rect x="-5.5" y="-17.2" width="11" height="6.8" rx="1.8" fill="${DN}"/>
  <rect x="-3.8" y="-23.6" width="7.6" height="7.2" rx="1" fill="${DN}"/><rect x="-2" y="-21.9" width="4" height="2.6" rx=".5" fill="none" stroke="${DNd}" stroke-width=".5"/>
- <path d="M-3.3-23.4L-4.8-25.3M3.3-23.4L4.8-25.3" stroke="${DN}" stroke-width="1.4" stroke-linecap="round"/><circle cx="-3" cy="-22.9" r=".55" fill="#e8c35a"/><circle cx="3" cy="-22.9" r=".55" fill="#e8c35a"/>
- <rect x="-1.3" y="-26.6" width="2.6" height="2.2" fill="${SK}"/>
+ <path d="M-3.3-23.4L-4.8-25.3M3.3-23.4L4.8-25.3" stroke="${DN}" stroke-width="1.4" stroke-linecap="round"/><circle cx="-3" cy="-22.9" r=".55" fill="#e8c35a"/><circle cx="3" cy="-22.9" r=".55" fill="#e8c35a"/>`;
+ else if(O.bottom==='jeans')bottom=`<rect x="-5.5" y="-16" width="11" height="5.6" rx="1.8" fill="${DN}"/><rect x="-5.5" y="-16.4" width="11" height="1.1" fill="#5a3a22"/>`;
+ else if(O.bottom==='skirt')bottom=`<path d="M-5.2-16.6h10.4l2.2 6.4H-7.4z" fill="${O.skirt}"/>`;
+ else bottom=`<path d="M-5.2-16.6h10.4l3.4 8.6H-8.6z" fill="${T}"/>`+(O.dots?[[-5,-10],[-1,-9.2],[3.5,-10.2],[0,-13.5],[-3.5,-14],[4,-14.6]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".75" fill="${O.dots}"/>`).join(''):'');
+ const scarf=O.scarf?`<rect x="-3.6" y="-27" width="7.2" height="2.6" rx="1.3" fill="#efe6d4"/><rect x="1.4" y="-25" width="2.2" height="5" rx="1" fill="#efe6d4"/>`:'';
+ return`<ellipse cx="0" cy="0" rx="7" ry="1.6" fill="#000" opacity=".22"/><g class="fb">
+ <g class="lg" data-s="-1"><rect x="-4.4" y="${legH}" width="3.6" height="${-legH-1}" rx="1.4" fill="${legC[0]}"/>${shoe(-2.6)}</g>
+ <g class="lg" data-s="1"><rect x=".8" y="${legH}" width="3.6" height="${-legH-1}" rx="1.4" fill="${legC[1]}"/>${shoe(2.6)}</g>
+ <path d="M-6.3-30C-8.4-24-7.2-19.5-8.6-15.4Q-6.4-13.6-4.4-15.8L-4.6-28z M6.3-30C8.4-24 7.2-19.5 8.6-15.4Q6.4-13.6 4.4-15.8L4.6-28z" fill="${Hd}"/>
+ ${arm(-8,-6.75,1)}${arm(5.5,6.75,-1)}
+ ${torso}${O.bottom==='dress'||O.bottom==='skirt'?'':''}${bottom}${dots}
+ <rect x="-1.3" y="-26.6" width="2.6" height="2.2" fill="${SK}"/>${scarf}
  <circle cx="0" cy="-30.6" r="6.1" fill="${H}"/>
  <circle cx="0" cy="-29.8" r="4.9" fill="${SK}"/>
  <path d="M-5.2-30.6Q-1.4-36.4 5.3-31.4Q4.4-35 0-35.6Q-4.8-35.2-5.2-30.6z" fill="${H}"/><path d="M-3.4-34Q0-35.4 3-33.8" stroke="${Hl}" stroke-width=".7" fill="none" stroke-linecap="round"/>
@@ -479,7 +502,8 @@ function farmerSvg(){const H='#d98a4e',Hl='#f0b27a',Hd='#b5683a',SK='#f7d4bf',DN
  <path d="M-2-27.8Q0-25.6 2-27.8z" fill="#fff" stroke="#b8505a" stroke-width=".5" stroke-linejoin="round"/>
  <circle cx="-3" cy="-28.3" r=".9" fill="#ff8fa3" opacity=".45"/><circle cx="3" cy="-28.3" r=".9" fill="#ff8fa3" opacity=".45"/>
  <g fill="#c98a63"><circle cx="-2.5" cy="-29" r=".22"/><circle cx="-1.8" cy="-28.6" r=".18"/><circle cx="-3.1" cy="-29.4" r=".18"/><circle cx="2.5" cy="-29" r=".22"/><circle cx="1.8" cy="-28.6" r=".18"/><circle cx="3.1" cy="-29.4" r=".18"/><circle cx="0" cy="-28.9" r=".16"/></g>
- ${xmasNow()?santaHat(-.6,-34.4,1.05,-8):''}</g></g>`}
+ ${xmasNow()?santaHat(-.6,-34.4,1.05,-8):''}</g>`}
+function farmerSvg(){return`<g id="farmer">${farmerFig(S.outfit)}</g>`}
 const FW={x:70,dir:1,wait:1.5,last:0,ph:0,min:28,max:330};
 function farmerTick(ts){requestAnimationFrame(farmerTick);const dt=Math.min(.1,(ts-(FW.last||ts))/1000);FW.last=ts;if(document.hidden)return;
  const g=document.getElementById('farmer');if(!g)return;let walking=false;
@@ -577,8 +601,9 @@ function renderPanel(){
  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-tab="${k}">${n}${al[k]?'<span class="dot"></span>':''}</button>`).join('');
  let h='';
  if(tab==='sklep'){
+  h=`<h2>Garderoba farmerki</h2><div class="wardrobe">`+Object.entries(OUTFITS).map(([k,n])=>`<button class="outfit${(S.outfit||'ogrodniczki')===k?' on':''}" data-outfit="${k}" aria-label="Strój: ${n}"><svg viewBox="-11 -38 22 40" aria-hidden="true">${farmerFig(k)}</svg><span>${n}</span></button>`).join('')+`</div>`;
   const seedRow=([k,c])=>{const lk=S.lv<c.lv;return`<div class="row${lk?' locked':''}">${svg(produce(k))}<div class="g"><b>${c.n} · rośnie ${fmtT(c.t)}</b><span>sprzedaż ${zl(iSell(k))} · +${Math.max(2,Math.round(c.t/30))} XP za zbiór · masz ${S.seeds[k]||0}</span></div>${lk?lockTag(c.lv):`<button class="btn" data-buy="${k}" ${S.money<c.cost?'disabled':''}>${zl(c.cost)}</button><button class="btn sec" data-buy5="${k}" ${S.money<c.cost*6?'disabled':''}>×6</button>`}</div>`};
-  h=`<h2>Nasiona warzyw i owoców</h2>`+Object.entries(C).filter(([,c])=>!c.fl).sort((a,b)=>a[1].lv-b[1].lv||a[1].t-b[1].t).map(seedRow).join('')+`<h2 style="margin-top:14px">Kwiaty</h2><p class="note" style="margin:0 0 6px">Kwiaty sprzedasz od razu albo ułożysz z nich bukiet w Kwiaciarni (zakładka Maszyny). Ścięte kwiaty więdną po 2 dniach.</p>`+Object.entries(C).filter(([,c])=>c.fl).sort((a,b)=>a[1].lv-b[1].lv).map(seedRow).join('');
+  h+=`<h2 style="margin-top:14px">Nasiona warzyw i owoców</h2>`+Object.entries(C).filter(([,c])=>!c.fl).sort((a,b)=>a[1].lv-b[1].lv||a[1].t-b[1].t).map(seedRow).join('')+`<h2 style="margin-top:14px">Kwiaty</h2><p class="note" style="margin:0 0 6px">Kwiaty sprzedasz od razu albo ułożysz z nich bukiet w Kwiaciarni (zakładka Maszyny). Ścięte kwiaty więdną po 2 dniach.</p>`+Object.entries(C).filter(([,c])=>c.fl).sort((a,b)=>a[1].lv-b[1].lv).map(seedRow).join('');
   const nh=HOUSE[S.dom+1];
   h+=`<h2 style="margin-top:14px">Twój dom</h2><div class="row">${svg(houseIcon)}<div class="g"><b>Teraz: ${HOUSE[S.dom].n}</b><span>${S.dom?`premia +${S.dom*5}% do wszystkich cen sprzedaży`:'zarośnięta ruina po dziadku'}</span></div></div>`+(nh?`<div class="row${S.lv<nh.lv?' locked':''}"><div class="g"><b>Rozbuduj: ${nh.n}</b><span>${nh.d} Premia +5% do cen sprzedaży.${HOUSE[S.dom+2]?' Potem: '+HOUSE.slice(S.dom+2).map(x=>x.n).join(' → ')+'.':''}</span></div>${S.lv<nh.lv?lockTag(nh.lv):`<button class="btn gold" data-house ${S.money<nh.c?'disabled':''}>${zl(nh.c)}</button>`}</div>`:'<p>Masz już zamek — najwspanialszy dom na wsi!</p>');
   h+=`<h2 style="margin-top:14px">Ulepszenia</h2>`+UPG.filter(u=>u.ok()).map(u=>`<div class="row${S.lv<u.lv?' locked':''}"><div class="g"><b>${u.n}</b></div>${S.lv<u.lv?lockTag(u.lv):`<button class="btn" data-up="${u.k}" ${S.money<u.c?'disabled':''}>${zl(u.c)}</button>`}</div>`).join('');
@@ -700,6 +725,7 @@ document.addEventListener('click',e=>{
  if(d.tool){tool=d.tool;return renderTools()}
  if(d.seed){seed=d.seed;return renderTools()}
  if(d.tab){tab=d.tab;cutArm=-1;return renderPanel()}
+ if(d.outfit){if(!OUTFITS[d.outfit])return;S.outfit=d.outfit;toast('Nowy strój: '+OUTFITS[d.outfit]);return render()}
  if(d.orch!==undefined){if(S.orch.n||S.lv<ORCH.lv||S.money<ORCH.cost)return;S.money-=ORCH.cost;S.orch={n:ORCH.n,t:Array(ORCH.n).fill(null)};xp(15);toast('Sad założony! Posadź pierwsze drzewko · +15 XP');return render()}
  if(d.orchup!==undefined){if(S.orch.n>=ORCH.up.n||S.lv<ORCH.up.lv||S.money<ORCH.up.cost)return;S.money-=ORCH.up.cost;S.orch.n=ORCH.up.n;fixOrch();xp(20);toast('Sad powiększony · +20 XP');return render()}
  if(d.sap){const T=TREES[d.sap],i=freeSlot();if(!T||i<0||S.lv<T.lv||S.money<T.cost)return;S.money-=T.cost;S.orch.t[i]={k:d.sap,pt:now(),at:now()+T.grow*1000,h:0};xp(5);toast(`Posadzono: ${T.n.toLowerCase()} · +5 XP`);return render()}
@@ -773,7 +799,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261206c').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js?v=20261206d').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */

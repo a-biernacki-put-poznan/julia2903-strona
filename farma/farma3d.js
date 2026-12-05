@@ -2,10 +2,10 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261206c';
-import { makeFarmer } from './gfx/farmer.js?v=20261206c';
-import * as TX from './gfx/tex.js?v=20261206c';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206c';
+import { makePost } from './gfx/post.js?v=20261206d';
+import { makeFarmer, OUTFITS } from './gfx/farmer.js?v=20261206d';
+import * as TX from './gfx/tex.js?v=20261206d';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206d';
 
 let active = null;
 
@@ -35,7 +35,7 @@ function build(G) {
 #f3d .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 18px Nunito,system-ui,sans-serif}
 </style>
 <div class="load">Buduję farmę w 3D…</div>
-<div class="top"><span>Farma Julii w 3D</span><button type="button" data-f aria-label="Podejdź do farmerki" title="Podejdź do farmerki">👩‍🌾</button><button type="button" data-x aria-label="Zamknij widok 3D">✕</button></div>
+<div class="top"><span>Farma Julii w 3D</span><button type="button" data-o aria-label="Zmień strój farmerki" title="Zmień strój">👗</button><button type="button" data-f aria-label="Podejdź do farmerki" title="Podejdź do farmerki">👩‍🌾</button><button type="button" data-x aria-label="Zamknij widok 3D">✕</button></div>
 <div class="hint">Przeciągnij, żeby obracać · dwa palce lub kółko myszy: przybliż · stuknij coś, żeby zobaczyć nazwę</div>
 <div class="lab"></div>`;
   document.body.appendChild(ov);
@@ -629,11 +629,13 @@ gl_FragColor=vec4(c,1.);}`
   }
 
   /* ---------- farmerka chodząca po farmie ---------- */
-  let farmer;
+  let farmer, farmerRoot, setOutfit3d;
   {
-    farmer = makeFarmer({ low: LOW }); const f = farmer.group;
-    if (G.xmas) hat(farmer.head, -.025, .098, 0, .66, -.18);
-    scene.add(f); pickables.push(f); ov.__farmer = f; ov.__farmerObj = farmer;
+    const f = new THREE.Group(); f.userData.label = 'Farmerka'; farmerRoot = f;
+    const build = k => { if (farmer) { f.remove(farmer.group); farmer.group.traverse(o => o.geometry?.dispose()); farmer.dispose(); }
+      farmer = makeFarmer({ low: LOW, outfit: k }); if (G.xmas) hat(farmer.head, -.025, .098, 0, .66, -.18); f.add(farmer.group); ov.__farmerObj = farmer; };
+    build(G.outfit || 'ogrodniczki'); setOutfit3d = build;
+    scene.add(f); pickables.push(f); ov.__farmer = f;
     // spacer między ciekawymi miejscami farmy
     const SPOTS = [[6.3, 18], [6.3, 8], [6.3, -2], [4.5, -6.8], [-3, -6.8], [-9, -6.8], [-2.5, 5.5], [-6.5, 0], [9.5, 2], [9.5, 9], [12.5, 13.5], [6.3, -9.5]];
     let cur = 1, tgt = 2, wait = 1, ph = 0; f.position.set(SPOTS[cur][0], 0, SPOTS[cur][1]);
@@ -691,10 +693,13 @@ gl_FragColor=vec4(c,1.);}`
   // tryb "podejdź do farmerki": kamera płynnie podąża za postacią z bliska
   let follow = false; const fBtn = ov.querySelector('[data-f]'), prevT = new THREE.Vector3(), fT = new THREE.Vector3();
   const setFollow = on => { follow = on; fBtn.style.background = on ? '#f2b632' : '';
-    if (on) { controls.autoRotate = false; controls.minDistance = 1.2; fT.copy(farmer.group.position).y += 1.25; const dir = camera.position.clone().sub(controls.target).normalize(); dir.y = Math.max(.15, Math.min(.45, dir.y)); dir.normalize();
+    if (on) { controls.autoRotate = false; controls.minDistance = 1.2; fT.copy(farmerRoot.position).y += 1.25; const dir = camera.position.clone().sub(controls.target).normalize(); dir.y = Math.max(.15, Math.min(.45, dir.y)); dir.normalize();
       controls.target.copy(fT); camera.position.copy(fT).addScaledVector(dir, 3.6); prevT.copy(fT); }
     else { controls.minDistance = 8; } };
   fBtn.onclick = () => setFollow(!follow);
+  { const oBtn = ov.querySelector('[data-o]'), ttl = ov.querySelector('.top span'), keys = Object.keys(OUTFITS); let tt;
+    oBtn.onclick = () => { const cur = keys.indexOf(G.outfit || 'ogrodniczki'), k = keys[(cur + 1) % keys.length]; G.outfit = k; setOutfit3d(k); G.setOutfit?.(k);
+      ttl.textContent = 'Strój: ' + OUTFITS[k].n; clearTimeout(tt); tt = setTimeout(() => ttl.textContent = 'Farma Julii w 3D', 2500); if (!follow) setFollow(true); }; }
   const clock = new THREE.Clock(); let raf = 0;
   const v = new THREE.Vector3();
   // automatyczna jakość: jeśli urządzenie nie wyrabia, najpierw wyłącz SSAO i zmniejsz rozdzielczość, potem efekty
@@ -705,7 +710,7 @@ gl_FragColor=vec4(c,1.);}`
     raf = requestAnimationFrame(loop);
     const rawDt = clock.getDelta(), dt = Math.min(.05, rawDt); adapt(Math.min(.2, rawDt));
     if (!frozen) animated.forEach(f => f(dt));
-    if (follow) { fT.copy(farmer.group.position).y += 1.25; const d = fT.clone().sub(prevT).multiplyScalar(Math.min(1, dt * 4)); controls.target.add(d); camera.position.add(d); prevT.add(d); }
+    if (follow) { fT.copy(farmerRoot.position).y += 1.25; const d = fT.clone().sub(prevT).multiplyScalar(Math.min(1, dt * 4)); controls.target.add(d); camera.position.add(d); prevT.add(d); }
     controls.update();
     skyMat.uniforms.tm.value += dt;
     if (post) post.render(); else renderer.render(scene, camera);
