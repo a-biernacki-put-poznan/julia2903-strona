@@ -21,6 +21,8 @@ h1{font:600 32px/1.05 Fredoka,system-ui,sans-serif;margin:4px 4px 8px}
 h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .scene{border-radius:18px;overflow:hidden;border:4px solid var(--wood2);height:150px}
 .scene svg{width:100%;height:100%;display:block}
+.scene{position:relative;cursor:pointer}
+.scene .z3d{position:absolute;right:8px;bottom:8px;background:rgba(30,22,14,.72);color:#fff;font:800 12px Nunito,system-ui,sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none}
 .hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
 .pill{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill small{display:block;font-weight:700;opacity:.65;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -326,8 +328,10 @@ function drawScene(){
  const SPOS=[[26,0],[49,0],[72,0],[95,0],[118,0],[37,10],[60,10],[83,10]];
  const sheds=Object.keys(M).filter(k=>k!=='mlyn'&&S.mach[k]).map((k,i)=>{const[x,dy]=SPOS[i]||SPOS[7],y=hillY(x+11)+3+dy,busy=S.mach[k].job&&!jobDone(k),ready=jobDone(k);
   return`<g transform="translate(${x} ${y}) scale(1.12)"><title>${M[k].n}</title><rect x="14" y="-26" width="3.5" height="9" fill="#7a4a24"/>${busy?`<circle cx="15.8" cy="-30" r="2.6" fill="#fff" opacity=".75"/><circle cx="18" cy="-35" r="3.2" fill="#fff" opacity=".5"/>`:''}<rect x="1" y="-16" width="19" height="16" fill="${MCOL[k]}"/><path d="M-1.5 -15 10.5 -23.5 22.5 -15z" fill="#8c3a26"/><rect x="3" y="-7" width="4.5" height="7" fill="#5a3a20"/><circle cx="13" cy="-9" r="4.6" fill="#fff8e6" stroke="${ready?'#f2b632':'#6e4a2a'}" stroke-width="${ready?1.4:.6}"/><g transform="translate(8.8 -13.2) scale(.21)">${produce(M[k].r[0].out)}</g></g>`}).join('');
- const ani=S.an.slice(0,7).map((a,i)=>`<g transform="translate(${16+i*25} ${a.k==='krowa'?100:108}) scale(${a.k==='krowa'?.75:.55})">${animalInner(a.k)}</g>`).join('');
- $('scene').innerHTML=`<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}
+ const ORD=['kura','owca','krowa','swinia','psz'],anS=[...S.an].sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k)),perRow=Math.max(7,Math.ceil(anS.length/2));
+ const ani=anS.map((a,i)=>{const row=i<perRow?0:1,col=row?i-perRow:i,sp=Math.min(22,150/perRow),big=a.k==='krowa',sc=big?.6:.46;
+  return`<g transform="translate(${24+col*sp+(row?sp/2:0)} ${(row?111:99)-(big?6:0)}) scale(${sc})"><title>${a.name}</title>${animalInner(a.k)}</g>`}).join('');
+ $('scene').innerHTML=`<span class="z3d">🔍 Zobacz w 3D</span><svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}
  <path d="M0 96C80 60 160 70 230 92S360 80 400 74V140H0z" fill="${hill2}"/>${sheds}${mill}
  <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${ani}</svg>`;
 }
@@ -539,6 +543,11 @@ function applyState(d){S=d;
 function doLoad(){if(!pendingSave)return;const d=pendingSave;pendingSave=null;$('modal').classList.remove('show');tab='sklep';applyState(d);toast('Wczytano zapis farmy ✔')}
 $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  const r=new FileReader();r.onload=()=>{$('loadTxt').value=String(r.result).trim().slice(0,2e6);tryLoad($('loadTxt').value)};r.readAsText(f)};
+
+/* ---------- widok 3D ---------- */
+$('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
+function open3d(){save();import('./farma3d.js').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,produce,iName})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+$('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 $('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){const r=harvest(i,1);n+=r[0];x+=r[1]}});if(n)toast(`Zebrano ${n} plonów · +${x} XP`);render()};
 
