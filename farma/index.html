@@ -225,7 +225,7 @@ const iName=k=>C[k]?.n||PR[k].n, iSell=k=>Math.round((C[k]?.sell||PR[k].sell)*(1
 const add=(k,n)=>S.inv[k]=have(k)+n;
 
 /* ---------- poziomy ---------- */
-const need=l=>Math.round(50*Math.pow(l,1.6));
+const need=l=>Math.round(150*Math.pow(l,1.6)); // 3× wolniej niż na początku
 function itemLv(k){if(C[k])return C[k].lv;for(const t in TREES)if(TREES[t].fruit===k)return TREES[t].lv;for(const a in ANI)if(ANI[a].prod===k)return HOME[ANI[a].home].lv;for(const m in M)if(M[m].r.some(r=>r.out===k))return M[m].lv;return 1}
 const recLv=(m,r)=>Math.max(M[m].lv,...Object.keys(r.in).map(itemLv));
 function unlocksAt(l){const u=[];
