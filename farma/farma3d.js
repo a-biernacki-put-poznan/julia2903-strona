@@ -79,14 +79,20 @@ function build(G) {
     }
   }
 
+  /* ---------- oświetlenie od nieba ---------- */
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  { const es = new THREE.Scene(); scene.children.forEach(o => { if (o.isMesh && o.material && o.material.isShaderMaterial) es.add(o.clone()); });
+    const gnd = new THREE.Mesh(new THREE.CircleGeometry(150, 16), new THREE.MeshBasicMaterial({ color: night ? 0x1c2a18 : wk === 'snow' ? 0xdfe8ee : 0x4f7a32 })); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -1; es.add(gnd);
+    scene.environment = pmrem.fromScene(es, 0.04).texture; scene.environmentIntensity = night ? .35 : .65; }
+
   /* ---------- światło ---------- */
-  scene.add(new THREE.HemisphereLight(night ? 0x6677bb : 0xdff1ff, night ? 0x24241a : 0x6a7d3a, night ? 0.85 : 0.85));
+  scene.add(new THREE.HemisphereLight(night ? 0x6677bb : 0xdff1ff, night ? 0x24241a : 0x6a7d3a, night ? 0.55 : 0.45));
   const sun = new THREE.DirectionalLight(night ? 0x9fb4ff : dusk ? 0xffc48a : 0xfff3dc, night ? (grey ? 0.25 : 0.6) : grey ? 0.9 : 2.4);
   sun.position.set(night ? -20 : dusk ? 40 : -25, night ? 35 : dusk ? 18 : 42, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 140 });
-  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
   scene.add(sun);
   {
     let disc;
@@ -188,12 +194,27 @@ function build(G) {
     for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; scene.add(sph(rnd(.35, .6), 0x9a958a, -21 + Math.cos(a) * 4.5, .1, 13 + Math.sin(a) * 4.5, { flat: true }, 6)); }
   }
 
+  /* ---------- kępki trawy ---------- */
+  if (wk !== 'snow') {
+    const N = 2600, tg = new THREE.ConeGeometry(.045, .3, 3); tg.translate(0, .15, 0);
+    const tm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), tufts = new THREE.InstancedMesh(tg, tm, N);
+    const o = new THREE.Object3D(), col = new THREE.Color(), free = (x, z) => !((Math.abs(x) < 5.4 && z > -7.6 && z < 5.6) || (Math.abs(x - 6.3) < 1.9 && z > -17 && z < 25) || (z > -8.8 && z < -4.8 && x > -21 && x < 15) ||
+      (x > 9 && x < 24.5 && z > -3.6 && z < 18.6) || (x > 3 && x < 24 && z < -6) || (x > -22 && x < -10.5 && z > -6 && z < 17) || Math.hypot(x + 21, z - 13) < 5 || Math.hypot(x + 11, z + 13) < 4.5);
+    let n = 0;
+    for (let tries = 0; n < N && tries < N * 4; tries++) {
+      const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 28, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z)) continue;
+      o.position.set(x, 0, z); o.rotation.set(rnd(-.25, .25), rnd(0, 6.28), rnd(-.25, .25)); o.scale.setScalar(rnd(.6, 1.4)); o.updateMatrix(); tufts.setMatrixAt(n, o.matrix);
+      tufts.setColorAt(n, col.setHSL(rnd(.24, .3), rnd(.45, .65), night ? rnd(.12, .2) : rnd(.26, .4))); n++;
+    }
+    tufts.count = n; tufts.receiveShadow = true; scene.add(tufts);
+  }
+
   /* ---------- drzewa i dekoracje ---------- */
   const tree = (x, z, s = 1) => {
     const g = group('Drzewo', cyl(.25 * s, .35 * s, 2.2 * s, 0x7a4a24, 0, 1.1 * s, 0, 8));
-    const c = Math.random() < .35 ? 0x3f7f2f : 0x4f9e36;
-    if (Math.random() < .5) { g.add(cone(1.6 * s, 3.2 * s, c, 0, 3.4 * s, 0, 9, { flat: true })); g.add(cone(1.2 * s, 2.4 * s, c, 0, 4.6 * s, 0, 9, { flat: true })); }
-    else { g.add(sph(1.6 * s, c, 0, 3.4 * s, 0, { flat: true }, 8)); g.add(sph(1.1 * s, c, .8 * s, 4.1 * s, .3 * s, { flat: true }, 7)); }
+    const c = [0x2f6a2a, 0x3f7f2f, 0x4a8a34, 0x557f2e][Math.floor(Math.random() * 4)];
+    if (Math.random() < .5) { for (let i = 0; i < 4; i++) g.add(cone((1.75 - i * .38) * s, (2.2 - i * .25) * s, c, 0, (2.3 + i * 1.0) * s, 0, 16, { r: .95 })); }
+    else { for (let i = 0; i < 5; i++) { const b = sph((1.15 + Math.random() * .5) * s, c, rnd(-.7, .7) * s, (3.2 + rnd(0, 1.3)) * s, rnd(-.7, .7) * s, { r: .95 }, 14); b.scale.y = .85; g.add(b); } }
     g.position.set(x, 0, z); g.rotation.y = rnd(0, 6); scene.add(g); return g;
   };
   for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + rnd(-.05, .05), r = rnd(31, 42); tree(Math.cos(a) * r, Math.sin(a) * r, rnd(.9, 1.5)); }
@@ -374,15 +395,23 @@ function build(G) {
   });
 
   /* ---------- zwierzęta ---------- */
-  // buzia: oczy z błyskiem, uśmiech i rumieńce; głowa patrzy w stronę +x
-  function face(g, x, y, z, s = 1, o = {}) {
-    for (const sz of [-1, 1]) {
-      g.add(sph(.05 * s, 0xffffff, x, y, z + sz * (o.sep ?? .09) * s, {}, 10));
-      g.add(sph(.03 * s, 0x1a1a1a, x + .028 * s, y - .004 * s, z + sz * (o.sep ?? .09) * s, {}, 8));
-      g.add(sph(.011 * s, 0xffffff, x + .052 * s, y + .014 * s, z + sz * (o.sep ?? .09) * s - .008 * s, {}, 5));
-      if (o.cheek !== false) { const c = sph(.035 * s, 0xff8fb0, x - .01 * s, y - .085 * s, z + sz * ((o.sep ?? .09) + .05) * s, { t: .75 }, 8); c.scale.x = .4; g.add(c); }
+  // oczy zwierząt: małe, ciemne, płasko osadzone po bokach głowy (oś "n": 'z' = boki, 'x' = przód)
+  function eyes(g, pts, r = .024, n = 'z') {
+    for (const [x, y, z] of pts) {
+      const e = sph(r, 0x111111, x, y, z, { r: .18 }, 12); e.castShadow = false; if (n === 'z') e.scale.set(1, 1.05, .38); else e.scale.set(.38, 1.05, 1); g.add(e);
+      const hl = sph(r * .28, 0xffffff, x + (n === 'z' ? r * .35 : r * .3), y + r * .4, z + (n === 'z' ? Math.sign(z) * r * .32 : 0), { r: .2 }, 5); hl.castShadow = false; g.add(hl);
     }
-    if (o.smile !== false) { const m = mesh(new THREE.TorusGeometry(.045 * s, .011 * s, 6, 14, Math.PI), mat(o.mc ?? 0x3a2e28), (o.mx ?? x + .01 * s), (o.my ?? y - .11 * s), z, false); m.rotation.set(0, Math.PI / 2, Math.PI); g.add(m); }
+  }
+  // oczy człowieka: migdałowe, z tęczówką i brwiami, bez wypukłości
+  function humanFace(g, x, y, sep) {
+    for (const sz of [-1, 1]) {
+      const w = sph(.026, 0xf3efe9, x - .006, y, sz * sep, { r: .45 }, 12); w.scale.set(.32, .58, 1); w.castShadow = false; g.add(w);
+      const ir = sph(.0145, 0x5a3b26, x - .002, y - .002, sz * sep, { r: .3 }, 10); ir.scale.set(.35, 1, 1); ir.castShadow = false; g.add(ir);
+      const pu = sph(.0075, 0x111111, x, y - .002, sz * sep, {}, 8); pu.scale.set(.4, 1, 1); g.add(pu);
+      const br = box(.006, .007, .042, 0x9a5530, x - .004, y + .036, sz * sep); br.rotation.x = sz * .12; br.castShadow = false; g.add(br);
+    }
+    const m = mesh(new THREE.TorusGeometry(.028, .0055, 6, 14, Math.PI * .9), mat(0xb4545e), x + .002, y - .066, 0, false); m.rotation.set(0, Math.PI / 2, Math.PI * 1.05); g.add(m);
+    const nose = sph(.016, 0xeec2aa, x + .006, y - .03, 0, {}, 8); nose.scale.set(.8, .9, .8); g.add(nose);
   }
   // świąteczna czapka Mikołaja (x,y,z = środek nasady na głowie)
   function hat(g, x, y, z, s = 1, tilt = -.25) {
@@ -396,30 +425,32 @@ function build(G) {
     const g = new THREE.Group();
     if (k === 'kura') {
       const b = sph(.32, 0xffffff, 0, .45, 0); b.scale.set(1.2, 1, 1); g.add(b);
-      g.add(sph(.18, 0xffffff, .32, .78, 0)); g.add(box(.08, .14, .05, 0xe23b2a, .34, .98, 0)); g.add(cone(.06, .14, 0xf2b632, .52, .76, 0, 6)); g.children[3].rotation.z = -Math.PI / 2;
-      face(g, .45, .83, 0, .9, { sep: .095, smile: false });
+      g.add(sph(.18, 0xffffff, .32, .78, 0)); { const cm = new THREE.Group(); [[-.05, .0, .045], [.0, .03, .055], [.05, .0, .045]].forEach(([x, y, r]) => cm.add(sph(r, 0xd8342a, x, y, 0, { r: .6 }, 10))); cm.position.set(.33, .96, 0); g.add(cm); } g.add(cone(.06, .14, 0xf2b632, .52, .76, 0, 6)); g.children[3].rotation.z = -Math.PI / 2;
+      eyes(g, [[.37, .83, .158], [.37, .83, -.158]], .022);
       const t = cone(.16, .3, 0xeeeeee, -.38, .6, 0, 6); t.rotation.z = .9; g.add(t);
       g.add(cyl(.025, .025, .25, 0xf2b632, .05, .13, .1, 4)); g.add(cyl(.025, .025, .25, 0xf2b632, .05, .13, -.1, 4));
     } else if (k === 'owca') {
       for (const [x, y, z] of [[0, .75, 0], [.3, .8, .15], [-.3, .8, -.12], [.2, .75, -.25], [-.25, .72, .22], [0, 1, 0]]) g.add(sph(.36, 0xfbf7ef, x, y, z, { flat: true }, 7));
       g.add(sph(.24, 0x3a2e28, .62, .95, 0)); g.children[6].scale.set(1.2, 1, .9);
       for (const sz of [-1, 1]) { const e = sph(.09, 0x3a2e28, .55, 1.08, sz * .24, {}, 8); e.scale.set(.6, .35, 1.4); g.add(e); }
-      face(g, .86, 1.0, 0, 1.2, { sep: .085, mc: 0xffffff, my: .87 });
+      eyes(g, [[.74, 1.0, .19], [.74, 1.0, -.19]], .026);
       for (const [x, z] of [[.3, .2], [.3, -.2], [-.3, .2], [-.3, -.2]]) g.add(cyl(.06, .06, .5, 0x3a2e28, x, .25, z, 5));
     } else if (k === 'krowa') {
-      const b = box(1.6, .8, .8, 0xffffff, 0, 1, 0); g.add(b);
-      g.add(box(.5, .35, .02, 0x2e2216, -.2, 1.1, .41)); g.add(box(.4, .3, .02, 0x2e2216, .4, .95, -.41)); g.add(box(.3, .02, .3, 0x2e2216, -.4, 1.41, 0));
-      g.add(box(.55, .55, .55, 0xffffff, 1, 1.25, 0)); g.add(box(.25, .25, .5, 0xf2a7b5, 1.32, 1.12, 0));
-      face(g, 1.28, 1.38, 0, 1.4, { sep: .1, cheek: false, mx: 1.45, my: 1.06, mc: 0xc4697d });
-      for (const sz of [-1, 1]) g.add(sph(.025, 0xb5566d, 1.445, 1.15, sz * .09, {}, 6));
+      const b = mesh(new THREE.CapsuleGeometry(.36, .95, 8, 16), mat(0xf7f5f0, { r: .8 }), 0, 1, 0); b.rotation.z = Math.PI / 2; b.scale.z = 1.08; g.add(b);
+      for (const [x, y, z, sx, sy] of [[-.25, 1.08, .38, .28, .2], [.35, .95, -.38, .24, .17], [-.45, 1.3, -.2, .2, .14]]) { const sp = sph(1, 0x2e2216, x, y, z, { r: .85 }, 12); sp.scale.set(sx, sy, .09); sp.lookAt(sp.position.clone().add(new THREE.Vector3(0, y - 1, z).normalize())); g.add(sp); }
+      const hd = mesh(new THREE.CapsuleGeometry(.22, .3, 6, 12), mat(0xf7f5f0, { r: .8 }), 1, 1.25, 0); hd.rotation.z = Math.PI / 2 - .5; g.add(hd); const mz = sph(.19, 0xe8a7b0, 1.27, 1.08, 0, { r: .6 }, 12); mz.scale.set(.75, .7, 1.05); g.add(mz);
+      for (const sz of [-1, 1]) { const ear = sph(.09, 0xf0ece4, .9, 1.42, sz * .28, {}, 8); ear.scale.set(.5, .35, 1.2); g.add(ear); }
+      eyes(g, [[1.13, 1.33, .262], [1.13, 1.33, -.262]], .03);
+      for (const sz of [-1, 1]) g.add(sph(.025, 0x8a3a48, 1.41, 1.06, sz * .08, {}, 6));
       g.add(cone(.06, .25, 0xd9c9a0, 1, 1.6, .2, 5)); g.add(cone(.06, .25, 0xd9c9a0, 1, 1.6, -.2, 5));
-      for (const [x, z] of [[.6, .28], [.6, -.28], [-.6, .28], [-.6, -.28]]) g.add(cyl(.09, .09, .6, 0xffffff, x, .3, z, 6));
+      for (const [x, z] of [[.55, .22], [.55, -.22], [-.55, .22], [-.55, -.22]]) { g.add(cyl(.075, .065, .66, 0xf7f5f0, x, .37, z, 8)); g.add(cyl(.07, .075, .1, 0x3a2e28, x, .05, z, 8)); }
+      const tail = cyl(.02, .02, .55, 0xf0ece4, -.93, .95, 0, 5); tail.rotation.z = .35; g.add(tail); g.add(sph(.05, 0x2e2216, -1.03, .7, 0, {}, 6));
       g.scale.setScalar(.95);
     } else if (k === 'swinia') {
       const b = sph(.5, 0xf5a3b5, 0, .55, 0); b.scale.set(1.4, 1, 1); g.add(b);
       g.add(sph(.32, 0xf5a3b5, .7, .7, 0)); const sn = cyl(.14, .14, .12, 0xe57e98, .98, .66, 0, 12); sn.rotation.z = Math.PI / 2; g.add(sn);
       for (const sz of [-1, 1]) g.add(sph(.03, 0x8a3a50, 1.04, .66, sz * .05, {}, 6));
-      face(g, .93, .83, 0, 1.2, { sep: .1, mx: 1.0, my: .52, mc: 0xc45c78 });
+      eyes(g, [[.925, .84, .172], [.925, .84, -.172]], .026, 'x');
       g.add(cone(.1, .18, 0xe57e98, .66, 1, .18, 5)); g.add(cone(.1, .18, 0xe57e98, .66, 1, -.18, 5));
       for (const [x, z] of [[.4, .25], [.4, -.25], [-.4, .25], [-.4, -.25]]) g.add(cyl(.08, .08, .3, 0xe57e98, x, .15, z, 6));
     } else { // ul z pszczołami
@@ -534,8 +565,8 @@ function build(G) {
     }
     f.add(cyl(.05, .055, .1, SK, 0, 1.48, 0, 8));
     f.add(sph(.17, SK, 0, 1.64, 0, {}, 18));
-    face(f, .155, 1.66, 0, 1.05, { sep: .065, mc: 0xb8505a });
-    for (const [y, z] of [[1.62, .085], [1.6, .06], [1.63, -.085], [1.6, -.06], [1.61, 0]]) f.add(sph(.008, 0xc98a63, .162, y, z, {}, 4)); // piegi
+    humanFace(f, .158, 1.665, .064);
+    for (const [y, z] of [[1.625, .088], [1.61, .066], [1.632, .1], [1.625, -.088], [1.61, -.066], [1.632, -.1]]) { const fr = sph(.0055, 0xd99a72, .158 - Math.abs(z) * .25, y, z, {}, 4); fr.castShadow = false; f.add(fr); } // piegi
     // włosy: czubek, długie fale na plecach i pasma po bokach
     const cap = sph(.185, H, -.065, 1.71, 0, {}, 16); cap.scale.set(.92, .95, 1.06); f.add(cap);
     const fringe = sph(.12, H, .09, 1.8, 0, {}, 12); fringe.scale.set(.55, .38, 1.2); f.add(fringe);
@@ -617,7 +648,7 @@ function build(G) {
     cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('keydown', onKey);
     controls.dispose();
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
-    renderer.dispose(); renderer.forceContextLoss?.();
+    if (scene.environment) scene.environment.dispose(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.();
     ov.remove(); active = null;
   }
   const onKey = e => { if (e.key === 'Escape') close(); };
