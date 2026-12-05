@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261206h';
+import * as TX from './tex.js?v=20261206i';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -196,7 +196,7 @@ export const OUTFITS = {
   zolta: { n: 'Żółta bluzka i spódniczka', top: 'cami', topT: 'yellow', bottom: 'skirt', skirtT: 'denim', hem: .74, shoes: 'sneakers' },
   czarna: { n: 'Czarna bluzka i dżinsy', top: 'long', topT: 'ribbed', bottom: 'jeans', shoes: 'sneakers' },
   zimowa: { n: 'Kurtka zimowa', top: 'jacket', topT: 'puffer', bottom: 'jeans', shoes: 'boots', scarf: true },
-  pilkarka: { n: 'Strój piłkarski', top: 'tee', topT: 'football', bottom: 'shorts', shoes: 'cleats', socks: '#f2c21a' },
+  pilkarka: { n: 'Strój piłkarski', top: 'tee', topT: 'football', bottom: 'shorts', shoes: 'cleats', socks: '#1b2f73' },
   cesarz: { n: 'Strój cesarza rzymskiego', top: 'tee', topT: 'tunic', bottom: 'dress', hem: .5, shoes: 'sandals', toga: true, laurel: true }
 };
 const texCache = new Map();
@@ -205,7 +205,7 @@ function clothTex(key) {
   if (key === 'football' || key === 'tunic') { // koszulka z numerem 10 i imieniem na plecach / tunika ze złotym brzegiem
     const c2 = document.createElement('canvas'); c2.width = c2.height = 512; const q = c2.getContext('2d');
     if (key === 'football') {
-      q.fillStyle = '#17a8a0'; q.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 32) { q.fillStyle = 'rgba(255,255,255,.07)'; q.fillRect(x, 0, 12, 512); }
+      q.fillStyle = '#1b2f73'; q.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 64) { q.fillStyle = '#9b1d3a'; q.fillRect(x, 0, 32, 512); } // pasy bordowo-granatowe
       q.fillStyle = '#f2c21a'; q.fillRect(0, 0, 512, 14); // kołnierzyk
       q.save(); q.translate(512, 0); q.scale(-1, 1); // napisy w lustrze, bo UV biegnie w drugą stronę
       q.fillStyle = '#ffffff'; q.font = '900 150px Nunito,Arial,sans-serif'; q.textAlign = 'center'; q.fillText('10', 256, 400);

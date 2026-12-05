@@ -497,7 +497,7 @@ const OUT2D={ogrodniczki:{top:'#f59ab0',stripes:1,sleeve:'short',bottom:'overall
  zolta:{top:'#f4e48c',sleeve:'none',bottom:'skirt',skirt:'#3f6fb0',shoe:'#f4f2ee'},
  czarna:{top:'#24222a',sleeve:'long',bottom:'jeans',shoe:'#f4f2ee'},
  zimowa:{top:'#c8282e',sleeve:'long',bottom:'jeans',shoe:'#6d4022',scarf:1,puffy:1},
- pilkarka:{top:'#17a8a0',sleeve:'short',bottom:'shorts',shoe:'#1a1a1e',socks:'#f2c21a',num:1},
+ pilkarka:{top:'#1b2f73',stripesV:'#9b1d3a',sleeve:'short',bottom:'shorts',shoe:'#1a1a1e',socks:'#1b2f73',num:1},
  cesarz:{top:'#f6f1e4',sleeve:'short',bottom:'dress',shoe:'#c89a6a',sandal:1,toga:1,laurel:1}};
 function farmerFig(ok){const H='#d98a4e',Hl='#f0b27a',Hd='#b5683a',SK='#f7d4bf',DN='#3f6fb0',DNd='#2f5690',O=OUT2D[ok]||OUT2D.ogrodniczki,T=O.top;
  const stripes=O.stripes?[-23.6,-22.2,-20.8,-19.4,-18].map(y=>`<path d="M-5.4 ${y}h10.8" stroke="#d93a55" stroke-width=".7"/>`).join(''):'';
@@ -508,6 +508,7 @@ function farmerFig(ok){const H='#d98a4e',Hl='#f0b27a',Hd='#b5683a',SK='#f7d4bf',
  const sleeveC=O.sleeve==='long'?T:O.sleeve==='none'?SK:T,armC=O.sleeve==='long'?T:SK;
  const arm=(x,cx,ds)=>`<g class="ar" data-s="${ds}"><rect x="${x}" y="-24" width="2.5" height="9" rx="1.2" fill="${armC}"/><circle cx="${cx}" cy="-14.8" r="1.4" fill="${SK}"/>${O.sleeve==='none'?'':`<rect x="${x-.2}" y="${O.sleeve==='puff'?-25:-24.6}" width="3" height="${O.sleeve==='puff'?4:3.4}" rx="${O.sleeve==='puff'?1.5:1.2}" fill="${sleeveC}"/>`}</g>`;
  let torso=`<rect x="${O.puffy?-6.2:-5.6}" y="-25" width="${O.puffy?12.4:11.2}" height="${O.bottom==='jeans'?10:9}" rx="2.6" fill="${T}"/>${stripes}`;
+ if(O.stripesV)torso+=[-4.4,-1.6,1.2,4].map(x=>`<rect x="${x}" y="-25" width="1.4" height="9" fill="${O.stripesV}"/>`).join('');
  if(O.puffy)torso+=[-22.5,-20,-17.5].map(y=>`<path d="M-6 ${y}h12" stroke="#8e161b" stroke-width=".5"/>`).join('');
  if(O.sleeve==='none')torso=`<rect x="-5.6" y="-22.5" width="11.2" height="6.5" rx="2" fill="${T}"/><path d="M-3.4-22.4l-.6-3M3.4-22.4l.6-3" stroke="${T}" stroke-width=".8"/>`;
  let bottom='';
@@ -837,7 +838,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261206h').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js?v=20261206i').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */
