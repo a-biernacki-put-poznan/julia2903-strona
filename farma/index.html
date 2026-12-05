@@ -141,26 +141,26 @@ const C={
  sl:{n:'Słonecznik',cost:60,sell:210,t:1800,lv:12,col:'#f7c31a'},
  wi:{n:'Winogrono',cost:120,sell:400,t:3600,lv:14,col:'#7b3f8c'},
  sa:{n:'Sałata',cost:7,sell:20,t:90,lv:17,col:'#86c94e'},
- ce:{n:'Cebula',cost:14,sell:44,t:240,lv:17,col:'#d9a35a'},
- og:{n:'Ogórek',cost:20,sell:68,t:450,lv:18,col:'#4f9a3a'},
- ka:{n:'Kapusta',cost:28,sell:98,t:750,lv:19,col:'#a8d673'},
- pa:{n:'Papryka',cost:50,sell:180,t:1500,lv:20,col:'#e8402a'},
- bk:{n:'Bakłażan',cost:70,sell:255,t:2100,lv:21,col:'#6a3a7a'},
- ar:{n:'Arbuz',cost:140,sell:520,t:4500,lv:22,col:'#3f8f3a'},
- tu:{n:'Tulipan',cost:45,sell:150,t:1200,lv:20,col:'#e8406a',fl:1},
- ro:{n:'Róża',cost:90,sell:300,t:2400,lv:21,col:'#d81e3a',fl:1},
- la:{n:'Lawenda',cost:70,sell:230,t:1800,lv:22,col:'#9b7fd4',fl:1},
- pi:{n:'Piwonia',cost:110,sell:380,t:3000,lv:24,col:'#f28ab0',fl:1},
- li:{n:'Lilia',cost:150,sell:520,t:4200,lv:26,col:'#fbf6ef',fl:1}
+ ce:{n:'Cebula',cost:14,sell:44,t:240,lv:18,col:'#d9a35a'},
+ og:{n:'Ogórek',cost:20,sell:68,t:450,lv:19,col:'#4f9a3a'},
+ ka:{n:'Kapusta',cost:28,sell:98,t:750,lv:21,col:'#a8d673'},
+ pa:{n:'Papryka',cost:50,sell:180,t:1500,lv:24,col:'#e8402a'},
+ bk:{n:'Bakłażan',cost:70,sell:255,t:2100,lv:28,col:'#6a3a7a'},
+ ar:{n:'Arbuz',cost:140,sell:520,t:4500,lv:32,col:'#3f8f3a'},
+ tu:{n:'Tulipan',cost:45,sell:150,t:1200,lv:26,col:'#e8406a',fl:1},
+ ro:{n:'Róża',cost:90,sell:300,t:2400,lv:29,col:'#d81e3a',fl:1},
+ la:{n:'Lawenda',cost:70,sell:230,t:1800,lv:31,col:'#9b7fd4',fl:1},
+ pi:{n:'Piwonia',cost:110,sell:380,t:3000,lv:35,col:'#f28ab0',fl:1},
+ li:{n:'Lilia',cost:150,sell:520,t:4200,lv:37,col:'#fbf6ef',fl:1}
 };
 /* sad: drzewka rosną raz (grow), potem co jakiś czas (every) dają owoce */
 const TREES={
- jab:{n:'Jabłoń',fruit:'jablko',cost:600,grow:1800,every:900,y:3,lv:18,col:'#d8342a'},
- gru:{n:'Grusza',fruit:'gruszka',cost:900,grow:2700,every:1200,y:3,lv:19,col:'#c9cf3a'},
- sli:{n:'Śliwa',fruit:'sliwka',cost:1300,grow:3600,every:1500,y:4,lv:21,col:'#5b3a8c'},
- wis:{n:'Wiśnia',fruit:'wisnia',cost:1800,grow:5400,every:1800,y:4,lv:23,col:'#b0142a'},
- brz:{n:'Brzoskwinia',fruit:'brzoskwinia',cost:2600,grow:7200,every:2700,y:4,lv:25,col:'#f6a25a'}};
-const ORCH={lv:18,cost:1500,n:4,up:{lv:23,cost:5000,n:8}};
+ jab:{n:'Jabłoń',fruit:'jablko',cost:600,grow:1800,every:900,y:3,lv:22,col:'#d8342a'},
+ gru:{n:'Grusza',fruit:'gruszka',cost:900,grow:2700,every:1200,y:3,lv:25,col:'#c9cf3a'},
+ sli:{n:'Śliwa',fruit:'sliwka',cost:1300,grow:3600,every:1500,y:4,lv:30,col:'#5b3a8c'},
+ wis:{n:'Wiśnia',fruit:'wisnia',cost:1800,grow:5400,every:1800,y:4,lv:33,col:'#b0142a'},
+ brz:{n:'Brzoskwinia',fruit:'brzoskwinia',cost:2600,grow:7200,every:2700,y:4,lv:36,col:'#f6a25a'}};
+const ORCH={lv:22,cost:1500,n:4,up:{lv:34,cost:5000,n:8}};
 const PR={jaj:{n:'Jajko',sell:45},wel:{n:'Wełna',sell:120},mle:{n:'Mleko',sell:140},trufla:{n:'Trufla',sell:500},miod:{n:'Miód',sell:380},
  maka:{n:'Mąka',sell:45},chleb:{n:'Chleb',sell:130},ciasto:{n:'Ciasto truskawkowe',sell:400},
  sok:{n:'Sok marchwiowy',sell:120},chipsy:{n:'Frytki domowe',sell:200},przecier:{n:'Przecier pomidorowy',sell:450},dzem:{n:'Dżem truskawkowy',sell:400},zupa:{n:'Zupa dyniowa',sell:480},
@@ -189,9 +189,9 @@ const M={
  tlocznia:{n:'Tłocznia oleju',cost:3500,lv:13,d:'Tłoczy złoty olej z nasion słonecznika.',r:[{out:'olej',in:{sl:2},t:900}]},
  pracownia:{n:'Pracownia słodkości',cost:5000,lv:15,d:'Piecze pierniki z miodem i robi pralinki z trufli.',r:[{out:'pierniki',in:{miod:1,maka:2,jaj:2},t:1200},{out:'pralinki',in:{trufla:1,maslo:1,miod:1},t:1500}]},
  winiarnia:{n:'Winiarnia',cost:6000,lv:16,d:'Robi wino z winogron. To najdroższy przetwór na farmie.',r:[{out:'wino',in:{wi:3},t:2400}]},
- beczka:{n:'Beczka do kiszenia',cost:800,lv:18,d:'Kisi ogórki i kapustę. Kiszonki nigdy się nie psują!',r:[{out:'ogkis',in:{og:3},t:300},{out:'kapkis',in:{ka:2},t:360}]},
- prasa:{n:'Prasa do owoców',cost:1200,lv:19,d:'Wyciska soki, nektary i kompoty z owoców z sadu.',r:[{out:'sokjab',in:{jablko:3},t:300},{out:'nektar',in:{gruszka:3},t:420},{out:'kompot',in:{brzoskwinia:3},t:900}]},
- kwiaciarnia:{n:'Kwiaciarnia',cost:2000,lv:20,d:'Układa piękne bukiety i wianki z Twoich kwiatów. Bukiety są warte dużo więcej niż kwiaty.',r:[{out:'btul',in:{tu:3},t:300},{out:'bpol',in:{tu:1,la:1,sl:1},t:360},{out:'broz',in:{ro:3},t:480},{out:'wianek',in:{la:3},t:420},{out:'bpiw',in:{pi:3},t:600},{out:'bslub',in:{ro:2,li:2,pi:1},t:1200}]}};
+ beczka:{n:'Beczka do kiszenia',cost:800,lv:20,d:'Kisi ogórki i kapustę. Kiszonki nigdy się nie psują!',r:[{out:'ogkis',in:{og:3},t:300},{out:'kapkis',in:{ka:2},t:360}]},
+ prasa:{n:'Prasa do owoców',cost:1200,lv:23,d:'Wyciska soki, nektary i kompoty z owoców z sadu.',r:[{out:'sokjab',in:{jablko:3},t:300},{out:'nektar',in:{gruszka:3},t:420},{out:'kompot',in:{brzoskwinia:3},t:900}]},
+ kwiaciarnia:{n:'Kwiaciarnia',cost:2000,lv:27,d:'Układa piękne bukiety i wianki z Twoich kwiatów. Bukiety są warte dużo więcej niż kwiaty.',r:[{out:'btul',in:{tu:3},t:300},{out:'bpol',in:{tu:1,la:1,sl:1},t:360},{out:'broz',in:{ro:3},t:480},{out:'wianek',in:{la:3},t:420},{out:'bpiw',in:{pi:3},t:600},{out:'bslub',in:{ro:2,li:2,pi:1},t:1200}]}};
 const UPG=[
  {k:'can',n:'Miedziana konewka — podlewa 3 grządki w rzędzie',c:350,lv:3,ok:()=>!S.can,go:()=>S.can=1},
  {k:'rows6',n:'Większe pole (6 rzędów)',c:400,lv:4,ok:()=>S.rows<6,go:()=>S.rows=6},
@@ -226,8 +226,8 @@ function itemLv(k){if(C[k])return C[k].lv;for(const t in TREES)if(TREES[t].fruit
 const recLv=(m,r)=>Math.max(M[m].lv,...Object.keys(r.in).map(itemLv));
 function unlocksAt(l){const u=[];
  for(const k in C)if(C[k].lv===l)u.push([produce(k),(C[k].fl?'Nowy kwiat: ':'Nowa roślina: ')+C[k].n]);
- if(ORCH.lv===l)u.push([treeInner('jab',3,true),'Sad owocowy — sadź drzewka!']);if(ORCH.up.lv===l)u.push([treeInner('gru',3,true),'Większy sad (8 drzew)']);
- for(const k in TREES)if(TREES[k].lv===l)u.push([produce(TREES[k].fruit),'Nowe drzewko: '+TREES[k].n]);
+ if(ORCH.lv===l)u.push([treeInner('jab',3,true),'Sad owocowy z pierwszym drzewkiem: '+Object.values(TREES).filter(t=>t.lv===l).map(t=>t.n.toLowerCase()).join(', ')]);if(ORCH.up.lv===l)u.push([treeInner('gru',3,true),'Większy sad (8 drzew)']);
+ for(const k in TREES)if(TREES[k].lv===l&&l!==ORCH.lv)u.push([produce(TREES[k].fruit),'Nowe drzewko: '+TREES[k].n]);
  for(const k in HOME)if(HOME[k].lv===l)u.push([animalInner(HOME[k].a),HOME[k].n+' — '+ANI[HOME[k].a].n.toLowerCase()]);
  for(const k in M)if(M[k].lv===l)u.push([produce(M[k].r[0].out),'Maszyna: '+M[k].n]);
  for(const k in M)M[k].r.forEach(r=>{if(recLv(k,r)===l&&M[k].lv!==l)u.push([produce(r.out),'Nowy przepis: '+PR[r.out].n])});
@@ -773,7 +773,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261206b').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js?v=20261206c').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */

@@ -2,10 +2,10 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261206b';
-import { makeFarmer } from './gfx/farmer.js?v=20261206b';
-import * as TX from './gfx/tex.js?v=20261206b';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206b';
+import { makePost } from './gfx/post.js?v=20261206c';
+import { makeFarmer } from './gfx/farmer.js?v=20261206c';
+import * as TX from './gfx/tex.js?v=20261206c';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206c';
 
 let active = null;
 
@@ -56,7 +56,7 @@ function build(G) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = night ? 0.9 : 1.05;
+  renderer.toneMappingExposure = night ? 1.3 : 1.12; // używane tylko, gdy postprocessing jest wyłączony (słabszy telefon)
   ov.insertBefore(renderer.domElement, ov.firstChild);
 
   const scene = new THREE.Scene();
@@ -223,7 +223,7 @@ gl_FragColor=vec4(c,1.);}`
       l.add(box(.06, .06, .55, 0x2e3a33, 0, 2.75, .25 * face));
       const head = mesh(new THREE.CylinderGeometry(.13, .2, .32, 8), headM, 0, 2.55, .5 * face); l.add(head); l.add(cone(.24, .18, 0x2e3a33, 0, 2.78, .5 * face, 8));
       if (G.xmas) { for (let i = 0; i < 5; i++) { const r = mesh(new THREE.TorusGeometry(.105, .03, 6, 12), mat(i % 2 ? 0xffffff : 0xd62f3a), 0, .5 + i * .38, 0, false); r.rotation.x = Math.PI / 2; r.rotation.y = .4; l.add(r); } l.add(box(.32, .16, .06, 0xd62f3a, 0, 2.3, .09)); }
-      const pool = mesh(new THREE.PlaneGeometry(5.5, 5.5), glowM, 0, .06, .5 * face, false); pool.rotation.x = -Math.PI / 2; pool.receiveShadow = false; pool.renderOrder = 2; l.add(pool);
+      const pool = null;
       if (lampLight) { const pl = new THREE.PointLight(0xffc27a, (night ? 11 : 7) * dim, 11, 2); pl.position.set(0, 2.4, .5 * face); l.add(pl); }
       l.position.set(x, 0, z); l.rotation.y = rot; l.traverse(o => { if (o.isMesh && o !== pool) o.castShadow = true; }); scene.add(l); pickables.push(l);
     };
@@ -679,7 +679,7 @@ gl_FragColor=vec4(c,1.);}`
   /* ---------- pętla ---------- */
   let post = null;
   const hdrOK = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
-  if (hdrOK) try { post = makePost(renderer, scene, camera, { low: LOW, exposure: night ? 1.7 : 1.18, bloom: night ? .55 : .3, bloomTh: night ? .6 : 1.2, ao: .8, aoRadius: .5, aoStrength: 1.5, sat: night ? 1.0 : 1.04, contrast: 1.05, vignette: .32, tint: night ? 0xe6ecff : dusk ? 0xfff0e0 : 0xfffaf2 }); } catch (e) { post = null; }
+  if (hdrOK) try { post = makePost(renderer, scene, camera, { low: LOW, exposure: night ? 1.95 : 1.18, bloom: night ? .55 : .3, bloomTh: night ? .6 : 1.2, ao: .8, aoRadius: .5, aoStrength: 1.5, sat: night ? 1.0 : 1.04, contrast: 1.05, vignette: .32, tint: night ? 0xe6ecff : dusk ? 0xfff0e0 : 0xfffaf2 }); } catch (e) { post = null; }
   function resize() { const w = ov.clientWidth, h = ov.clientHeight, pr = renderer.getPixelRatio(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post?.setSize(Math.round(w * pr), Math.round(h * pr)); }
   addEventListener('resize', resize); resize();
   { // odległość startowa tak, żeby cała farma zmieściła się także na pionowym ekranie
@@ -726,6 +726,6 @@ gl_FragColor=vec4(c,1.);}`
   const onKey = e => { if (e.key === 'Escape') close(); };
   addEventListener('keydown', onKey);
   ov.querySelector('[data-x]').onclick = close;
-  ov.__debug = { camera, controls, animals: dbgAnimals, post, scene, freeze: () => { frozen = true; }, unfreeze: () => { frozen = false; } };
+  ov.__debug = { camera, controls, animals: dbgAnimals, post, scene, freeze: () => { frozen = true; }, unfreeze: () => { frozen = false; }, noPost: () => { post?.dispose(); post = null; } };
   return { close };
 }
