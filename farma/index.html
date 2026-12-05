@@ -22,6 +22,7 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .scene{border-radius:18px;overflow:hidden;border:4px solid var(--wood2);height:150px}
 .scene svg{width:100%;height:100%;display:block}
 .scene{position:relative;cursor:pointer}
+.scene .wx{position:absolute;left:8px;top:8px;background:rgba(30,22,14,.62);color:#fff;font:800 12px Nunito,system-ui,sans-serif;padding:4px 9px;border-radius:10px;pointer-events:none;z-index:1}
 .scene .z3d{position:absolute;right:8px;bottom:8px;background:rgba(30,22,14,.72);color:#fff;font:800 12px Nunito,system-ui,sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none}
 .hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
 .pill{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -109,7 +110,7 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
   <div class="panel" id="panel"></div>
   <div class="saverow"><button class="btn gold" data-savegame>💾 Zapisz grę</button><button class="btn sec" data-loadgame>📂 Wczytaj grę</button></div>
   <input type="file" id="loadFile" accept=".txt,.json,text/plain,application/json" hidden>
-  <p class="note">Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Postęp zapisuje się sam w tej przeglądarce. Zaloguj się (☁️ w prawym górnym rogu), a farma będzie się sama zapisywać na wszystkich Twoich urządzeniach. Bez logowania możesz przenieść grę przyciskami 💾 i 📂.</p>
+  <p class="note">Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Pogoda i pora dnia na obrazku są takie jak teraz w Poznaniu. Postęp zapisuje się sam w tej przeglądarce. Zaloguj się (☁️ w prawym górnym rogu), a farma będzie się sama zapisywać na wszystkich Twoich urządzeniach. Bez logowania możesz przenieść grę przyciskami 💾 i 📂.</p>
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div id="mbody"></div></div>
@@ -310,10 +311,48 @@ const animalSvg=k=>svg(animalInner(k));
 const toolSvg=k=>svg(toolInner[k]);
 
 /* ---------- pejzaż ---------- */
+/* ---------- pogoda i pora dnia w Poznaniu ---------- */
+const POZ={lat:52.4064,lon:16.9252};
+// wysokość słońca nad Poznaniem w stopniach (dzień > 6°, zmierzch/świt od -6° do 6°, noc < -6°)
+function sunElev(t=now()){const d=t/864e5-10957.5,r=Math.PI/180,g=(357.529+0.98560028*d)*r,q=280.459+0.98564736*d,L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*r;
+ const e=(23.439-0.00000036*d)*r,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L));
+ const gmst=((18.697374558+24.06570982441908*d)%24+24)%24,ha=(gmst*15+POZ.lon)*r-ra,la=POZ.lat*r;
+ return Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha))/r}
+let PZF=null;try{PZF=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Warsaw',hour:'numeric',minute:'numeric',hour12:false})}catch(e){}
+const poznanHour=()=>{try{const p=PZF.formatToParts(new Date(now()));return(+p.find(x=>x.type==='hour').value)%24+(+p.find(x=>x.type==='minute').value)/60}catch(e){const d=new Date(now());return d.getHours()+d.getMinutes()/60}};
+const WKEY='farma-pogoda-v1';let WX=null;try{WX=JSON.parse(localStorage.getItem(WKEY))}catch(e){}
+function wxKind(c){if(c==null||c<=1)return'clear';if(c===2)return'partly';if(c===3)return'cloudy';if(c===45||c===48)return'fog';if(c>=51&&c<=57)return'drizzle';if((c>=61&&c<=67)||(c>=80&&c<=82))return'rain';if((c>=71&&c<=77)||c===85||c===86)return'snow';if(c>=95)return'storm';return'cloudy'}
+const WXN={clear:['☀️','słonecznie','🌙','pogodnie'],partly:['⛅','trochę chmur','☁️','trochę chmur'],cloudy:['☁️','pochmurno','☁️','pochmurno'],fog:['🌫️','mgła','🌫️','mgła'],drizzle:['🌦️','mżawka','🌧️','mżawka'],rain:['🌧️','deszcz','🌧️','deszcz'],snow:['🌨️','śnieg','🌨️','śnieg'],storm:['⛈️','burza','⛈️','burza']};
+async function loadWx(force){if(!force&&WX&&now()-WX.t<15*60000)return;
+ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${POZ.lat}&longitude=${POZ.lon}&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m&timezone=Europe%2FWarsaw`,{cache:'no-store'});
+  if(!r.ok)return;const c=(await r.json()).current||{};if(c.weather_code==null)return;
+  WX={t:now(),code:c.weather_code,temp:c.temperature_2m,cloud:c.cloud_cover,prec:c.precipitation,wind:c.wind_speed_10m};
+  try{localStorage.setItem(WKEY,JSON.stringify(WX))}catch(e){}drawScene()}catch(e){}}
+function skyNow(){const el=sunElev(),fresh=WX&&now()-WX.t<3*3600000;
+ return{el,phase:el>6?'day':el>-6?'twilight':'night',wk:fresh?wxKind(WX.code):'clear',cloud:fresh?(WX.cloud??0):0,temp:fresh?WX.temp:null,wind:fresh?WX.wind||0:0,live:!!fresh}}
+const SKYC={day:{clear:'#9fd3f0',partly:'#a9d4ee',cloudy:'#b9c6cf',fog:'#cfd6d9',drizzle:'#a3afb8',rain:'#8d9aa5',snow:'#c9d3db',storm:'#5d6670'},
+ twilight:{clear:'#f3b98a',partly:'#e9b48f',cloudy:'#b49a8c',fog:'#c4b4aa',drizzle:'#a08c84',rain:'#8f7f7a',snow:'#c7b8b4',storm:'#5e5458'},
+ night:{clear:'#1d2b4f',partly:'#22304f',cloudy:'#2a3140',fog:'#3a404a',drizzle:'#262c38',rain:'#232833',snow:'#363d4a',storm:'#1a1e26'}};
+function weatherFx(X){const wk=X.wk,night=X.phase==='night',grey=['cloudy','fog','drizzle','rain','snow','storm'].includes(wk);let o='';
+ const nC=wk==='clear'?(X.cloud>20?1:0):wk==='partly'?3:grey?6:0,cc=wk==='storm'||wk==='rain'?(night?'#3b4250':'#7d8792'):night?'#4a5262':'#f4f6f8';
+ for(let i=0;i<nC;i++){const x=(i*73+20)%380,y=12+(i*29)%38,s=.8+(i%3)*.25;
+  o+=`<g opacity="${grey?.95:.9}"><g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="22" ry="9" fill="${cc}"/><ellipse cx="-10" cy="-5" rx="11" ry="9" fill="${cc}"/><ellipse cx="9" cy="-7" rx="13" ry="10" fill="${cc}"/></g><animateTransform attributeName="transform" type="translate" values="0 0;${18+i*4} 0;0 0" dur="${40+i*9}s" repeatCount="indefinite"/></g>`}
+ return o}
+function precipFx(X){const wk=X.wk;let o='';
+ if(wk==='rain'||wk==='drizzle'||wk==='storm'){const n=wk==='drizzle'?45:wk==='storm'?110:80,len=wk==='drizzle'?5:9,sl=Math.min(8,X.wind/5);let d='';
+  for(let k=0;k<2;k++)for(let i=0;i<n;i++){const x=Math.random()*420,y=Math.random()*140-k*140;d+=`M${x.toFixed(1)} ${y.toFixed(1)}l${(-sl*.6).toFixed(1)} ${len}`}
+  o+=`<g><path d="${d}" stroke="#d8e6f2" stroke-width="${wk==='drizzle'?.7:1}" stroke-linecap="round" opacity=".75"/><animateTransform attributeName="transform" type="translate" values="0 0;${(-sl*8).toFixed(0)} 140" dur="${wk==='drizzle'?1.1:.7}s" repeatCount="indefinite"/></g>`}
+ if(wk==='snow'){let c='';for(let k=0;k<2;k++)for(let i=0;i<70;i++)c+=`<circle cx="${(Math.random()*420).toFixed(1)}" cy="${(Math.random()*140-k*140).toFixed(1)}" r="${(.9+Math.random()*1.3).toFixed(1)}"/>`;
+  o+=`<g fill="#fff" opacity=".9">${c}<animateTransform attributeName="transform" type="translate" values="0 0;-14 140" dur="7s" repeatCount="indefinite"/></g>`}
+ if(wk==='storm')o+=`<rect width="400" height="140" fill="#fff" opacity="0"><animate attributeName="opacity" values="0;0;0;0;0;0;.75;0;.5;0;0;0" dur="9s" repeatCount="indefinite"/></rect><path d="M300 0l-12 30h10l-14 32" stroke="#fff6b0" stroke-width="2.5" fill="none" opacity="0"><animate attributeName="opacity" values="0;0;0;0;0;0;1;0;1;0;0;0" dur="9s" repeatCount="indefinite"/></path>`;
+ if(wk==='fog')o+=`<rect width="400" height="140" fill="#eef1f2" opacity=".45"/><rect y="70" width="400" height="70" fill="#eef1f2" opacity=".3"/>`;
+ return o}
 function drawScene(){
- const h=new Date().getHours(),night=h<6||h>=21,dusk=!night&&(h<8||h>=18);
- const sky=night?'#1d2b4f':dusk?'#f3b98a':'#9fd3f0',hill=night?'#2f5a2a':'#7cbc4a',hill2=night?'#264a22':'#62a336';
- const sun=night?`<circle cx="330" cy="30" r="14" fill="#f4f1d0"/><circle cx="336" cy="26" r="12" fill="${sky}"/>${[30,90,150,200,260,370].map((x,i)=>`<circle cx="${x}" cy="${12+(i*17)%40}" r="1.5" fill="#fff"/>`).join('')}`:`<circle cx="${dusk?340:70}" cy="${dusk?60:34}" r="18" fill="#ffd54a"/><circle cx="${dusk?340:70}" cy="${dusk?60:34}" r="27" fill="#ffd54a" opacity=".25"/>`;
+ const X=skyNow(),night=X.phase==='night',dusk=X.phase==='twilight',wk=X.wk,snowy=wk==='snow',hidden=['cloudy','fog','drizzle','rain','snow','storm'].includes(wk);
+ const sky=SKYC[X.phase][wk]||SKYC.day.clear,hill=night?(snowy?'#7f8f9b':'#2f5a2a'):snowy?'#eef3f6':hidden?'#6fae45':'#7cbc4a',hill2=night?(snowy?'#6f7f8b':'#264a22'):snowy?'#dde7ee':hidden?'#5a9a34':'#62a336';
+ const sx=Math.max(26,Math.min(374,200+(poznanHour()-11.8)*34)),sy=Math.max(16,80-X.el*3.6);
+ const sun=hidden?'':night?`<circle cx="${sx>200?sx-150:sx+150}" cy="28" r="12" fill="#f4f1d0"/><circle cx="${(sx>200?sx-150:sx+150)+5}" cy="24" r="10.5" fill="${sky}"/>${X.cloud<55?[30,90,150,200,260,370,120,330].map((x,i)=>`<circle cx="${x}" cy="${10+(i*17)%44}" r="${i%3?1.2:1.7}" fill="#fff"/>`).join(''):''}`:`<circle cx="${sx}" cy="${sy}" r="18" fill="${dusk?'#ffb347':'#ffd54a'}"/><circle cx="${sx}" cy="${sy}" r="27" fill="${dusk?'#ffb347':'#ffd54a'}" opacity=".25"/>`;
+ const wxIco=WXN[wk][night?2:0],wxTxt=X.live?`${wxIco} Poznań ${Math.round(X.temp)}°C · ${WXN[wk][night?3:1]}`:`${night?'🌙':dusk?'🌅':'☀️'} Poznań · ${night?'noc':dusk?(poznanHour()<12?'świt':'zmierzch'):'dzień'}`;
  const win=night?'#ffd76a':'#9fd3f0';
  const W=`fill="${win}" stroke="#6e4a2a" stroke-width="2"`;
  const houses=[
@@ -333,9 +372,9 @@ function drawScene(){
  const ORD=['kura','owca','krowa','swinia','psz'],anS=[...S.an].sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k)),perRow=Math.max(7,Math.ceil(anS.length/2));
  const ani=anS.map((a,i)=>{const row=i<perRow?0:1,col=row?i-perRow:i,sp=Math.min(22,150/perRow),big=a.k==='krowa',sc=big?.6:.46;
   return`<g transform="translate(${24+col*sp+(row?sp/2:0)} ${(row?111:99)-(big?6:0)}) scale(${sc})"><title>${a.name}</title>${animalInner(a.k)}</g>`}).join('');
- $('scene').innerHTML=`<span class="z3d">🔍 Zobacz w 3D</span><svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}
+ $('scene').innerHTML=`<span class="wx">${wxTxt}</span><span class="z3d">🔍 Zobacz w 3D</span><svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}${weatherFx(X)}
  <path d="M0 96C80 60 160 70 230 92S360 80 400 74V140H0z" fill="${hill2}"/>${sheds}${mill}
- <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${ani}</svg>`;
+ <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${ani}${precipFx(X)}</svg>`;
 }
 
 /* ---------- widoki ---------- */
@@ -548,14 +587,14 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,produce,iName})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,produce,iName,pogoda:skyNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 $('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){const r=harvest(i,1);n+=r[0];x+=r[1]}});if(n)toast(`Zebrano ${n} plonów · +${x} XP`);render()};
 
 /* ---------- zegar gry ---------- */
 let sig='';
-function stateSig(){return S.tiles.slice(0,S.rows*6).map(t=>t.dead?'d':warn(t)?'w':ripe(t)?1:t.c&&t.at?Math.min(2,Math.floor((now()-t.at)/(C[t.c].t*1000)*3)):0).join('')+'|'+S.an.map(aniReady).join()+'|'+Object.keys(S.mach).map(jobDone).join()+'|'+getEn()+'|'+new Date().getHours()+'|'+soonLots().length}
+function stateSig(){return S.tiles.slice(0,S.rows*6).map(t=>t.dead?'d':warn(t)?'w':ripe(t)?1:t.c&&t.at?Math.min(2,Math.floor((now()-t.at)/(C[t.c].t*1000)*3)):0).join('')+'|'+S.an.map(aniReady).join()+'|'+Object.keys(S.mach).map(jobDone).join()+'|'+getEn()+'|'+new Date().getHours()+'|'+soonLots().length+'|'+(()=>{const X=skyNow();return X.phase+X.wk})()}
 function tick(){
  clockCheck();if(decay())sig='x';warnSoon();
  const ch=ensureOrders();
@@ -566,8 +605,8 @@ function tick(){
  document.querySelectorAll('.pb').forEach(el=>{const a=+el.dataset.s,b=+el.dataset.e;el.style.width=Math.min(100,(n-a)/(b-a)*100)+'%'});
 }
 clockCheck();ensureOrders();
-decay();render();sig=stateSig();setInterval(tick,1000);setInterval(save,10000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else save()});
+decay();render();sig=stateSig();setInterval(tick,1000);loadWx();setInterval(()=>loadWx(),15*60000);setInterval(save,10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();loadWx()}else save()});
 /* zapis w chmurze (konto.js) */
 window.KONTO_GRA={id:'farma',
  get:()=>{const o=Object.assign({},S);delete o.last;if(o.en>=o.max)o.enAt=0;return o},

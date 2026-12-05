@@ -13,7 +13,9 @@ export function open(G) {
 function build(G) {
   const { S, C, ANI, HOME, M, HOUSE, produce, iName } = G;
   const now = Date.now();
-  const hour = new Date().getHours(), night = hour < 6 || hour >= 21, dusk = !night && (hour < 8 || hour >= 18);
+  const P = G.pogoda || { phase: (h => h < 6 || h >= 21 ? 'night' : h < 8 || h >= 18 ? 'twilight' : 'day')(new Date().getHours()), wk: 'clear', cloud: 0, wind: 0 };
+  const night = P.phase === 'night', dusk = P.phase === 'twilight', wk = P.wk || 'clear';
+  const grey = ['cloudy', 'fog', 'drizzle', 'rain', 'snow', 'storm'].includes(wk), wet = ['drizzle', 'rain', 'storm'].includes(wk);
 
   /* ---------- nakładka ---------- */
   const ov = document.createElement('div');
@@ -53,8 +55,9 @@ function build(G) {
   ov.insertBefore(renderer.domElement, ov.firstChild);
 
   const scene = new THREE.Scene();
-  const skyTop = night ? 0x0b1430 : dusk ? 0x6d8fd0 : 0x5fb0ec, skyBot = night ? 0x2a3a66 : dusk ? 0xf6b98a : 0xcfeaff;
-  scene.fog = new THREE.Fog(skyBot, 55, 120);
+  let skyTop = night ? 0x0b1430 : dusk ? 0x6d8fd0 : 0x5fb0ec, skyBot = night ? 0x2a3a66 : dusk ? 0xf6b98a : 0xcfeaff;
+  if (grey) { skyTop = night ? 0x1a1f2a : wk === 'storm' ? 0x4a525c : wk === 'snow' ? 0xb7c2cc : 0x8a97a3; skyBot = night ? 0x2c3340 : wk === 'storm' ? 0x6a727c : wk === 'snow' ? 0xdfe6eb : 0xb9c4cc; }
+  scene.fog = new THREE.Fog(skyBot, wk === 'fog' ? 45 : grey ? 85 : 95, wk === 'fog' ? 120 : grey ? 175 : 200);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
   camera.position.set(-6, 24, 34);
 
@@ -68,7 +71,7 @@ function build(G) {
       fragmentShader: 'uniform vec3 a,b;varying vec3 p;void main(){float t=clamp(p.y*1.6+.08,0.,1.);gl_FragColor=vec4(mix(b,a,t),1.);}'
     });
     scene.add(new THREE.Mesh(g, m));
-    if (night) {
+    if (night && !grey) {
       const pts = [], n = 500;
       for (let i = 0; i < n; i++) { const th = Math.random() * Math.PI * 2, ph = Math.random() * 1.2 + .15, r = 190; pts.push(Math.cos(th) * Math.cos(ph) * r, Math.sin(ph) * r, Math.sin(th) * Math.cos(ph) * r); }
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
@@ -78,7 +81,7 @@ function build(G) {
 
   /* ---------- światło ---------- */
   scene.add(new THREE.HemisphereLight(night ? 0x5566aa : 0xdff1ff, night ? 0x1a1a10 : 0x6a7d3a, night ? 0.5 : 0.85));
-  const sun = new THREE.DirectionalLight(night ? 0x9fb4ff : dusk ? 0xffc48a : 0xfff3dc, night ? 0.6 : 2.4);
+  const sun = new THREE.DirectionalLight(night ? 0x9fb4ff : dusk ? 0xffc48a : 0xfff3dc, night ? (grey ? 0.25 : 0.6) : grey ? 0.9 : 2.4);
   sun.position.set(night ? -20 : dusk ? 40 : -25, night ? 35 : dusk ? 18 : 42, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -88,7 +91,7 @@ function build(G) {
   {
     const disc = new THREE.Mesh(new THREE.SphereGeometry(night ? 4 : 6, 24, 12), new THREE.MeshBasicMaterial({ color: night ? 0xf4f1d0 : 0xffe27a, fog: false }));
     disc.position.copy(sun.position).normalize().multiplyScalar(180);
-    scene.add(disc);
+    if (!grey) scene.add(disc);
   }
 
   /* ---------- pomocnicze ---------- */
@@ -141,7 +144,7 @@ function build(G) {
       p.setY(i, hills + Math.sin(x * .3) * Math.cos(z * .27) * .06);
     }
     g.computeVertexNormals();
-    const grass = new THREE.MeshStandardMaterial({ map: noiseTex(night ? '#3c6a2e' : '#6fae3d', ['#86c24f', '#5d9a30', '#9bd060', '#4f8a2a'], 2600, 256, 40), roughness: 1 });
+    const grass = new THREE.MeshStandardMaterial({ map: wk === 'snow' ? noiseTex(night ? '#9aa8b4' : '#eef3f6', ['#ffffff', '#dfe8ee', '#cfdbe4'], 1500, 256, 40) : noiseTex(night ? '#3c6a2e' : '#6fae3d', ['#86c24f', '#5d9a30', '#9bd060', '#4f8a2a'], 2600, 256, 40), roughness: 1 });
     const ground = mesh(g, grass, 0, 0, 0, false); ground.receiveShadow = true; scene.add(ground);
     // ścieżki
     const pathM = new THREE.MeshStandardMaterial({ map: noiseTex('#cdb38a', ['#b89a6c', '#e0caa2', '#a88a5c'], 900, 128, 6), roughness: 1 });
@@ -404,6 +407,31 @@ function build(G) {
         });
       });
     }
+  }
+
+  /* ---------- pogoda: chmury, deszcz, śnieg, burza ---------- */
+  {
+    const nC = wk === 'clear' ? (P.cloud > 20 ? 2 : 0) : wk === 'partly' ? 6 : grey ? 12 : 0;
+    const cc = wk === 'storm' || wk === 'rain' ? (night ? 0x3b4250 : 0x8a939c) : night ? 0x4a5262 : 0xf7f9fb;
+    for (let i = 0; i < nC; i++) {
+      const c = new THREE.Group(), x = rnd(-60, 60), z = rnd(-60, 30), y = rnd(26, 36);
+      for (let k = 0; k < 5; k++) { const p = sph(rnd(3, 5), cc, rnd(-5, 5), rnd(-1, 1.5), rnd(-2.5, 2.5), { flat: true, t: .95 }, 7); p.castShadow = false; c.add(p); }
+      c.position.set(x, y, z); scene.add(c);
+      const sp = .6 + Math.random() * .6; animated.push(dt => { c.position.x += dt * sp; if (c.position.x > 70) c.position.x = -70; });
+    }
+    if (wet || wk === 'snow') {
+      const n = wk === 'snow' ? 1800 : wk === 'drizzle' ? 1500 : 3500, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { pos[i * 3] = rnd(-40, 40); pos[i * 3 + 1] = rnd(0, 30); pos[i * 3 + 2] = rnd(-40, 40); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pm = new THREE.PointsMaterial({ color: wk === 'snow' ? 0xffffff : 0xcfe0ee, size: wk === 'snow' ? .38 : .17, transparent: true, opacity: wk === 'snow' ? .95 : .7, depthWrite: false });
+      const pts = new THREE.Points(g, pm); scene.add(pts);
+      const vy = wk === 'snow' ? 1.6 : wk === 'drizzle' ? 9 : 16, vx = Math.min(4, (P.wind || 0) / 6);
+      animated.push(dt => { const a = g.attributes.position.array, t = performance.now() / 1000;
+        for (let i = 0; i < n; i++) { a[i * 3 + 1] -= vy * dt; a[i * 3] += (vx + (wk === 'snow' ? Math.sin(t + i) * .5 : 0)) * dt; if (a[i * 3 + 1] < 0) { a[i * 3 + 1] = 30; a[i * 3] = rnd(-40, 40); a[i * 3 + 2] = rnd(-40, 40); } }
+        g.attributes.position.needsUpdate = true; });
+    }
+    if (wk === 'storm') { const fl = new THREE.AmbientLight(0xffffff, 0); scene.add(fl); let next = 2;
+      animated.push(dt => { next -= dt; if (next < 0) { fl.intensity = 3; next = rnd(4, 10); } fl.intensity *= .82; }); }
   }
 
   /* ---------- sterowanie kamerą ---------- */
