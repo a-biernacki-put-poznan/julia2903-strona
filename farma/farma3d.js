@@ -292,6 +292,20 @@ function build(G) {
   }
   {
     const lv = Math.min(5, S.dom || 0), h = buildHouse(lv);
+    if (G.xmas) { // lampki wzdłuż okapu, wieniec na drzwiach, choinka obok
+      const E = [{ y: 2.25, z: -1.75, x: 3, w: null }, { y: 3.2, z: 3.25, x: 3.8, w: [1.75, 2.9] }, { y: 6, z: 3.25, x: 3.8, w: [1.75, 2.9] }, { y: 3.48, z: 3.35, x: 5.3, w: [2.0, 3.12] }, { y: 4.5, z: 3.35, x: 8.3, w: [2.5, 3.42] }, { y: 5.75, z: 3.05, x: 7.1, w: [2.7, 3.36] }][lv];
+      const LC = [0xff4d4d, 0xffd23f, 0x4dd2ff, 0x7dff6a, 0xff7ad9], bulbs = [];
+      h.add(box(E.x * 2, .03, .03, 0x2b3a2b, 0, E.y, E.z));
+      for (let i = 0, n = Math.round(E.x * 2 / .45); i <= n; i++) { const c = LC[i % 5], b = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6 })); b.position.set(-E.x + i * (E.x * 2 / n), E.y - .12, E.z + .05); h.add(b); bulbs.push(b); }
+      animated.push(() => { const t = performance.now() / 350; bulbs.forEach((b, i) => b.material.emissiveIntensity = .6 + 1.4 * (Math.sin(t + i * 1.3) * .5 + .5)); });
+      if (E.w) { const wr = mesh(new THREE.TorusGeometry(.32, .11, 8, 20), mat(0x2f7a3a, { flat: true }), 0, E.w[0], E.w[1]); h.add(wr); h.add(box(.25, .14, .06, 0xd62f3a, 0, E.w[0] - .32, E.w[1] + .08)); for (let i = 0; i < 5; i++) h.add(sph(.045, i % 2 ? 0xffd23f : 0xff4d4d, Math.cos(i * 1.26) * .32, E.w[0] + Math.sin(i * 1.26) * .32, E.w[1] + .1, {}, 6)); }
+      const tree = new THREE.Group(); tree.add(cyl(.18, .22, .6, 0x7a4a24, 0, .3, 0, 8));
+      [[1.5, 1.6, .9], [1.15, 1.4, 1.9], [.8, 1.2, 2.8]].forEach(([r, hh, y]) => tree.add(cone(r, hh, 0x2f8a3e, 0, y, 0, 10, { flat: true })));
+      const star = mesh(new THREE.OctahedronGeometry(.22), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffd23f, emissiveIntensity: 1.5 }), 0, 3.55, 0); tree.add(star); animated.push(dt => star.rotation.y += dt * 1.5);
+      const tb = []; for (let i = 0; i < 12; i++) { const a = i * 2.4, y = .8 + (i % 4) * .55, r = 1.25 - (i % 4) * .28, c = LC[i % 5]; const b = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1 })); b.position.set(Math.cos(a) * r, y, Math.sin(a) * r); tree.add(b); tb.push(b); }
+      animated.push(() => { const t = performance.now() / 500; tb.forEach((b, i) => b.material.emissiveIntensity = .4 + 1.2 * (Math.sin(t + i) * .5 + .5)); });
+      tree.position.set(-(E.x + 2.6), 0, 3.4); tree.userData.label = 'Choinka'; h.add(tree);
+    }
     h.position.set(13, 0, -13); h.rotation.y = -.35; h.userData.label = HOUSE[lv].n; h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(h); pickables.push(h);
     if (lv === 1 || lv === 2) { // dym z komina
@@ -340,6 +354,14 @@ function build(G) {
     }
     if (o.smile !== false) { const m = mesh(new THREE.TorusGeometry(.045 * s, .011 * s, 6, 14, Math.PI), mat(o.mc ?? 0x3a2e28), (o.mx ?? x + .01 * s), (o.my ?? y - .11 * s), z, false); m.rotation.set(0, Math.PI / 2, Math.PI); g.add(m); }
   }
+  // świąteczna czapka Mikołaja (x,y,z = środek nasady na głowie)
+  function hat(g, x, y, z, s = 1, tilt = -.25) {
+    const h = new THREE.Group();
+    h.add(cone(.17, .38, 0xd62f3a, 0, .19, 0, 14));
+    const brim = mesh(new THREE.TorusGeometry(.16, .045, 8, 18), mat(0xffffff), 0, .0, 0); brim.rotation.x = Math.PI / 2; h.add(brim);
+    h.add(sph(.055, 0xffffff, 0, .4, 0, {}, 8));
+    h.position.set(x, y, z); h.rotation.z = tilt; h.scale.setScalar(s); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(h);
+  }
   function animal(k) {
     const g = new THREE.Group();
     if (k === 'kura') {
@@ -376,6 +398,7 @@ function build(G) {
       g.add(box(1, .12, 1, 0x8c5a2e, 0, 1.3, 0));
       for (let b = 0; b < 4; b++) { const bee = new THREE.Group(); const bb = sph(.07, 0xf2c21a, 0, 0, 0, {}, 6); bb.scale.x = 1.4; bee.add(bb); for (const sz of [-1, 1]) bee.add(sph(.018, 0x111111, .085, .02, sz * .03, {}, 5)); bee.add(sph(.05, 0xffffff, 0, .06, 0, { t: .7 }, 5)); g.add(bee); const ph = b * 1.6; animated.push(() => { const t = performance.now() / 700 + ph; bee.position.set(Math.cos(t) * .9, 1.1 + Math.sin(t * 2.3) * .3, Math.sin(t * 1.3) * .9); }); }
     }
+    if (G.xmas) ({ kura: () => hat(g, .32, .93, 0, .9), owca: () => hat(g, .6, 1.17, 0, 1.15), krowa: () => hat(g, 1, 1.55, 0, 1.25, -.15), swinia: () => hat(g, .7, .99, 0, 1.25), psz: () => hat(g, 0, 1.38, 0, 1.4, 0) })[k]?.();
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
   }
