@@ -61,6 +61,7 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .wardrobe{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:4px 0 6px}
 .outfit{border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:700 12px Nunito,system-ui,sans-serif;line-height:1.15}
 .outfit svg{width:46px;height:84px}.outfit small{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--line);margin-top:2px}.outfit.buy small{background:var(--grass);color:#fff}.outfit:disabled{opacity:.5;cursor:default}.outfit.on:disabled{opacity:1}.outfit.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.langrow{display:flex;justify-content:center;margin:10px 0 0}.langbtn{border:1px solid var(--line);background:transparent;color:var(--ink);font:700 13px Nunito,system-ui,sans-serif;padding:6px 14px;border-radius:999px;cursor:pointer;opacity:.8}
 .orch{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:6px 0 10px}
 .tree{border:2px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 .tree>svg{width:64px;height:64px}.tree b{font-size:15px}.tree span{font-size:12.5px;opacity:.85;min-height:2.4em}.tree .btn{min-height:38px;width:100%}.tree.ripe{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}.tree.empty{border-style:dashed;opacity:.75}
@@ -123,14 +124,20 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
   <div class="tabs" id="tabs"></div>
   <div class="panel" id="panel"></div>
   <div class="saverow"><button class="btn gold" data-savegame>💾 Zapisz grę</button><button class="btn sec" data-loadgame>📂 Wczytaj grę</button></div>
+  <div class="langrow"><button type="button" class="langbtn" id="langBtn" data-lang></button></div>
   <input type="file" id="loadFile" accept=".txt,.json,text/plain,application/json" hidden>
   <p class="note">Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Pogoda i pora dnia na obrazku są takie jak teraz w Poznaniu. Postęp zapisuje się sam w tej przeglądarce. Zaloguj się (☁️ w prawym górnym rogu), a farma będzie się sama zapisywać na wszystkich Twoich urządzeniach. Bez logowania możesz przenieść grę przyciskami 💾 i 📂.</p>
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div id="mbody"></div></div>
+<script src="lingua.js?v=20261206j"></script>
 <script>
 {
 const now=()=>Date.now();
+/* język: domyślnie łacina, polski po kliknięciu przycisku na dole */
+let LANG='la';try{LANG=localStorage.getItem('farma-lang')||'la'}catch(e){}
+{const lb=document.getElementById('langBtn');lb.textContent=LANG==='la'?'🇵🇱 Zmień na polski':'🏛️ Lingua Latina';}
+if(LANG==='la'&&window.LINGUA)LINGUA.start();
 /* t = czas w sekundach, lv = poziom odblokowania */
 const C={
  rz:{n:'Rzodkiewka',cost:5,sell:12,t:30,lv:1,col:'#e2486a'},
@@ -762,6 +769,7 @@ document.addEventListener('click',e=>{
  if(d.i!==undefined)return act(+d.i);
  if(d.tool){tool=d.tool;return renderTools()}
  if(d.seed){seed=d.seed;return renderTools()}
+ if(d.lang!==undefined){try{localStorage.setItem('farma-lang',LANG==='la'?'pl':'la')}catch(e){}save();return location.reload()}
  if(d.tab){tab=d.tab;cutArm=-1;return renderPanel()}
  if(d.deco){const k=d.deco,D=DECO[k];if(!D)return;const n=S.deco[k]||0;if(n>=D.max)return;if(S.money<D.cost)return toast('Za mało Juleczek');S.money-=D.cost;S.deco[k]=n+1;xp(5);toast(`Kupiono: ${D.n} · +5 XP — zobacz w widoku 3D!`);return render()}
  if(d.outfit){const k=d.outfit;if(!OUTFITS[k])return;if(!S.ward.includes(k)){const c=OUTFIT_COST[k];if(S.money<c)return toast('Za mało Juleczek na ten strój');S.money-=c;S.ward.push(k);S.outfit=k;xp(10);toast(`Kupiono strój: ${OUTFITS[k]} · +10 XP`);return render()}S.outfit=k;toast('Nowy strój: '+OUTFITS[k]);return render()}
@@ -838,7 +846,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261206i').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js?v=20261206j').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */
