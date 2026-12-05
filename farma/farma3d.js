@@ -80,7 +80,7 @@ function build(G) {
   }
 
   /* ---------- światło ---------- */
-  scene.add(new THREE.HemisphereLight(night ? 0x5566aa : 0xdff1ff, night ? 0x1a1a10 : 0x6a7d3a, night ? 0.5 : 0.85));
+  scene.add(new THREE.HemisphereLight(night ? 0x6677bb : 0xdff1ff, night ? 0x24241a : 0x6a7d3a, night ? 0.85 : 0.85));
   const sun = new THREE.DirectionalLight(night ? 0x9fb4ff : dusk ? 0xffc48a : 0xfff3dc, night ? (grey ? 0.25 : 0.6) : grey ? 0.9 : 2.4);
   sun.position.set(night ? -20 : dusk ? 40 : -25, night ? 35 : dusk ? 18 : 42, 25);
   sun.castShadow = true;
@@ -141,6 +141,12 @@ function build(G) {
   };
 
   const pickables = [], animated = [], dbgAnimals = []; let frozen = false;
+  // świąteczne lampki: jeden wspólny efekt migania dla wszystkich
+  const XLC = [0xff4d4d, 0xffd23f, 0x4dd2ff, 0x7dff6a, 0xff7ad9], xBulbs = [], bulbMats = XLC.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4 })), bulbGeo = new THREE.SphereGeometry(.08, 8, 6);
+  const xBulb = (parent, x, y, z, i, r = 1) => { const b = new THREE.Mesh(bulbGeo, bulbMats[i % 5]); b.position.set(x, y, z); b.scale.setScalar(r); parent.add(b); return b; };
+  const xLine = (parent, x0, y0, z0, x1, y1, z1, step = .42, r = 1) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0, z1 - z0) / step)); for (let i = 0; i <= n; i++) xBulb(parent, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z0 + (z1 - z0) * i / n, i, r); };
+  const xWreath = (parent, x, y, z, r = .3) => { parent.add(mesh(new THREE.TorusGeometry(r, r * .34, 8, 20), mat(0x2f7a3a, { flat: true }), x, y, z)); parent.add(box(r * .8, r * .45, .05, 0xd62f3a, x, y - r, z + .05)); for (let i = 0; i < 5; i++) parent.add(sph(r * .15, i % 2 ? 0xffd23f : 0xff4d4d, x + Math.cos(i * 1.26) * r, y + Math.sin(i * 1.26) * r, z + .06, {}, 6)); };
+  if (G.xmas) animated.push(() => { const t = performance.now() / 420; bulbMats.forEach((m, i) => m.emissiveIntensity = .5 + 1.4 * (Math.sin(t + i * 1.25) * .5 + .5)); });
 
   /* ---------- teren ---------- */
   {
@@ -158,6 +164,24 @@ function build(G) {
     const pathM = new THREE.MeshStandardMaterial({ map: noiseTex('#cdb38a', ['#b89a6c', '#e0caa2', '#a88a5c'], 900, 128, 6), roughness: 1 });
     const pa = mesh(new THREE.PlaneGeometry(3, 40), pathM, 6.3, .02, 4, false); pa.rotation.x = -Math.PI / 2; scene.add(pa);
     const pb = mesh(new THREE.PlaneGeometry(34, 3), pathM, -3, .021, -6.8, false); pb.rotation.x = -Math.PI / 2; scene.add(pb);
+    // latarnie: ciepłe światło na ścieżkach (mocniejsze o zmierzchu, w nocy i przy złej pogodzie)
+    const dim = night ? 1 : dusk || grey ? .7 : .28;
+    const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gx = gc.getContext('2d'), gr = gx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,214,140,.95)'); gr.addColorStop(.45, 'rgba(255,190,100,.35)'); gr.addColorStop(1, 'rgba(255,170,80,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 128);
+    const glowT = new THREE.CanvasTexture(gc); glowT.colorSpace = THREE.SRGBColorSpace;
+    const glowM = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, opacity: .75 * dim, blending: THREE.AdditiveBlending, depthWrite: false });
+    const headM = new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffc96a, emissiveIntensity: .4 + 1.6 * dim });
+    const lamp = (x, z, rot) => { const face = 1;
+      const l = new THREE.Group(); l.userData.label = 'Latarnia';
+      l.add(cyl(.07, .1, 2.8, 0x2e3a33, 0, 1.4, 0, 8)); l.add(cyl(.16, .2, .18, 0x2e3a33, 0, .09, 0, 8));
+      l.add(box(.06, .06, .55, 0x2e3a33, 0, 2.75, .25 * face));
+      const head = mesh(new THREE.CylinderGeometry(.13, .2, .32, 8), headM, 0, 2.55, .5 * face); l.add(head); l.add(cone(.24, .18, 0x2e3a33, 0, 2.78, .5 * face, 8));
+      if (G.xmas) { for (let i = 0; i < 5; i++) { const r = mesh(new THREE.TorusGeometry(.105, .03, 6, 12), mat(i % 2 ? 0xffffff : 0xd62f3a), 0, .5 + i * .38, 0, false); r.rotation.x = Math.PI / 2; r.rotation.y = .4; l.add(r); } l.add(box(.32, .16, .06, 0xd62f3a, 0, 2.3, .09)); }
+      const pool = mesh(new THREE.PlaneGeometry(5.5, 5.5), glowM, 0, .05, .5 * face, false); pool.rotation.x = -Math.PI / 2; pool.receiveShadow = false; l.add(pool);
+      l.position.set(x, 0, z); l.rotation.y = rot; l.traverse(o => { if (o.isMesh && o !== pool) o.castShadow = true; }); scene.add(l); pickables.push(l);
+    };
+    [-12, -5.5, 1, 7.5, 14, 20.5].forEach((z, i) => i % 2 ? lamp(8.2, z, -Math.PI / 2) : lamp(4.4, z, Math.PI / 2)); // wzdłuż ścieżki do bramy
+    [-18, -10.5, -3, 4.5].forEach((x, i) => i % 2 ? lamp(x, -4.9, Math.PI) : lamp(x, -8.7, 0)); // ścieżka między domem a młynem
     // staw
     const pond = mesh(new THREE.CircleGeometry(4.2, 40), new THREE.MeshStandardMaterial({ color: night ? 0x1d3a66 : 0x4aa3df, roughness: .15, metalness: .2 }), -21, .04, 13, false);
     pond.rotation.x = -Math.PI / 2; pond.userData.label = 'Staw'; scene.add(pond); pickables.push(pond);
@@ -321,6 +345,11 @@ function build(G) {
     const hub = new THREE.Group(); hub.position.set(0, 6.4, 1.9);
     for (let i = 0; i < 4; i++) { const arm = new THREE.Group(); arm.rotation.z = i * Math.PI / 2; arm.add(box(.18, 4.2, .12, 0x8c5a2e, 0, 2.1, 0)); arm.add(box(1.1, 3.2, .05, 0xf4ead6, .6, 2.5, .05)); hub.add(arm); }
     hub.add(cyl(.3, .3, .4, 0x6e4a2a, 0, 0, 0, 10)); hub.children[4].rotation.x = Math.PI / 2;
+    if (G.xmas) {
+      for (let a = 0; a < 4; a++) { const arm = hub.children[a]; xLine(arm, .08, .5, .1, .08, 4.1, .1, .45, 1.1); }
+      for (const [y, r] of [[2.2, 2.2], [5.2, 1.65]]) for (let i = 0; i < 18; i++) { const an = i / 18 * Math.PI * 2; xBulb(g, Math.cos(an) * r, y, Math.sin(an) * r, i, 1.1); }
+      xWreath(g, 0, 2.15, 2.27, .32);
+    }
     g.add(hub); animated.push(dt => hub.rotation.z -= dt * .6);
     g.position.set(-11, 0, -13); g.rotation.y = .3; g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     scene.add(g); pickables.push(g);
@@ -336,6 +365,7 @@ function build(G) {
     g.add(box(.9, 1.5, .08, 0x5a3a20, -.7, .75, 1.32));
     g.add(box(.5, 1.4, .5, 0x7a4a24, .9, 3.3, -.5));
     const sign = mesh(new THREE.CircleGeometry(.55, 28), new THREE.MeshStandardMaterial({ map: iconTex(produce(M[k].r[0].out)), roughness: .8 }), .55, 1.45, 1.33, false); g.add(sign);
+    if (G.xmas) { xLine(g, -1.7, 2.3, 1.62, 1.7, 2.3, 1.62, .4); xWreath(g, -.7, 1.85, 1.36, .24); }
     if (ready) { const halo = mesh(new THREE.RingGeometry(.58, .72, 28), new THREE.MeshBasicMaterial({ color: 0xf2b632 }), .55, 1.45, 1.335, false); g.add(halo); animated.push(() => halo.scale.setScalar(1 + Math.sin(performance.now() / 250) * .08)); }
     const col = i % 2, row = i / 2 | 0;
     g.position.set(-14 - col * 4.6, 0, -3 + row * 4.4); g.rotation.y = Math.PI / 2;
