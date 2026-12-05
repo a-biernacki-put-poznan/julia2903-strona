@@ -80,6 +80,10 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .btn.sec{background:var(--wood);box-shadow:0 3px 0 var(--wood2)}
 .btn.gold{background:var(--gold);color:#3a2a10;box-shadow:0 3px 0 #b9851a}
 .btn:disabled{opacity:.4;cursor:default}
+.sellg{display:flex;gap:6px;flex:1 1 210px;max-width:100%}
+.sellg .btn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 6px;white-space:normal;line-height:1.15;text-align:center}
+.sellg .btn span{font-size:13px}
+.sellg .btn small{font-size:12px;font-weight:700;opacity:.9;white-space:nowrap}
 .money{color:light-dark(#8a5d00,#f2c45a)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2e2216;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
@@ -429,7 +433,7 @@ function renderPanel(){
   const items=Object.entries(S.inv).filter(([,n])=>n>0);const val=items.reduce((a,[k,n])=>a+n*iSell(k),0);
   const fr=(k,n)=>{const L=S.lots[k];if(!SPOIL[k]||!L||!L.length)return SPOIL[k]?'':' · nie psuje się';const left=spoilAt(k,L[0])-now(),n0=L[0].n,more=L.length>1?` (reszta później)`:'';
    return left<DAY?` · <span class="warnt">⚠️ ${n0<n?n0+' szt. ':''}zepsuje się za ${cd(spoilAt(k,L[0]))}!</span>`:` · świeże jeszcze ${cd(spoilAt(k,L[0]))}${n0<n?` (${n0} szt.)`+more:''}`};
-  h=`<h2>Spichlerz</h2>`+(items.length?items.map(([k,n])=>`<div class="row">${svg(produce(k))}<div class="g"><b>${iName(k)} ×${n}</b><span>${zl(iSell(k))} / szt.${fr(k,n)}</span></div><button class="btn sec" data-sell1="${k}">Sprzedaj 1 · ${zl(iSell(k))}</button><button class="btn" data-sell="${k}">Wszystkie ×${n} · ${zl(n*iSell(k))}</button></div>`).join('')+`<div class="row"><div class="g"><b>Wartość spichlerza</b><span class="money">${zl(val)}</span></div><button class="btn gold" data-sellall>Sprzedaj wszystko · ${zl(val)}</button></div>`:'<p>Pusto. Zbieraj plony, a potem sprzedawaj je tutaj albo przerabiaj w maszynach na droższe przetwory.</p>')+`<p class="note">Za sprzedaż dostajesz 1 XP za każde 10 Jl. Jedzenie się psuje: owoce i warzywa po 3 dniach, przetwory z nich (soki, frytki, przeciery, dżemy, zupa) po tygodniu, jajka i mleko po 2 dniach. Dzień wcześniej pojawi się ostrzeżenie. Sprzedajesz i przerabiasz zawsze najpierw najstarsze sztuki.</p>`;
+  h=`<h2>Spichlerz</h2>`+(items.length?items.map(([k,n])=>`<div class="row">${svg(produce(k))}<div class="g"><b>${iName(k)} ×${n}</b><span>${zl(iSell(k))} / szt.${fr(k,n)}</span></div><div class="sellg"><button class="btn sec" data-sell1="${k}"><span>Sprzedaj 1</span><small>${zl(iSell(k))}</small></button><button class="btn" data-sell="${k}"><span>Wszystkie ×${n}</span><small>${zl(n*iSell(k))}</small></button></div></div>`).join('')+`<div class="row"><div class="g"><b>Wartość spichlerza</b><span class="money">${zl(val)}</span></div><button class="btn gold" data-sellall>Sprzedaj wszystko · ${zl(val)}</button></div>`:'<p>Pusto. Zbieraj plony, a potem sprzedawaj je tutaj albo przerabiaj w maszynach na droższe przetwory.</p>')+`<p class="note">Za sprzedaż dostajesz 1 XP za każde 10 Jl. Jedzenie się psuje: owoce i warzywa po 3 dniach, przetwory z nich (soki, frytki, przeciery, dżemy, zupa) po tygodniu, jajka i mleko po 2 dniach. Dzień wcześniej pojawi się ostrzeżenie. Sprzedajesz i przerabiasz zawsze najpierw najstarsze sztuki.</p>`;
  }
  if(tab==='zwierz'){
   h=`<h2>Zwierzęta</h2><p class="note" style="margin:0 0 8px">Nakarm zwierzę swoim plonem, a po pewnym czasie da produkt. Zwierzę, którego nie nakarmisz przez miesiąc, ucieknie z farmy.</p>`;
