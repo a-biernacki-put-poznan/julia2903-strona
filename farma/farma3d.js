@@ -129,7 +129,7 @@ function build(G) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   };
 
-  const pickables = [], animated = [];
+  const pickables = [], animated = [], dbgAnimals = []; let frozen = false;
 
   /* ---------- teren ---------- */
   {
@@ -319,35 +319,51 @@ function build(G) {
   });
 
   /* ---------- zwierzęta ---------- */
+  // buzia: oczy z błyskiem, uśmiech i rumieńce; głowa patrzy w stronę +x
+  function face(g, x, y, z, s = 1, o = {}) {
+    for (const sz of [-1, 1]) {
+      g.add(sph(.05 * s, 0xffffff, x, y, z + sz * (o.sep ?? .09) * s, {}, 10));
+      g.add(sph(.03 * s, 0x1a1a1a, x + .028 * s, y - .004 * s, z + sz * (o.sep ?? .09) * s, {}, 8));
+      g.add(sph(.011 * s, 0xffffff, x + .052 * s, y + .014 * s, z + sz * (o.sep ?? .09) * s - .008 * s, {}, 5));
+      if (o.cheek !== false) { const c = sph(.035 * s, 0xff8fb0, x - .01 * s, y - .085 * s, z + sz * ((o.sep ?? .09) + .05) * s, { t: .75 }, 8); c.scale.x = .4; g.add(c); }
+    }
+    if (o.smile !== false) { const m = mesh(new THREE.TorusGeometry(.045 * s, .011 * s, 6, 14, Math.PI), mat(o.mc ?? 0x3a2e28), (o.mx ?? x + .01 * s), (o.my ?? y - .11 * s), z, false); m.rotation.set(0, Math.PI / 2, Math.PI); g.add(m); }
+  }
   function animal(k) {
     const g = new THREE.Group();
     if (k === 'kura') {
       const b = sph(.32, 0xffffff, 0, .45, 0); b.scale.set(1.2, 1, 1); g.add(b);
       g.add(sph(.18, 0xffffff, .32, .78, 0)); g.add(box(.08, .14, .05, 0xe23b2a, .34, .98, 0)); g.add(cone(.06, .14, 0xf2b632, .52, .76, 0, 6)); g.children[3].rotation.z = -Math.PI / 2;
-      g.add(sph(.03, 0x222222, .42, .82, .1, {}, 6)); g.add(sph(.03, 0x222222, .42, .82, -.1, {}, 6));
+      face(g, .45, .83, 0, .9, { sep: .095, smile: false });
       const t = cone(.16, .3, 0xeeeeee, -.38, .6, 0, 6); t.rotation.z = .9; g.add(t);
       g.add(cyl(.025, .025, .25, 0xf2b632, .05, .13, .1, 4)); g.add(cyl(.025, .025, .25, 0xf2b632, .05, .13, -.1, 4));
     } else if (k === 'owca') {
       for (const [x, y, z] of [[0, .75, 0], [.3, .8, .15], [-.3, .8, -.12], [.2, .75, -.25], [-.25, .72, .22], [0, 1, 0]]) g.add(sph(.36, 0xfbf7ef, x, y, z, { flat: true }, 7));
       g.add(sph(.24, 0x3a2e28, .62, .95, 0)); g.children[6].scale.set(1.2, 1, .9);
+      for (const sz of [-1, 1]) { const e = sph(.09, 0x3a2e28, .55, 1.08, sz * .24, {}, 8); e.scale.set(.6, .35, 1.4); g.add(e); }
+      face(g, .86, 1.0, 0, 1.2, { sep: .085, mc: 0xffffff, my: .87 });
       for (const [x, z] of [[.3, .2], [.3, -.2], [-.3, .2], [-.3, -.2]]) g.add(cyl(.06, .06, .5, 0x3a2e28, x, .25, z, 5));
     } else if (k === 'krowa') {
       const b = box(1.6, .8, .8, 0xffffff, 0, 1, 0); g.add(b);
       g.add(box(.5, .35, .02, 0x2e2216, -.2, 1.1, .41)); g.add(box(.4, .3, .02, 0x2e2216, .4, .95, -.41)); g.add(box(.3, .02, .3, 0x2e2216, -.4, 1.41, 0));
       g.add(box(.55, .55, .55, 0xffffff, 1, 1.25, 0)); g.add(box(.25, .25, .5, 0xf2a7b5, 1.32, 1.12, 0));
+      face(g, 1.28, 1.38, 0, 1.4, { sep: .1, cheek: false, mx: 1.45, my: 1.06, mc: 0xc4697d });
+      for (const sz of [-1, 1]) g.add(sph(.025, 0xb5566d, 1.445, 1.15, sz * .09, {}, 6));
       g.add(cone(.06, .25, 0xd9c9a0, 1, 1.6, .2, 5)); g.add(cone(.06, .25, 0xd9c9a0, 1, 1.6, -.2, 5));
       for (const [x, z] of [[.6, .28], [.6, -.28], [-.6, .28], [-.6, -.28]]) g.add(cyl(.09, .09, .6, 0xffffff, x, .3, z, 6));
       g.scale.setScalar(.95);
     } else if (k === 'swinia') {
       const b = sph(.5, 0xf5a3b5, 0, .55, 0); b.scale.set(1.4, 1, 1); g.add(b);
       g.add(sph(.32, 0xf5a3b5, .7, .7, 0)); const sn = cyl(.14, .14, .12, 0xe57e98, .98, .66, 0, 12); sn.rotation.z = Math.PI / 2; g.add(sn);
+      for (const sz of [-1, 1]) g.add(sph(.03, 0x8a3a50, 1.04, .66, sz * .05, {}, 6));
+      face(g, .93, .83, 0, 1.2, { sep: .1, mx: 1.0, my: .52, mc: 0xc45c78 });
       g.add(cone(.1, .18, 0xe57e98, .66, 1, .18, 5)); g.add(cone(.1, .18, 0xe57e98, .66, 1, -.18, 5));
       for (const [x, z] of [[.4, .25], [.4, -.25], [-.4, .25], [-.4, -.25]]) g.add(cyl(.08, .08, .3, 0xe57e98, x, .15, z, 6));
     } else { // ul z pszczołami
       g.add(box(.9, .2, .9, 0x8c5a2e, 0, .1, 0));
       for (let i = 0; i < 3; i++) g.add(box(.8, .32, .8, i % 2 ? 0xe0a64a : 0xc98a3c, 0, .36 + i * .32, 0));
       g.add(box(1, .12, 1, 0x8c5a2e, 0, 1.3, 0));
-      for (let b = 0; b < 4; b++) { const bee = new THREE.Group(); const bb = sph(.07, 0xf2c21a, 0, 0, 0, {}, 6); bb.scale.x = 1.4; bee.add(bb); bee.add(sph(.05, 0xffffff, 0, .06, 0, { t: .7 }, 5)); g.add(bee); const ph = b * 1.6; animated.push(() => { const t = performance.now() / 700 + ph; bee.position.set(Math.cos(t) * .9, 1.1 + Math.sin(t * 2.3) * .3, Math.sin(t * 1.3) * .9); }); }
+      for (let b = 0; b < 4; b++) { const bee = new THREE.Group(); const bb = sph(.07, 0xf2c21a, 0, 0, 0, {}, 6); bb.scale.x = 1.4; bee.add(bb); for (const sz of [-1, 1]) bee.add(sph(.018, 0x111111, .085, .02, sz * .03, {}, 5)); bee.add(sph(.05, 0xffffff, 0, .06, 0, { t: .7 }, 5)); g.add(bee); const ph = b * 1.6; animated.push(() => { const t = performance.now() / 700 + ph; bee.position.set(Math.cos(t) * .9, 1.1 + Math.sin(t * 2.3) * .3, Math.sin(t * 1.3) * .9); }); }
     }
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
@@ -376,7 +392,7 @@ function build(G) {
         if (a.k === 'psz') { m.position.set(cx - 1.6 + idx * 1.6, 0, cz); scene.add(m); pickables.push(m); return; }
         const lim = [W / 2 - .9, D / 2 - .9];
         let px = cx + rnd(-lim[0], lim[0]), pz = cz + rnd(-lim[1], lim[1]), tx = px, tz = pz, wait = rnd(0, 3);
-        m.position.set(px, 0, pz); m.rotation.y = rnd(0, 6.28); scene.add(m); pickables.push(m);
+        m.position.set(px, 0, pz); m.rotation.y = rnd(0, 6.28); scene.add(m); pickables.push(m); dbgAnimals.push(m);
         const speed = a.k === 'kura' ? 1.1 : a.k === 'swinia' ? .7 : .5;
         animated.push(dt => {
           if (wait > 0) { wait -= dt; m.position.y = 0; if (a.k === 'kura') m.children[1].position.y = .78 + Math.max(0, Math.sin(performance.now() / 120)) * .03; return; }
@@ -428,7 +444,7 @@ function build(G) {
   function loop() {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(.05, clock.getDelta());
-    animated.forEach(f => f(dt));
+    if (!frozen) animated.forEach(f => f(dt));
     controls.update();
     renderer.render(scene, camera);
     if (labObj) {
@@ -448,5 +464,6 @@ function build(G) {
   const onKey = e => { if (e.key === 'Escape') close(); };
   addEventListener('keydown', onKey);
   ov.querySelector('[data-x]').onclick = close;
+  ov.__debug = { camera, controls, animals: dbgAnimals, freeze: () => { frozen = true; } };
   return { close };
 }

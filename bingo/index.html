@@ -40,9 +40,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .board{display:grid;gap:6px;background:var(--acc);padding:8px;border-radius:18px;box-shadow:0 6px 0 #b8323c;user-select:none}
 .head{display:grid;gap:6px;margin-bottom:6px}
 .head b{font:700 28px/1 Fredoka,system-ui,sans-serif;color:var(--acc);text-align:center}
-.c{position:relative;aspect-ratio:1;background:var(--cell);border:0;border-radius:10px;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;color:var(--ink);font-weight:800;line-height:1.12;overflow:hidden;word-break:break-word;hyphens:auto;min-height:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08);transition:transform .1s}
+.c{position:relative;aspect-ratio:1;background:var(--cell);border:0;border-radius:10px;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;color:var(--ink);font-weight:800;line-height:1.12;overflow:hidden;word-break:normal;overflow-wrap:normal;hyphens:manual;min-height:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08);transition:transform .1s}
 .c:active{transform:scale(.95)}
-.c span{position:relative;z-index:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.c span{position:relative;z-index:1;display:block;width:100%;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .c.empty span{color:var(--mut);font-weight:700;opacity:.6}
 .c.free{background:var(--acc2);color:#3a2a10}
 .c.m::after{content:"";position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle,rgba(232,80,91,.55) 0 58%,rgba(232,80,91,.85) 60% 66%,transparent 68%);z-index:2;animation:stamp .25s ease-out}
@@ -132,8 +132,19 @@ function lines(b){const n=b.size,L=[];
   for(let c=0;c<n;c++)L.push([...Array(n)].map((_,r)=>r*n+c));
   L.push([...Array(n)].map((_,k)=>k*n+k));L.push([...Array(n)].map((_,k)=>k*n+n-1-k));
   return L.filter(l=>l.every(i=>isOn(b,i)))}
-function fontFor(n,t){const base={3:20,4:17,5:14,6:12,7:10.5}[n],len=t.length;
-  return Math.max(8,base*(len>40?.62:len>26?.74:len>16?.86:1))}
+function fontFor(n){return{3:22,4:18,5:15,6:13,7:11.5}[n]}
+// zmniejsza czcionkę w polu tak, żeby cały tekst się zmieścił (bez dzielenia wyrazów)
+function fitCells(){document.querySelectorAll('#board .c:not(.free)').forEach(c=>{const sp=c.querySelector('span');if(!sp||!sp.textContent.trim())return;
+  const cs=getComputedStyle(c),H=c.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const ok=()=>sp.scrollWidth<=sp.clientWidth+.5&&sp.offsetHeight<=H+.5;
+  const top=parseFloat(c.style.fontSize)||14;sp.style.overflowWrap='normal';
+  const fit=min=>{let hi=top,lo=min;sp.style.fontSize=hi+'px';if(ok())return true;
+    for(let k=0;k<12;k++){const m=(lo+hi)/2;sp.style.fontSize=m+'px';if(ok())lo=m;else hi=m}
+    sp.style.fontSize=lo+'px';return ok()};
+  // bardzo długi wyraz bez spacji: dopiero wtedy łamie się (bez myślnika)
+  if(!fit(7)){sp.style.overflowWrap='anywhere';fit(6)}})}
+addEventListener('resize',()=>{clearTimeout(fitCells.t);fitCells.t=setTimeout(fitCells,120)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitCells());
 
 /* ---------- rysowanie ---------- */
 function render(){
@@ -151,14 +162,14 @@ function render(){
   $('head').style.display=n===5?'grid':'none';$('head').style.padding='0 8px';
   $('board').innerHTML=b.cells.map((t,i)=>{const fr=i===ce,txt=fr?(t||'★ Darmowe'):t,empty=!txt;
     const cls=['c',fr?'free':'',empty?'empty':'',play&&isOn(b,i)&&!fr?'m':'',play&&win.has(i)?'w':''].join(' ');
-    return`<button class="${cls}" data-i="${i}" style="font-size:${fontFor(n,txt||'')}px;border-radius:${n>=6?7:10}px" aria-label="${esc(txt||'puste pole')}${play&&isOn(b,i)?', skreślone':''}"><span>${fr&&!t?'<b style="font-size:1.9em;line-height:1">★</b><br><small style="font-size:.72em;letter-spacing:-.2px">darmowe</small>':empty?(play?'':'+'):esc(txt)}</span></button>`}).join('');
+    return`<button class="${cls}" data-i="${i}" style="font-size:${fontFor(n)}px;border-radius:${n>=6?7:10}px" aria-label="${esc(txt||'puste pole')}${play&&isOn(b,i)?', skreślone':''}"><span>${fr&&!t?'<b style="font-size:1.9em;line-height:1">★</b><br><small style="font-size:.72em;letter-spacing:-.2px">darmowe</small>':empty?(play?'':'+'):esc(txt)}</span></button>`}).join('');
   const marked=b.marked.filter((m,i)=>m&&i!==ce).length,ln=lines(b).length;
   $('cnt').textContent=marked+'/'+(n*n-(ce>=0?1:0));
   $('lines').textContent=ln===0?'0 linii':ln===1?'1 linia':(ln%10>=2&&ln%10<=4&&!(ln%100>=12&&ln%100<=14))?ln+' linie':ln+' linii';
   const emptyN=b.cells.filter((t,i)=>!t&&i!==ce).length;
   $('foot').textContent=play?(emptyN?`Uwaga: ${emptyN} ${emptyN===1?'pole jest puste':'pól jest pustych'} — możesz je uzupełnić w „✏️ Przygotuj planszę”.`:'Stuknij pole, żeby je skreślić. Stuknij jeszcze raz, żeby cofnąć.')
     :(emptyN?`Zostało ${emptyN} ${emptyN===1?'puste pole':'pustych pól'} do wpisania.`:'Wszystkie pola wypełnione ✔');
-  save();
+  fitCells();save();
 }
 
 /* ---------- edycja pól ---------- */
