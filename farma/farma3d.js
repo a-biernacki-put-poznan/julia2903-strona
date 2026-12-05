@@ -2,10 +2,10 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261206d';
-import { makeFarmer, OUTFITS } from './gfx/farmer.js?v=20261206d';
-import * as TX from './gfx/tex.js?v=20261206d';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206d';
+import { makePost } from './gfx/post.js?v=20261206e';
+import { makeFarmer, OUTFITS } from './gfx/farmer.js?v=20261206e';
+import * as TX from './gfx/tex.js?v=20261206e';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261206e';
 
 let active = null;
 
@@ -697,8 +697,8 @@ gl_FragColor=vec4(c,1.);}`
       controls.target.copy(fT); camera.position.copy(fT).addScaledVector(dir, 3.6); prevT.copy(fT); }
     else { controls.minDistance = 8; } };
   fBtn.onclick = () => setFollow(!follow);
-  { const oBtn = ov.querySelector('[data-o]'), ttl = ov.querySelector('.top span'), keys = Object.keys(OUTFITS); let tt;
-    oBtn.onclick = () => { const cur = keys.indexOf(G.outfit || 'ogrodniczki'), k = keys[(cur + 1) % keys.length]; G.outfit = k; setOutfit3d(k); G.setOutfit?.(k);
+  { const oBtn = ov.querySelector('[data-o]'), ttl = ov.querySelector('.top span'), keys = Object.keys(OUTFITS).filter(k => !G.owned || G.owned.includes(k)); let tt;
+    oBtn.onclick = () => { if (keys.length < 2) { ttl.textContent = 'Kup nowe stroje w garderobie (Sklep)'; clearTimeout(tt); tt = setTimeout(() => ttl.textContent = 'Farma Julii w 3D', 3000); return; } const cur = keys.indexOf(G.outfit || 'ogrodniczki'), k = keys[(cur + 1) % keys.length]; G.outfit = k; setOutfit3d(k); G.setOutfit?.(k);
       ttl.textContent = 'Strój: ' + OUTFITS[k].n; clearTimeout(tt); tt = setTimeout(() => ttl.textContent = 'Farma Julii w 3D', 2500); if (!follow) setFollow(true); }; }
   const clock = new THREE.Clock(); let raf = 0;
   const v = new THREE.Vector3();
