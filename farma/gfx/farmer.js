@@ -3,30 +3,31 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261206j';
+import * as TX from './tex.js?v=20261207a';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
-const RX = .104, RY = .122, RZ = .092; // półosie głowy (x = przód, z = bok)
+const RX = .104, RY = .124, RZ = .088; // półosie głowy (x = przód, z = bok)
 
 const gauss = (a, b, ca, cb, sa, sb) => Math.exp(-(((a - ca) / sa) ** 2) - (((b - cb) / sb) ** 2));
 function sculpt(d) {
   const x = d.x, y = d.y, z = d.z, az = Math.abs(z), fx = Math.max(0, x), sz = Math.sign(z);
   let px = x * RX, py = y * RY, pz = z * RZ;
   if (y > .2) pz *= 1 - .07 * (y - .2);                       // węższe skronie
-  if (y < 0) { const t = -y; pz *= 1 - .2 * t * t - .07 * t; px *= 1 - (x < 0 ? .28 * t * t : .04 * t * t); py *= 1 - .09 * t; } // zaokrąglona żuchwa
+  if (y < 0) { const t = -y; pz *= 1 - .1 * t - .26 * t * t * t; px *= 1 - (x < 0 ? .3 * t * t : .03 * t * t); py *= 1 - .03 * t; } // owalna twarz zwężająca się ku brodzie
   if (x < 0) px *= 1.08;                                       // pełna potylica
-  px += .013 * gauss(y, z, -.42, 0, .3, .45) * fx;              // lekko wysunięta dolna część twarzy
-  px += .016 * gauss(y, z, -.15, 0, .09, .075) * fx;            // czubek nosa
+  px += .006 * gauss(y, z, -.45, 0, .3, .3) * fx;              // lekko wysunięta dolna część twarzy
+  px += .013 * gauss(y, z, -.15, 0, .1, .075) * fx;            // czubek nosa
   px += .008 * gauss(y, z, -.03, 0, .15, .05) * fx;            // grzbiet nosa
   px += .006 * (gauss(y, z, -.2, .085, .05, .04) + gauss(y, z, -.2, -.085, .05, .04)) * fx; // skrzydełka nosa
-  px -= .013 * gauss(y, az, .1, .36, .08, .13) * fx;           // oczodoły
+  px -= .013 * gauss(y, az, .1, .34, .08, .13) * fx;           // oczodoły
   px += .007 * gauss(y, az, .3, .36, .05, .2) * fx;            // łuk brwiowy
-  px += .008 * gauss(y, az, -.18, .52, .12, .13) * fx; pz += .005 * sz * gauss(y, az, -.2, .62, .16, .15); // policzki
-  px += .008 * gauss(y, z, -.37, 0, .04, .17) * fx;            // górna warga
-  px += .009 * gauss(y, z, -.46, 0, .045, .15) * fx;           // dolna warga
-  px -= .004 * gauss(y, z, -.54, 0, .04, .15) * fx;            // bruzda pod wargą
-  px += .012 * gauss(y, z, -.74, 0, .1, .22) * fx;               // broda
+  px += .009 * gauss(y, az, -.14, .5, .12, .13) * fx; // kości policzkowe
+  px -= .008 * gauss(y, az, -.42, .55, .15, .15) * fx;           // lekkie zapadnięcie pod policzkami
+  px += .007 * gauss(y, z, -.315, 0, .04, .12) * fx;            // górna warga
+  px += .008 * gauss(y, z, -.4, 0, .045, .11) * fx;           // dolna warga
+  px -= .004 * gauss(y, z, -.49, 0, .04, .15) * fx;            // bruzda pod wargą
+  px += .014 * gauss(y, z, -.76, 0, .1, .2) * fx; py -= .006 * gauss(y, z, -.85, 0, .12, .3) * fx;               // broda
   return new V(px, py, pz);
 }
 const dirEA = (e, a) => new V(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
@@ -43,19 +44,19 @@ function faceTexture() {
   for (const s of [-1, 1]) { const gr = g.createRadialGradient(X(s * .55), Y(-.15), 0, X(s * .55), Y(-.15), 30); gr.addColorStop(0, 'rgba(235,130,120,.32)'); gr.addColorStop(1, 'rgba(235,130,120,0)'); g.fillStyle = gr; g.fillRect(X(s * .55) - 32, Y(-.15) - 32, 64, 64); }
   // cień powiek i kreska rzęs wokół oka
   for (const s of [-1, 1]) {
-    const cx = X(s * .39), cy = Y(.12);
+    const cx = X(s * .365), cy = Y(.12);
     const gr = g.createRadialGradient(cx, cy - 4, 4, cx, cy - 4, 34); gr.addColorStop(0, 'rgba(170,110,100,.28)'); gr.addColorStop(1, 'rgba(170,110,100,0)'); g.fillStyle = gr; g.fillRect(cx - 36, cy - 40, 72, 72);
   }
   // brwi: łagodny łuk, cieńsze na końcach
   for (const s of [-1, 1]) for (let i = 0; i < 26; i++) {
-    const t = i / 25, a = s * (.16 + t * .46), e = .3 + Math.sin(t * Math.PI * .85) * .045 - t * .01, w = 5.2 * (1 - t * .6);
+    const t = i / 25, a = s * (.15 + t * .43), e = .3 + Math.sin(t * Math.PI * .85) * .045 - t * .01, w = 5.2 * (1 - t * .6);
     g.fillStyle = `rgba(150,78,40,${.75 - t * .25})`; g.beginPath(); g.ellipse(X(a), Y(e), 3.4, w / 2, s * (.4 - t * .8), 0, 7); g.fill();
   }
   // nozdrza
   for (const s of [-1, 1]) { g.fillStyle = 'rgba(150,80,70,.45)'; g.beginPath(); g.ellipse(X(s * .055), Y(-.165), 3, 2, 0, 0, 7); g.fill(); }
   // usta z łukiem Kupidyna i lekkim uśmiechem
   {
-    const cx = X(0), cy = Y(-.41), w = 36, up = 6;
+    const cx = X(0), cy = Y(-.355), w = 31, up = 6;
     g.fillStyle = '#c4474c';
     g.beginPath(); g.moveTo(cx - w, cy - 2); g.quadraticCurveTo(cx - w * .5, cy - up - 3, cx - 5, cy - up); g.quadraticCurveTo(cx, cy - up + 3, cx + 5, cy - up); g.quadraticCurveTo(cx + w * .5, cy - up - 3, cx + w, cy - 2); g.quadraticCurveTo(cx, cy + 1, cx - w, cy - 2); g.fill();
     g.fillStyle = '#cf545a'; g.beginPath(); g.moveTo(cx - w, cy - 2); g.quadraticCurveTo(cx, cy + 13, cx + w, cy - 2); g.quadraticCurveTo(cx, cy + 2, cx - w, cy - 2); g.fill();
@@ -231,6 +232,44 @@ function skinW(g, jointY, blend) { const P = g.attributes.position, si = [], sw 
 // warstwa ubrania na kończynie: osobna bryła z tymi samymi kośćmi
 function layer(L, prof, jointY, blend, m, seg = 20) { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg); skinW(g, jointY, blend); const sm = new THREE.SkinnedMesh(g, m); sm.castShadow = sm.receiveShadow = true; sm.frustumCulled = false; L.mesh.add(sm); sm.bind(L.mesh.skeleton, L.mesh.bindMatrix); return sm; }
 
+// --- stopa: wyrzeźbiona kula (pięta, podbicie, szerszy przód, płaska podeszwa); kostka w (0,0,0), ziemia na y = -0.1 ---
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function footGeo(side, inf = 0, slab = 0, toes = false) {
+  const g = new THREE.SphereGeometry(1, 36, 22), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const u = P.getX(i), y = P.getY(i), z = P.getZ(i), inner = Math.sign(z) === -side ? 1 : 0; // strona palucha = wewnętrzna
+    const shoeK = inf > .005 ? 1 : 0, w = .034 + .016 * sstep(-.6, .45, u) - (shoeK ? .004 : .01) * sstep(.75, 1, u) + inf;
+    const h = (slab ? slab : (shoeK ? .03 : .016) + (shoeK ? .042 : .056) * (1 - sstep(-.45, .75, u))) + (slab ? 0 : inf);
+    const toe = toes && !inf ? -.022 : 0; let px = .0575 + toe / 2 + u * (.1175 + toe / 2 + inf) + (u > 0 ? (shoeK ? .004 : .012) * sstep(.4, 1, u) * (inner ? 1 : -.6) : 0) - (shoeK ? .006 * sstep(.6, 1, u) : 0);
+    let py = -.1 + .012 + (y >= 0 ? y * h : y * (.012 + (slab ? 0 : inf * .3)));
+    if (!slab && y < 0 && inner) py += .008 * sstep(.9, .2, Math.abs(u - .05)) * -y; // łuk stopy
+    if (slab) py = -.1 + (y >= 0 ? y * slab : y * .004) + .004;
+    P.setXYZ(i, px, py, z * w);
+  }
+  g.computeVertexNormals(); return g;
+}
+// --- dłoń: dłoń właściwa + palce z trzech członów lekko zgiętych, kciuk z dwóch, paznokcie ---
+function buildHand(s, skinM, mesh, M) {
+  const h = new THREE.Group(), nailM = M({ color: '#f6cfc4', roughness: .25 });
+  const pg = new THREE.SphereGeometry(1, 22, 16), P = pg.attributes.position;
+  const se = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), wdt = .028 + .011 * sstep(.85, -.3, y); P.setXYZ(i, se(x, .75) * wdt, se(y, .8) * .046, z * (.0128 + .0025 * sstep(.2, 1, y) + .002 * sstep(0, -.8, y)) * (1 - .3 * Math.abs(x) ** 2)); }
+  pg.computeVertexNormals(); h.add(mesh(pg, skinM, 0, -.046, 0));
+  const F = [[.0255, .066, .0083], [.0085, .073, .0085], [-.0085, .068, .0082], [-.025, .054, .0074]];
+  F.forEach(([x, len, r], fi) => {
+    let par = new THREE.Group(); par.position.set(x, -.086 + Math.abs(fi - 1.3) * .004, -s * .001); par.rotation.z = (fi - 1.5) * -.06; par.rotation.x = s * .22; h.add(par);
+    const segs = [.45, .32, .23];
+    segs.forEach((f, k) => { const l = len * f; par.add(mesh(new THREE.CapsuleGeometry(r * (1 - k * .05), l, 5, 12), skinM, 0, -l / 2, 0));
+      if (k === 2) { const n = mesh(new THREE.SphereGeometry(r * .8, 8, 6), nailM, 0, -l * .55, s * r * .55); n.scale.set(.9, 1.3, .35); n.castShadow = false; par.add(n); }
+      const j = new THREE.Group(); j.position.y = -l; j.rotation.x = s * (k === 0 ? .32 : .28); par.add(j); par = j; });
+  });
+  let th = new THREE.Group(); th.position.set(.03, -.03, -s * .008); th.rotation.z = .3; th.rotation.x = s * .5; h.add(th);
+  [.032, .027].forEach((l, k) => { th.add(mesh(new THREE.CapsuleGeometry(.0098 - k * .001, l, 4, 10), skinM, 0, -l / 2, 0));
+    if (k === 1) { const n = mesh(new THREE.SphereGeometry(.0075, 8, 6), nailM, 0, -l * .6, s * .006); n.scale.set(1, 1.2, .35); n.castShadow = false; th.add(n); }
+    const j = new THREE.Group(); j.position.y = -l; j.rotation.x = s * .25; th.add(j); th = j; });
+  return h;
+}
+
 export function makeFarmer(opt = {}) {
   const low = !!opt.low;
   const disp = [];
@@ -295,62 +334,61 @@ export function makeFarmer(opt = {}) {
     g.computeVertexNormals(); body.add(mesh(g, skirtM));
     if (O.bottom === 'skirt') body.add(mesh(torsoGeo(1.04, 1.07, 0, Math.PI * 2, .012, 2), skirtM));
   }
-  { const nk = lathe([[0, 1.395], [.056, 1.4], [.05, 1.44], [.045, 1.49], [.043, 1.53], [0, 1.545]], skinM, 22); nk.scale.x = .92; nk.position.x = .006; body.add(nk); } // szyja
+  { const nk = lathe([[0, 1.395], [.054, 1.4], [.047, 1.43], [.041, 1.47], [.04, 1.52], [0, 1.54]], skinM, 22); nk.scale.x = .92; nk.position.x = .006; body.add(nk); } // szyja
   const chest = torso;
 
   // nogi: skóra zginana w kolanie + nogawki jako warstwa na tym samym szkielecie
   const legs = [];
   for (const s of [-1, 1]) {
-    const L = limb([[0, -.775], [.033, -.772], [.036, -.72], [.045, -.62], [.052, -.52], [.049, -.43], [.051, -.38], [.061, -.28], [.069, -.16], [.075, -.05], [.074, .02], [0, .03]], -.41, .055, skinM, 18);
+    const L = limb([[0, -.8], [.03, -.795], [.034, -.77], [.037, -.72], [.047, -.62], [.057, -.53], [.054, -.45], [.053, -.41], [.058, -.33], [.068, -.2], [.078, -.08], [.08, .02], [0, .03]], -.41, .055, skinM, 20);
     L.mesh.position.set(0, .87, s * .078); body.add(L.mesh);
-    if (O.bottom === 'overalls' || O.bottom === 'jeans') layer(L, [[.058, -.772], [.064, -.75], [.06, -.72], [.053, -.66], [.052, -.58], [.057, -.48], [.06, -.41], [.066, -.33], [.074, -.18], [.08, -.06], [.079, .02], [0, .03]], -.41, .055, denimM, 20);
-    if (O.bottom === 'shorts') layer(L, [[.08, -.2], [.084, -.12], [.086, -.04], [.083, .02], [0, .035]], -.41, .055, shortsM, 20);
-    if (O.socks) layer(L, [[.038, -.74], [.04, -.72], [.049, -.62], [.056, -.52], [.055, -.46], [.056, -.43]], -.41, .055, M({ color: O.socks, roughness: .8, side: THREE.DoubleSide }), 18);
+    if (O.bottom === 'overalls' || O.bottom === 'jeans') layer(L, [[.056, -.775], [.062, -.75], [.06, -.72], [.058, -.66], [.062, -.56], [.064, -.48], [.063, -.41], [.068, -.33], [.077, -.2], [.086, -.08], [.087, .02], [0, .03]], -.41, .055, denimM, 22);
+    if (O.bottom === 'shorts') layer(L, [[.084, -.2], [.087, -.12], [.089, -.04], [.087, .02], [0, .035]], -.41, .055, shortsM, 20);
+    if (O.socks) layer(L, [[.037, -.76], [.04, -.72], [.05, -.62], [.06, -.53], [.058, -.46], [.057, -.43]], -.41, .055, M({ color: O.socks, roughness: .8, side: THREE.DoubleSide }), 18);
     const ankle = new THREE.Group(); ankle.position.y = -.36; L.b1.add(ankle);
-    if (O.bottom === 'overalls') { const cuff = mesh(new THREE.TorusGeometry(.05, .012, 8, 20), denimM, 0, .06, 0); cuff.rotation.x = Math.PI / 2; ankle.add(cuff); }
+    if (O.bottom === 'overalls') { const cuff = mesh(new THREE.TorusGeometry(.058, .011, 8, 22), denimM, 0, .07, 0); cuff.rotation.x = Math.PI / 2; ankle.add(cuff); }
+    const shoe = (m, inf, sole, soleH = .016) => { ankle.add(mesh(footGeo(s, inf), m)); ankle.add(mesh(footGeo(s, inf + .004, soleH), sole)); };
     if (O.shoes === 'boots') {
-      ankle.add(lathe([[0, -.02], [.052, -.02], [.05, .02], [.047, .1], [.044, .13], [0, .132]], bootM, 18));
-      const foot = mesh(new THREE.SphereGeometry(1, 20, 12), bootM, .05, -.045, 0); foot.scale.set(.13, .055, .056); ankle.add(foot);
-      ankle.add(mesh(new THREE.BoxGeometry(.25, .025, .1), soleM, .045, -.085, 0));
+      shoe(bootM, .012, soleM, .02);
+      ankle.add(lathe([[.05, -.03], [.055, .0], [.055, .08], [.057, .135], [.052, .14]], bootM, 20));
     } else if (O.shoes === 'sneakers') {
       const wm = M({ color: '#f4f2ee', roughness: .6 }), gm = M({ color: '#d9d4cc', roughness: .7 });
-      const foot = mesh(new THREE.SphereGeometry(1, 20, 12), wm, .045, -.055, 0); foot.scale.set(.125, .048, .05); ankle.add(foot);
-      ankle.add(lathe([[0, -.06], [.042, -.06], [.04, -.02], [.036, .0], [0, .002]], wm, 16));
-      ankle.add(mesh(new THREE.BoxGeometry(.25, .022, .1), gm, .045, -.088, 0));
-      for (let k = 0; k < 3; k++) ankle.add(mesh(new THREE.BoxGeometry(.008, .004, .05), M({ color: '#c8c2b8' }), .07 + k * .022, -.016 - k * .006, 0));
+      shoe(wm, .009, gm, .02);
+      ankle.add(lathe([[.04, -.05], [.043, -.03], [.041, -.012], [.036, -.008]], wm, 16));
+      for (let k = 0; k < 3; k++) { const lc = mesh(new THREE.BoxGeometry(.006, .004, .04), M({ color: '#c8c2b8' }), .05 + k * .022, -.035 - k * .009, 0); lc.rotation.z = -.35; ankle.add(lc); }
     } else if (O.shoes === 'cleats') { // korki
       const bm = M({ color: '#1a1a1e', roughness: .4 }), sm = M({ color: '#f2c21a', roughness: .5 });
-      const foot = mesh(new THREE.SphereGeometry(1, 20, 12), bm, .045, -.058, 0); foot.scale.set(.125, .046, .05); ankle.add(foot);
-      ankle.add(lathe([[0, -.06], [.041, -.06], [.039, -.025], [0, -.022]], bm, 16));
-      ankle.add(mesh(new THREE.BoxGeometry(.24, .014, .095), bm, .045, -.09, 0));
-      for (const x of [-.03, .03, .09, .14]) for (const z of [-.028, .028]) ankle.add(mesh(new THREE.CylinderGeometry(.007, .006, .014, 6), sm, x, -.1, z));
-      const sw = mesh(new THREE.BoxGeometry(.1, .006, .004), sm, .05, -.05, .05); sw.rotation.z = .3; ankle.add(sw);
-    } else { // sandały
-      const foot = mesh(new THREE.SphereGeometry(1, 18, 10), skinM, .05, -.06, 0); foot.scale.set(.115, .034, .043); ankle.add(foot);
-      ankle.add(mesh(new THREE.BoxGeometry(.24, .016, .09), M({ color: '#c89a6a', roughness: .6 }), .045, -.09, 0));
-      const st = M({ color: '#8a5a33', roughness: .5 }); for (const x of [.02, .1]) { const b = mesh(new THREE.TorusGeometry(.042, .006, 5, 14, Math.PI), st, x, -.085, 0); b.rotation.y = Math.PI / 2; ankle.add(b); }
+      shoe(bm, .008, bm, .014);
+      for (const x of [-.03, .03, .09, .14]) for (const z of [-.024, .024]) ankle.add(mesh(new THREE.CylinderGeometry(.007, .006, .014, 6), sm, x, -.104, z));
+      const sw = mesh(new THREE.BoxGeometry(.1, .006, .004), sm, .055, -.06, s * .046); sw.rotation.z = .3; ankle.add(sw);
+    } else { // bose stopy w sandałach
+      ankle.add(mesh(footGeo(s, 0, 0, true), skinM));
+      const toes = [[.162, -.027, .0118], [.154, -.01, .009], [.147, .004, .0084], [.138, .016, .0078], [.127, .027, .0072]];
+      for (const [x, z, r] of toes) { const t = mesh(new THREE.SphereGeometry(r, 10, 8), skinM, x, -.092 + r * .7, s * z); t.scale.set(1.25, .8, 1); ankle.add(t);
+        const nl = mesh(new THREE.SphereGeometry(r * .62, 8, 6), M({ color: '#f6cfc4', roughness: .3 }), x + r * .45, -.092 + r * 1.3, s * z); nl.scale.set(1, .35, .9); nl.castShadow = false; ankle.add(nl); }
+      ankle.add(mesh(footGeo(s, .006, .012), M({ color: '#c89a6a', roughness: .6 })));
+      const st = M({ color: '#8a5a33', roughness: .5 });
+      for (const [x, w, sy] of [[.112, .05, .78], [.035, .046, 1.38]]) { const b = mesh(new THREE.TorusGeometry(w, .0055, 6, 20, Math.PI), st, x, -.091, 0); b.rotation.y = Math.PI / 2; b.scale.set(1, sy, 1); ankle.add(b); }
+      const ak = mesh(new THREE.TorusGeometry(.038, .004, 5, 20), st, -.005, -.03, 0); ak.rotation.x = Math.PI / 2; ankle.add(ak);
     }
     legs.push({ hip: L.b0, knee: L.b1, ankle });
   }
   // ręce: skóra z jednej bryły zginana w łokciu + rękawy zależne od stroju
   const arms = [];
   for (const s of [-1, 1]) {
-    const L = limb([[0, -.512], [.027, -.506], [.031, -.475], [.035, -.4], [.039, -.32], [.037, -.272], [.04, -.24], [.045, -.17], [.048, -.08], [.048, .0], [.03, .045], [0, .05]], -.272, .045, skinM, 18);
-    L.mesh.position.set(0, 1.372, s * .168); body.add(L.mesh);
+    const L = limb([[0, -.53], [.022, -.525], [.028, -.508], [.03, -.49], [.034, -.44], [.04, -.36], [.042, -.31], [.043, -.272], [.045, -.23], [.05, -.16], [.054, -.08], [.054, .0], [.034, .045], [0, .05]], -.272, .045, skinM, 20);
+    L.mesh.position.set(0, 1.372, s * .17); body.add(L.mesh);
+    { const P = L.mesh.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setZ(i, P.getZ(i) * (1 - .32 * sstep(-.4, -.515, y))); P.setX(i, P.getX(i) * (1 - .06 * sstep(-.4, -.515, y))); } L.mesh.geometry.computeVertexNormals(); } // płaski nadgarstek
     if (O.top === 'tee' || O.top === 'puff') {
-      const pf = O.top === 'puff', prof = pf ? [[.052, -.1], [.058, -.088], [.074, -.05], [.078, -.0], [.066, .035], [.04, .058], [0, .066]] : [[.058, -.145], [.061, -.1], [.064, -.03], [.063, .01], [.054, .038], [.034, .056], [0, .062]];
+      const pf = O.top === 'puff', prof = pf ? [[.058, -.1], [.064, -.088], [.078, -.05], [.081, -.0], [.068, .035], [.04, .058], [0, .066]] : [[.062, -.145], [.065, -.1], [.067, -.03], [.066, .01], [.056, .038], [.034, .056], [0, .062]];
       const sl = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 22);
       { const U = sl.attributes.uv, Pp = sl.attributes.position; for (let i = 0; i < U.count; i++) U.setY(i, (Pp.getY(i) + 1.372 - .8) / .7); }
       L.b0.add(mesh(sl, topM));
     } else if (O.top === 'long' || O.top === 'jacket') {
       const k = O.top === 'jacket' ? .02 : .006;
-      layer(L, [[.036 + k, -.49], [.04 + k, -.47], [.042 + k, -.4], [.046 + k, -.32], [.044 + k, -.272], [.048 + k, -.24], [.052 + k, -.17], [.055 + k, -.08], [.056 + k, 0], [.04 + k, .045], [0, .058 + k]], -.272, .045, topM, 20);
+      layer(L, [[.036 + k, -.49], [.04 + k, -.47], [.044 + k, -.4], [.048 + k, -.32], [.047 + k, -.272], [.05 + k, -.24], [.056 + k, -.17], [.06 + k, -.08], [.06 + k, 0], [.042 + k, .045], [0, .06 + k]], -.272, .045, topM, 20);
     }
-    const hand = new THREE.Group(); hand.position.y = -.234; L.b1.add(hand);
-    const palm = mesh(new THREE.SphereGeometry(1, 18, 14), skinM, 0, -.044, 0); palm.scale.set(.037, .05, .021); hand.add(palm);
-    const wr = mesh(new THREE.SphereGeometry(1, 14, 10), skinM, 0, -.004, 0); wr.scale.set(.03, .03, .025); hand.add(wr);
-    for (let i = 0; i < 4; i++) { const fg = mesh(new THREE.CapsuleGeometry(.0075, .036 - Math.abs(i - 1.2) * .004, 3, 8), skinM, .024 - i * .016, -.098 + Math.abs(i - 1.5) * .006, -s * .004); fg.rotation.z = .15; hand.add(fg); }
-    const th = mesh(new THREE.CapsuleGeometry(.0085, .028, 3, 8), skinM, .03, -.056, -s * .014); th.rotation.z = .38; th.rotation.x = s * .2; hand.add(th);
+    const hand = buildHand(s, skinM, mesh, M); hand.position.y = -.236; L.b1.add(hand);
     arms.push({ sh: L.b0, el: L.b1, hand, s });
   }
 
@@ -365,9 +403,9 @@ export function makeFarmer(opt = {}) {
   // uszy
   for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(1, 12, 10), skinM, -.008, .0, s * .088); e.scale.set(.018, .028, .01); e.rotation.x = s * .25; head.add(e); }
   // oczy z powiekami i rzęsami
-  const lids = [], re = .0165;
+  const lids = [], re = .0178;
   for (const s of [-1, 1]) {
-    const a = s * .39, d = dirEA(.12, a), S = sculpt(d), n = nrm(S);
+    const a = s * .365, d = dirEA(.12, a), S = sculpt(d), n = nrm(S);
     const eg = new THREE.Group(); eg.position.copy(S).addScaledVector(n, -re * .62); eg.rotation.y = -a * .85; head.add(eg);
     const ball = mesh(new THREE.SphereGeometry(re, 24, 16), eyeM); ball.rotation.y = a * .85 - s * .05; ball.castShadow = false; eg.add(ball);
     const rl = re * 1.13;
@@ -416,5 +454,5 @@ export function makeFarmer(opt = {}) {
   }
   update(0, false, 0);
   function dispose() { disp.forEach(m => { m.map?.dispose(); m.dispose(); }); }
-  return { group: f, head, update, dispose };
+  return { group: f, head, update, dispose, hands: arms.map(a => a.hand), feet: legs.map(l => l.ankle) };
 }

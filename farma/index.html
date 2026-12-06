@@ -847,7 +847,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261206j').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js?v=20261207a').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */
