@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261207a';
+import * as TX from './tex.js?v=20261208a';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -34,10 +34,10 @@ const dirEA = (e, a) => new V(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e
 const nrm = p => new V(p.x / (RX * RX), p.y / (RY * RY), p.z / (RZ * RZ)).normalize();
 
 // --- tekstura twarzy (mapowanie sferyczne: α = azymut od przodu, e = wysokość) ---
-function faceTexture() {
+function faceTexture(scan) {
   const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const X = a => (.5 - a / (2 * Math.PI)) * W, Y = e => (.5 - e / Math.PI) * H, R = (a, b) => a + Math.random() * (b - a);
-  g.fillStyle = SKIN; g.fillRect(0, 0, W, H);
+  g.fillStyle = scan ? '#d6a493' : SKIN; g.fillRect(0, 0, W, H);
   // delikatne zróżnicowanie skóry
   for (let i = 0; i < 2500; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,240,230,.05)' : 'rgba(200,120,100,.04)'; g.beginPath(); g.arc(R(0, W), R(0, H), R(2, 10), 0, 7); g.fill(); }
   // rumieńce
@@ -76,7 +76,7 @@ function faceTexture() {
     const gr = g.createLinearGradient(0, y0 - 12, 0, y0 + 6); gr.addColorStop(0, HAIR[2]); gr.addColorStop(1, 'rgba(162,78,36,0)');
     g.fillStyle = HAIR[2]; g.fillRect(px, 0, 2, y0 - 10); g.fillStyle = gr; g.fillRect(px, y0 - 12, 2, 18);
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(scan ? scanFaceCanvas(c) : c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 function eyeTexture() {
   const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -270,12 +270,40 @@ function buildHand(s, skinM, mesh, M) {
   return h;
 }
 
+// --- prawdziwa twarz ze skanu 3D (KIRI Engine): kształt + kolor wypalone we współrzędnych sferycznych głowy ---
+const SCAN_CROP = [388,248,1269,758]; // x, y, szer., wys. wycinka koloru na teksturze 2048×1024
+let scanP = null, SCAN = null;
+export function loadScan(base = './gfx/') {
+  if (!scanP) scanP = Promise.all(['scan_shape.png?v=7', 'scan_face.jpg?v=7', 'scan_mask.png?v=7'].map(n => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = new URL(base + n, location.href).href; })))
+    .then(([sh, col, mk]) => { const c = document.createElement('canvas'); c.width = sh.width; c.height = sh.height; const g = c.getContext('2d'); g.drawImage(sh, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+      const n = c.width * c.height, R = new Float32Array(n), Wt = new Float32Array(n); for (let i = 0; i < n; i++) { R[i] = ((d[i * 4] << 8) | d[i * 4 + 1]) / 65535 * .25; Wt[i] = d[i * 4 + 2] / 255; }
+      SCAN = { w: c.width, h: c.height, R, Wt, col, mk }; return SCAN; }).catch(() => null);
+  return scanP;
+}
+function scanSample(a, e) { // dwuliniowo z siatki 512×256 (kolumna = .5 - a/2π, wiersz = .5 - e/π)
+  const { w, h, R, Wt } = SCAN, x = ((.5 - a / (2 * Math.PI)) * w - .5 + w) % w, y = Math.min(h - 1.001, Math.max(0, (.5 - e / Math.PI) * h - .5));
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, x1 = (x0 + 1) % w, i00 = y0 * w + x0, i10 = y0 * w + x1, i01 = (y0 + 1) * w + x0, i11 = (y0 + 1) * w + x1;
+  const L = A => (A[i00] * (1 - fx) + A[i10] * fx) * (1 - fy) + (A[i01] * (1 - fx) + A[i11] * fx) * fy;
+  return [L(R), L(Wt)];
+}
+function scanFaceCanvas(base) { // malowana twarz + kolor ze skanu nałożony przez maskę wagi
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d'); g.drawImage(base, 0, 0, 2048, 1024);
+  const m = document.createElement('canvas'); m.width = SCAN.mk.width; m.height = SCAN.mk.height; const mg = m.getContext('2d'); mg.drawImage(SCAN.mk, 0, 0);
+  const id = mg.getImageData(0, 0, m.width, m.height); for (let i = 0; i < id.data.length; i += 4) { id.data[i + 3] = id.data[i]; } mg.putImageData(id, 0, 0);
+  const t = document.createElement('canvas'); t.width = 2048; t.height = 1024; const tg = t.getContext('2d');
+  const [x, y, w, h] = SCAN_CROP; tg.drawImage(SCAN.col, x, y, w, h);
+  tg.globalCompositeOperation = 'destination-in'; tg.imageSmoothingEnabled = true; tg.drawImage(m, 0, 0, 2048, 1024);
+  g.drawImage(t, 0, 0); return c;
+}
 export function makeFarmer(opt = {}) {
   const low = !!opt.low;
   const disp = [];
   const M = (o) => { const m = new THREE.MeshStandardMaterial(o); disp.push(m); return m; };
   const skinM = new THREE.MeshPhysicalMaterial({ color: SKIN, roughness: .55, sheen: .35, sheenColor: new THREE.Color('#ff9a7a'), sheenRoughness: .5 }); disp.push(skinM);
-  const faceM = new THREE.MeshPhysicalMaterial({ map: faceTexture(), roughness: .55, sheen: .35, sheenColor: new THREE.Color('#ff9a7a'), sheenRoughness: .5 }); disp.push(faceM);
+  const useScan = !!SCAN && opt.scan !== false;
+  if (useScan) { skinM.color.set('#dcab9b'); skinM.sheen = .15; }
+  const faceM = new THREE.MeshPhysicalMaterial({ map: faceTexture(useScan), roughness: .55, sheen: .35, sheenColor: new THREE.Color('#ff9a7a'), sheenRoughness: .5 }); disp.push(faceM);
+  if (useScan) { faceM.sheen = .12; faceM.roughness = .62; }
   const O = OUTFITS[opt.outfit] || OUTFITS.ogrodniczki;
   const tex = (key, rx, ry) => { const t = clothTex(key); t.repeat.set(rx, ry); return t; };
   const dn = TX.denim(); const denimM = M({ map: dn.map, normalMap: dn.normalMap, roughness: .9, side: THREE.DoubleSide });
@@ -396,15 +424,17 @@ export function makeFarmer(opt = {}) {
   const neck = new THREE.Group(); neck.position.set(0, 1.5, 0); body.add(neck);
   const head = new THREE.Group(); head.position.set(.012, .105, 0); neck.add(head);
   {
-    const g = new THREE.SphereGeometry(1, 72, 54), P = g.attributes.position, d = new V();
-    for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)); const p = sculpt(d); P.setXYZ(i, p.x, p.y, p.z); }
+    const g = useScan ? new THREE.SphereGeometry(1, 220, 150) : new THREE.SphereGeometry(1, 72, 54), P = g.attributes.position, d = new V();
+    for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)); const p = sculpt(d);
+      if (useScan) { const [r, w] = scanSample(Math.atan2(d.z, d.x), Math.asin(Math.max(-1, Math.min(1, d.y)))); if (w > 0 && r > 0) p.lerp(d.clone().multiplyScalar(r), w); }
+      P.setXYZ(i, p.x, p.y, p.z); }
     g.computeVertexNormals(); head.add(mesh(g, faceM));
   }
   // uszy
-  for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(1, 12, 10), skinM, -.008, .0, s * .088); e.scale.set(.018, .028, .01); e.rotation.x = s * .25; head.add(e); }
+  if (!useScan) for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(1, 12, 10), skinM, -.008, .0, s * .088); e.scale.set(.018, .028, .01); e.rotation.x = s * .25; head.add(e); }
   // oczy z powiekami i rzęsami
   const lids = [], re = .0178;
-  for (const s of [-1, 1]) {
+  if (!useScan) for (const s of [-1, 1]) {
     const a = s * .365, d = dirEA(.12, a), S = sculpt(d), n = nrm(S);
     const eg = new THREE.Group(); eg.position.copy(S).addScaledVector(n, -re * .62); eg.rotation.y = -a * .85; head.add(eg);
     const ball = mesh(new THREE.SphereGeometry(re, 24, 16), eyeM); ball.rotation.y = a * .85 - s * .05; ball.castShadow = false; eg.add(ball);
