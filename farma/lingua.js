@@ -114,7 +114,7 @@
     'Ta roślina zwiędła, farmerze — oczyść grządkę motyką': 'Haec planta marcuit, agricola — purga areolam ligone', 'Ulepszenie kupione · +10 XP': 'Instrumentum emptum · +10 XP',
     'Za mało Juleczek na ten strój': 'Iuliolae ad hanc vestem desunt', 'Za mało Juleczek': 'Iuliolae desunt', 'Tu już coś posiano': 'Hic iam aliquid satum est', 'Już zaorane': 'Iam aratum est',
     'Najpierw posiej nasiona, potem podlej': 'Primum semina sere, deinde riga', 'Zobacz farmę w 3D': 'Vide villam in 3D', 'Świąteczna muzyka': 'Musica Natalicia',
-    'zarośnięta ruina po dziadku': 'ruina inculta ab avo relicta', 'Farma Julii w 3D': 'Villa Iuliae in 3D', 'Podejdź do farmerki': 'Accede ad agricolam',
+    'zarośnięta ruina po dziadku': 'ruina inculta ab avo relicta', 'Farma Julii w 3D': 'Villa Iuliae in 3D', 'Podejdź do farmerki': 'Accede ad agricolam', 'Kaczuchy': 'Saltatio anaticula', 'Pajacyki': 'Saltus histrionici', 'Balet': 'Ballatio', 'Tańcz': 'Salta', 'Taniec': 'Saltatio', 'Odgłosy': 'Soni', 'Muzyka': 'Musica',
     'Zamknij widok 3D': 'Claude conspectum 3D', 'Zmień strój': 'Muta vestem', 'Zmień strój farmerki': 'Muta vestem agricolae',
     'Przeciągnij, żeby obracać · dwa palce lub kółko myszy: przybliż · stuknij coś, żeby zobaczyć nazwę': 'Trahe ut vertas · duo digiti aut rota muris: appropinqua · tange aliquid ut nomen videas',
     'To urządzenie nie obsługuje grafiki 3D.': 'Hoc instrumentum graphicam 3D non sustinet.', 'Kup nowe stroje w garderobie (Sklep)': 'Eme novas vestes in vestiario (Taberna)',
@@ -200,6 +200,7 @@
     [/^Gotowe: (\d+)× (.+)!$/, m => `Parata: ${m[1]}× ${nm(m[2])}!`], [/^Gotowe: (.+)!$/, m => `Paratum: ${nm(m[1])}!`],
     [/^Sad owocowy z pierwszym drzewkiem: (.+)$/, m => `Pomarium cum prima arbuscula: ${nm(m[1])}`],
     [/^Strój: (.+)$/, m => `Vestis: ${nm(m[1])}`],
+    [/^Taniec: (.+)$/, m => `Saltatio: ${nm(m[1])}`],
     [/^(.+) \((.+)\)$/, m => `${T(m[1])} (${nm(m[2])})`],
     [/^(\d+)× (.+)$/, m => `${m[1]}× ${nm(m[2])}`], [/^(.+) ×(\d+)$/, m => `${nm(m[1])} ×${m[2]}`]
   ];

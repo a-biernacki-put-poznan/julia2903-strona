@@ -2,11 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261209b';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261209b';
-import * as TX from './gfx/tex.js?v=20261209b';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261209b';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261209b';
+import { makePost } from './gfx/post.js?v=20261209c';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261209c';
+import * as TX from './gfx/tex.js?v=20261209c';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261209c';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261209c';
 
 let active = null;
 
@@ -37,7 +37,7 @@ function build(G) {
 #f3d .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 18px Nunito,system-ui,sans-serif}
 </style>
 <div class="load">Buduję farmę w 3D…</div>
-<div class="top"><span>Farma Julii w 3D</span><button type="button" data-m aria-label="Świąteczna muzyka" title="Muzyka">🎵</button><button type="button" data-s aria-label="Odgłosy w tle" title="Odgłosy">🔊</button><button type="button" data-o aria-label="Zmień strój farmerki" title="Zmień strój">👗</button><button type="button" data-f aria-label="Podejdź do farmerki" title="Podejdź do farmerki">👩‍🌾</button><button type="button" data-x aria-label="Zamknij widok 3D">✕</button></div>
+<div class="top"><span>Farma Julii w 3D</span><button type="button" data-m aria-label="Świąteczna muzyka" title="Muzyka">🎵</button><button type="button" data-s aria-label="Odgłosy w tle" title="Odgłosy">🔊</button><button type="button" data-d aria-label="Taniec" title="Tańcz">💃</button><button type="button" data-o aria-label="Zmień strój farmerki" title="Zmień strój">👗</button><button type="button" data-f aria-label="Podejdź do farmerki" title="Podejdź do farmerki">👩‍🌾</button><button type="button" data-x aria-label="Zamknij widok 3D">✕</button></div>
 <div class="hint">Przeciągnij, żeby obracać · dwa palce lub kółko myszy: przybliż · stuknij coś, żeby zobaczyć nazwę</div>
 <div class="lab"></div>`;
   document.body.appendChild(ov);
@@ -641,11 +641,11 @@ gl_FragColor=vec4(c,1.);}`
   }
 
   /* ---------- farmerka chodząca po farmie ---------- */
-  let farmer, farmerRoot, setOutfit3d, greet = () => {}, disposed = false;
+  let farmer, farmerRoot, setOutfit3d, greet = () => {}, danceCtl = null, disposed = false;
   {
     const f = new THREE.Group(); f.userData.label = 'Farmerka'; farmerRoot = f;
     const build = k => { if (farmer) { f.remove(farmer.group); farmer.group.traverse(o => o.geometry?.dispose()); farmer.dispose(); }
-      farmer = makeFarmer({ low: LOW, outfit: k }); if (G.xmas && k !== 'cesarz') hat(farmer.head, -.025, .098, 0, .66, -.18); farmer.group.position.y = .038; f.add(farmer.group); ov.__farmerObj = farmer; }; // stopy nad żwirem ścieżki
+      farmer = makeFarmer({ low: LOW, outfit: k }); if (G.xmas && k !== 'cesarz') hat(farmer.head, -.025, .098, 0, .66, -.18); farmer.group.position.y = .038; f.add(farmer.group); ov.__farmerObj = farmer; if (danceCtl?.on) farmer.dance(danceCtl.k); }; // stopy nad żwirem ścieżki
     build(G.outfit || 'ogrodniczki'); setOutfit3d = build;
     loadScan().then(sc => { if (sc && !disposed) build(G.outfit || 'ogrodniczki'); }); // prawdziwa twarz ze skanu, gdy się wczyta
     scene.add(f); pickables.push(f); ov.__farmer = f;
@@ -658,8 +658,14 @@ gl_FragColor=vec4(c,1.);}`
       let muted = false; try { muted = localStorage.getItem('farma-odglosy') === '0'; } catch (e) {}
       if (!muted) { try { voice?.pause(); voice = new Audio('snd/julia' + (i + 1) + '.mp3?v=1'); voice.volume = 1; voice.play().catch(() => {}); } catch (e) {} }
       const d = Math.max(2.4, VOICES[i] + .9); greetT = d; wait = Math.max(wait, d + .3); farmer.wave(d); };
+    // taniec: zatrzymuje się twarzą do kamery, co ~10 s zmienia taniec
+    danceCtl = { on: false, k: -1, t: 0,
+      start() { this.on = true; this.k = (this.k + 1) % farmer.DANCES.length; this.t = 0; return farmer.dance(this.k); },
+      stop() { this.on = false; farmer.stopDance(); wait = 1; } };
     animated.push(dt => {
       let walking = false;
+      if (danceCtl.on) { danceCtl.t += dt; wait = Math.max(wait, .5); if (danceCtl.t > 10) { danceCtl.t = 0; danceCtl.k = (danceCtl.k + 1) % farmer.DANCES.length; danceCtl.onName?.(farmer.dance(danceCtl.k)); }
+        const want = Math.atan2(-(camera.position.z - f.position.z), camera.position.x - f.position.x); let dr = want - f.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); f.rotation.y += dr * Math.min(1, dt * 3); }
       if (greetT > 0) { greetT -= dt; const want = Math.atan2(-(camera.position.z - f.position.z), camera.position.x - f.position.x); let dr = want - f.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); f.rotation.y += dr * Math.min(1, dt * 5); }
       if (wait > 0) wait -= dt;
       else {
@@ -717,6 +723,11 @@ gl_FragColor=vec4(c,1.);}`
       controls.target.copy(fT); camera.position.copy(fT).addScaledVector(dir, 3.6); prevT.copy(fT); }
     else { controls.minDistance = 8; } };
   fBtn.onclick = () => { setFollow(!follow); if (follow) greet(); };
+  { const dBtn = ov.querySelector('[data-d]'), ttl = ov.querySelector('.top span'); let tt;
+    const say = n => { ttl.textContent = 'Taniec: ' + n; clearTimeout(tt); tt = setTimeout(() => ttl.textContent = 'Farma Julii w 3D', 2500); };
+    danceCtl.onName = say;
+    dBtn.onclick = () => { if (danceCtl.on) { danceCtl.stop(); dBtn.style.background = ''; ttl.textContent = 'Farma Julii w 3D'; return; }
+      say(danceCtl.start()); dBtn.style.background = '#f2b632'; if (!follow) setFollow(true); }; }
   // muzyka i odgłosy: te same przełączniki co w widoku 2D
   [['[data-m]', 'mus'], ['[data-s]', 'odg']].forEach(([sel, id]) => { const b = ov.querySelector(sel), src = document.getElementById(id); if (!b) return;
     const sync = () => { if (!src || src.hidden) { b.style.display = 'none'; return; } b.style.display = ''; b.textContent = src.textContent; b.style.opacity = src.classList.contains('off') ? '.55' : ''; };

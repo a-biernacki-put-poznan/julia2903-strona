@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261209b';
+import * as TX from './tex.js?v=20261209c';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -463,6 +463,32 @@ export function makeFarmer(opt = {}) {
   let blinkT = 2 + Math.random() * 3, blink = 0, lookT = 0, look = 0, lookTo = 0, time = 0, waveT = 0, waveD = 1;
   // machanie prawą ręką (prawa strona postaci patrzącej w +x to +z, czyli s = 1)
   function wave(d = 2.6) { waveD = Math.max(1, d); waveT = waveD; }
+  // --- tańce: każda funkcja dostaje czas t [s] i zwraca pozę ---
+  // ręka: ax = odwiedzenie w bok, fz = uniesienie w przód, ty = skręt ramienia, el = zgięcie łokcia
+  // noga: h = biodro w przód, k = kolano (ujemne = zgięte), ax = w bok, an = stopa (ujemne = na palcach)
+  const sm = x => x * x * (3 - 2 * x), sq = (x, e = 6) => Math.tanh(Math.sin(x) * e) / Math.tanh(e), PI = Math.PI;
+  const R = (ax = .09, fz = 0, ty = 0, el = .2) => ({ ax, fz, ty, el }), Lg = (h = 0, k = 0, ax = 0, an = 0) => ({ h, k, ax, an });
+  const DANCES = [
+    { n: 'Disco', bpm: 116, f: b => { const up = sm(.5 + .5 * sq(b * PI / 2)), bo = Math.abs(Math.sin(b * PI)); // wskazywanie w górę i w dół jak w latach 70.
+      return { arms: [R(.5, -.2, 0, 1.3), R(.25 + up * 2.0, .5 - up * .2, 0, .1)], legs: [Lg(.12 + bo * .1, -.25 * bo, .06), Lg(.05, -.08 * bo, .1)], rx: Math.sin(b * PI) * .05, ry: .15 + up * -.1, nz: bo * .08, nx: Math.sin(b * PI) * .08 }; } },
+    { n: 'Kaczuchy', bpm: 124, f: b => { const ph = Math.floor(b / 4) % 4, q = b * PI * 2;
+      if (ph === 0) { const o = Math.sin(q) * .12; return { arms: [R(.05, 1.35 + o, 0, .15), R(.05, 1.35 - o, 0, .15)], legs: [Lg(.05, -.1), Lg(.05, -.1)], nz: o * .5 }; } // dzióbki
+      if (ph === 1) { const fl = .5 + .5 * Math.sin(q); return { arms: [R(.35 + fl * .75, .15, 0, 2.5), R(.35 + fl * .75, .15, 0, 2.5)], legs: [Lg(.08, -.15), Lg(.08, -.15)], nz: fl * .05 }; } // skrzydełka
+      if (ph === 2) { const w = Math.sin(q); return { arms: [R(.4, .6, 1.2, 2.2), R(.4, .6, 1.2, 2.2)], legs: [Lg(.55, -1.0, .12), Lg(.55, -1.0, .12)], rx: w * .12, ry: w * .1 }; } // kuper w dół
+      const c = sm(.5 + .5 * Math.sin(q)); return { arms: [R(.35 - c * .5, 1.25, 0, .25), R(.35 - c * .5, 1.25, 0, .25)], legs: [Lg(.05, -.1), Lg(.05, -.1)], nz: c * .06 }; } }, // klaskanie
+    { n: 'Twist', bpm: 132, f: b => { const w = Math.sin(b * PI), d = .5 + .2 * Math.sin(b * PI / 4);
+      return { arms: [R(.35, .3 + w * .5, 0, 1.5), R(.35, .3 - w * .5, 0, 1.5)], legs: [Lg(d, -d * 1.6, .05, -.1), Lg(d - .1, -d * 1.4, .05, -.1)], ry: w * .4, rx: w * .04, nz: .05 }; } },
+    { n: 'Pajacyki', bpm: 110, f: b => { const o = sm(.5 - .5 * Math.cos(b * PI)), j = Math.abs(Math.sin(b * PI));
+      return { arms: [R(.1 + o * 2.65, .1, 0, .15), R(.1 + o * 2.65, .1, 0, .15)], legs: [Lg(.06, -.12 * (1 - j), .03 + o * .22, -.3 * j), Lg(.06, -.12 * (1 - j), .03 + o * .22, -.3 * j)], y: j * .1 - .015 }; } },
+    { n: 'Robot', bpm: 100, f: b => { const st = Math.floor(b) % 8, P = [[0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [0, -1], [0, 0]][st], fr = b % 1, e = fr < .2 ? sm(fr / .2) : 1, P0 = [[0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [0, -1], [0, 0]][(st + 7) % 8], a = P0[0] + (P[0] - P0[0]) * e, c = P0[1] + (P[1] - P0[1]) * e;
+      return { arms: [R(.25, .1 + c * .9, 0, 1.57 - c * .5), R(.25, .1 + a * .9, 0, 1.57 - a * .5)], legs: [Lg(.03, -.06), Lg(.03, -.06)], ry: a * .3, nx: c * .25, nz: -a * .1 }; } },
+    { n: 'Balet', bpm: 90, f: b => { const ph = b % 8, spin = ph < 4 ? sm(ph / 4) : 1, ar = ph < 4 ? 1 : sm(Math.min(1, (8 - ph) / 1.2));
+      return { arms: [R(.3 + ar * 2.25, .25, 0, .7), R(.3 + ar * 2.25, .25, 0, .7)], legs: ph < 4 ? [Lg(.02, -.02, 0, -.55), Lg(.25, -.9, .2, -.55)] : [Lg(.02, 0, 0, -.2), Lg(-.55 * (1 - ar) - .15, -.05, .05, -.4)], spin: spin * PI * 2 * 2, y: ph < 4 ? .05 : .02, nz: ph < 4 ? -.05 : -.15 }; } }
+  ];
+  let danceK = -1, danceT = 0, danceW = 0, spinY = 0;
+  function dance(k) { danceK = ((k % DANCES.length) + DANCES.length) % DANCES.length; danceT = 0; return DANCES[danceK].n; }
+  function stopDance() { danceK = -1; }
+  const A_ = .41, B_ = .36, lift = (h, k) => (A_ + B_) - (A_ * Math.cos(h) + B_ * Math.cos(h + k));
   function update(dt, walking, ph) {
     time += dt;
     const w = walking ? 1 : 0;
@@ -480,6 +506,19 @@ export function makeFarmer(opt = {}) {
       }
     }
     if (waveT > 0) waveT = Math.max(0, waveT - dt);
+    // taniec nakładany na zwykłą pozę z płynnym wejściem i wyjściem
+    danceW = Math.max(0, Math.min(1, danceW + (danceK >= 0 ? dt : -dt) * 2.5));
+    if (danceK >= 0) danceT += dt;
+    if (danceW > 0) {
+      const D = DANCES[Math.max(0, danceK)], P = D.f(danceT * D.bpm / 60), k = sm(danceW), lp = (o, key, v) => { o[key] += (v - o[key]) * k; };
+      for (let i = 0; i < 2; i++) { const s2 = i ? 1 : -1, A = arms[i], a = P.arms[i], L = legs[i], l = P.legs[i];
+        lp(A.sh.rotation, 'x', -s2 * a.ax); lp(A.sh.rotation, 'y', -s2 * a.ty); lp(A.sh.rotation, 'z', a.fz); lp(A.el.rotation, 'z', a.el);
+        lp(L.hip.rotation, 'x', -s2 * l.ax); lp(L.hip.rotation, 'z', l.h); lp(L.knee.rotation, 'z', l.k); lp(L.ankle.rotation, 'z', -(l.h + l.k) + l.an); }
+      const drop = Math.min(lift(P.legs[0].h, P.legs[0].k) * Math.cos(P.legs[0].ax), lift(P.legs[1].h, P.legs[1].k) * Math.cos(P.legs[1].ax));
+      lp(body.position, 'y', (P.y || 0) - drop - (A_ + B_) * (1 - Math.cos(Math.max(P.legs[0].ax, P.legs[1].ax))) * .5);
+      lp(body.rotation, 'y', P.ry || 0); lp(body.rotation, 'x', P.rx || 0); lp(neck.rotation, 'z', P.nz || 0); lp(neck.rotation, 'x', P.nx || 0);
+      if (danceK >= 0) spinY = P.spin || 0; f.rotation.y = spinY * k;
+    } else { body.rotation.x = 0; neck.rotation.x = 0; for (const L of legs) L.hip.rotation.x = 0; f.rotation.y = 0; spinY = 0; }
     body.position.y = w ? Math.abs(Math.cos(ph)) * .025 - .01 : 0;
     body.rotation.y = w ? Math.sin(ph) * .05 : 0;
     const br = Math.sin(time * 1.6) * .5 + .5; body.children[0].scale.x = 1 + br * .004;
@@ -492,5 +531,5 @@ export function makeFarmer(opt = {}) {
   }
   update(0, false, 0);
   function dispose() { disp.forEach(m => { m.map?.dispose(); m.dispose(); }); }
-  return { group: f, head, update, wave, get waving() { return waveT > 0; }, dispose, hands: arms.map(a => a.hand), feet: legs.map(l => l.ankle) };
+  return { group: f, head, update, wave, dance, stopDance, DANCES: DANCES.map(d => d.n), get dancing() { return danceK >= 0; }, get waving() { return waveT > 0; }, dispose, hands: arms.map(a => a.hand), feet: legs.map(l => l.ankle) };
 }
