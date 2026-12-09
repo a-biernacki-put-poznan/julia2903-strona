@@ -114,7 +114,7 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 </head>
 <body>
 <div class="wrap">
-  <h1>Na farmie Julii <button id="mus" class="mus" type="button" aria-label="Świąteczna muzyka" hidden>🎵</button></h1>
+  <h1>Na farmie Julii <button id="mus" class="mus" type="button" aria-label="Świąteczna muzyka" hidden>🎵</button><button id="odg" class="mus" type="button" aria-label="Odgłosy w tle" title="Odgłosy w tle">🔊</button></h1>
   <div class="scene" id="scene"></div>
   <div class="hud" id="hud"></div>
   <div class="box"><div class="field" id="field"></div></div>
@@ -885,6 +885,23 @@ $('mus').onclick=e=>{e.stopPropagation();if(Music.on){Music.stop();try{localStor
 document.addEventListener('pointerdown',()=>{if(xmasNow()&&musWanted()&&!Music.on){Music.start();musUi()}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Music.on){Music.stop();Music.paused=true}}else if(Music.paused&&xmasNow()&&musWanted()){Music.paused=false;Music.start()}musUi()});
 musUi();
+
+/* ---------- odgłosy w tle: losowy dźwięk co 10–15 s ---------- */
+const Odg=(()=>{const KEY='farma-odglosy',N=4;let ac=null,gain=null,bufs=[],tm=null,last=-1,loading=null;
+ const wanted=()=>{try{return localStorage.getItem(KEY)!=='0'}catch(e){return true}};
+ function load(){if(loading)return loading;loading=Promise.all(Array.from({length:N},(_,i)=>fetch('snd/glos'+(i+1)+'.mp3?v=1').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).catch(()=>null))).then(a=>{bufs=a.filter(Boolean)});return loading}
+ function play(){if(!ac||!bufs.length||document.hidden)return;let i;do{i=Math.floor(Math.random()*bufs.length)}while(bufs.length>1&&i===last);last=i;
+  const src=ac.createBufferSource();src.buffer=bufs[i];src.connect(gain);src.start()}
+ function plan(){clearTimeout(tm);tm=setTimeout(()=>{play();plan()},10000+Math.random()*5000)}
+ return{wanted,get on(){return!!tm},
+  start(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();gain=ac.createGain();gain.gain.value=.75;gain.connect(ac.destination)}
+   ac.resume();load();if(!tm)plan()}catch(e){}},
+  stop(){clearTimeout(tm);tm=null},
+  set(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}v?this.start():this.stop()}}})();
+function odgUi(){const b=$('odg');const on=Odg.wanted();b.textContent=on?'🔊':'🔈';b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on?'true':'false')}
+$('odg').onclick=e=>{e.stopPropagation();Odg.set(!Odg.wanted());odgUi()};
+document.addEventListener('pointerdown',()=>{if(Odg.wanted()&&!Odg.on)Odg.start()},true);
+odgUi();window.__odg=Odg;
 
 $('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){const r=harvest(i,1);n+=r[0];x+=r[1]}});if(n)toast(`Zebrano ${n} plonów · +${x} XP`);render()};
 
