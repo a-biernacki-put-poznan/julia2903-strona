@@ -149,7 +149,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <li><span class="chip x">C</span> tej litery nie ma w słowie (albo wszystkie jej wystąpienia zostały już oznaczone).</li>
   </ul>
   <p><b>Słowo dnia</b> jest jedno dla wszystkich i zmienia się o północy. <b>Losowe słowo</b> pozwala grać bez limitu – po każdej partii możesz wylosować kolejne.</p>
-  <p>Wpisane słowo musi istnieć – gra sprawdza je w słowniku SJP (<span class="note">sjp.pl</span>, razem z odmienionymi formami). Słownik jest pobierany przy pierwszym uruchomieniu i zapamiętywany w przeglądarce.</p>
+  <p>Wpisane słowo musi istnieć – gra sprawdza je w słowniku SJP (<span class="note">sjp.pl</span>, razem z odmienionymi formami). Słownik (ponad 28 tysięcy słów z 5 liter, źródło: <span class="note">sjp.pl</span>) jest częścią strony i zapamiętuje się w przeglądarce.</p>
   <p class="note">Postęp i statystyki są zapisywane w tej przeglądarce, a po zalogowaniu (☁️ u góry) także w chmurze – na wszystkich Twoich urządzeniach.</p>
 </div></dialog>
 
@@ -229,7 +229,7 @@ function readDictCache(){
   } catch (e) { return null; }
 }
 function writeDictCache(set){ try { localStorage.setItem(DICT_KEY, Array.from(set).join(" ")); } catch (e) {} }
-const DICT_URLS = [DICT_URL, "https://cdn.jsdelivr.net/gh/kamilmielnik/scrabble-dictionaries@master/polish/sjp.txt"];
+const DICT_URLS = ["slowa.txt?v=1", DICT_URL, "https://cdn.jsdelivr.net/gh/kamilmielnik/scrabble-dictionaries@master/polish/sjp.txt"];
 let attempts = 0;
 function why(err){
   const m = String((err && err.message) || err);
@@ -251,7 +251,7 @@ async function fetchDict(progress){
 async function loadDict(file){
   attempts++;
   dictState = "loading";
-  const label = attempts > 1 ? "Próbuję ponownie… (próba " + attempts + ")" : "Wczytuję słownik… (tylko za pierwszym razem)";
+  const label = attempts > 1 ? "Próbuję ponownie… (próba " + attempts + ")" : "Wczytuję słownik…";
   showDict(label);
   const t0 = Date.now();
   const progress = b => showDict(label.split("…")[0] + "… " + Math.round(b/1048576) + " MB");
