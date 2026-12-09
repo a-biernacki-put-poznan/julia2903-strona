@@ -142,14 +142,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="dlg-rules"><div class="dlg">
   <button class="icon-btn close" data-close aria-label="Zamknij">✕</button>
   <h2>Jak grać?</h2>
-  <p>Odgadnij ukryte słowo w <b>7 próbach</b>. Każda próba to 5-literowe polskie słowo. Po zatwierdzeniu (Enter) litery zmienią kolor:</p>
+  <p>Odgadnij ukryte słowo w <b>7 próbach</b>. Każda próba to 5-literowy polski rzeczownik w liczbie pojedynczej i mianowniku (np. <i>kwiat</i>, <i>rzeka</i>, ale nie <i>kwiaty</i> ani <i>rzeki</i>). Po zatwierdzeniu (Enter) litery zmienią kolor:</p>
   <ul>
     <li><span class="chip g">A</span> litera jest na właściwym miejscu,</li>
     <li><span class="chip y">B</span> litera jest w słowie, ale na innym miejscu,</li>
     <li><span class="chip x">C</span> tej litery nie ma w słowie (albo wszystkie jej wystąpienia zostały już oznaczone).</li>
   </ul>
   <p><b>Słowo dnia</b> jest jedno dla wszystkich i zmienia się o północy. <b>Losowe słowo</b> pozwala grać bez limitu – po każdej partii możesz wylosować kolejne.</p>
-  <p>Wpisane słowo musi istnieć – gra sprawdza je w słowniku SJP (<span class="note">sjp.pl</span>, razem z odmienionymi formami). Słownik (ponad 28 tysięcy słów z 5 liter, źródło: <span class="note">sjp.pl</span>) jest częścią strony i zapamiętuje się w przeglądarce.</p>
+  <p>Wpisane słowo musi istnieć – gra sprawdza je we wbudowanym słowniku (ok. 4504 rzeczowników z 5 liter; źródła: <span class="note">sjp.pl</span> i słownik morfologiczny Morfologik).</p>
   <p class="note">Postęp i statystyki są zapisywane w tej przeglądarce, a po zalogowaniu (☁️ u góry) także w chmurze – na wszystkich Twoich urządzeniach.</p>
 </div></dialog>
 
@@ -168,7 +168,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 "use strict";
 const LEN = 5, TRIES = 7;
 const ALPHA = /^[a-ząćęłńóśźż]$/;
-const WORDS = "aktor akwen alarm album alibi amant anons arena armia atlas awans bajka balet balon banan banda baner bania barek barka baron barwa basen bawół bazar belka beret bilet biuro blask bluza brama brzeg budka budyń bufet burak burza butla bułka cegła chata chleb chrom chłód ciało ciecz cisza cyfra cytat czoło człon dawka deska dobro dolar domek dowód dozór drzwi dukat dusza dycha dynia dywan dzban dzień dziób dźwig fajka farba filar finał firma flaga flaki flirt forma fotel futro gadać gałąź glina gmach godło grosz grota groza gruby grupa grypa grzyb gwizd gęsty głowa hasło hałas hotel humor iskra jacht jajko jasny jazda jodła jutro kabel kadra kajak kalka kanał karma karta kasza kawał kiosk klasa klucz kobra kocur kolej kolor komin konto kopia korba koszt kozak krach krata kreda krowa krzak krzyk kubek kucyk kufel kujon kukła kupon kurek kusza kwiat kwota kółko kącik kłoda lalka lampa latać magia marka marsz masło mazak medal miara miecz miska mleko model mokry morze motor motyl mucha mural muzyk mydło młody nabój nafta nagły nakaz napój narty nauka nałóg nerka nerwy niebo nitka notes nożyk numer nurek obiad obraz obrus ocean ogień ogród okres omlet opera opona orzeł osioł osoba ostry owies pajac pająk palec panel pasek pasta pasza patyk pałac pchła pedał piach piana pigwa pilot pirat pisak piwko piłka plama plaża plecy podać pokój pomoc potop powód powóz pozew praca prawo proch proza pudło punkt pusty puzon pycha pytać płaca płyta rabat racja radio rampa rejon rekin rower rumak rybak rynek rzecz rzeka rzepa sakwa salon sanki sarna seans serce serek sesja siano silos skala skarb sklep skóra sosna sport sroka stado stary strop strój sufit sukno susza syfon synek szafa szara szkło szlak szpak sztab szyba szyna słoik słoma słowo tabor talia tasak taśma tekst temat tenis teren topór torba trasa trawa tunel tuzin tytuł ulica umysł wafel wagon wanna warta wawóz wełna wiara wiatr widok wieko wiele wieża winda wizja wojna wolny worek wrona wrota wstyd wujek wyjść wyraz wzrok wódka wątek zając zakaz zamek zapał zasób zawód zbiór zboże zebra zegar zimno zioło zorza zwrot złoto łapać łowca łyżka łódka ściek śliwa śnieg śpiew środa świat żebro żuraw żywot żółty".split(" ");      // słowa, które mogą zostać wylosowane jako hasło
+const WORDS = "aktor akwen alarm album alibi amant anons arena armia atlas awans bajka balet balon banan banda baner bania barek barka baron barwa basen bawół bazar belka beret bilet biuro blask bluza brama brzeg budka budyń bufet burak burza butla bułka cegła chata chleb chrom chłód ciało ciecz cisza cyfra cytat czoło człon dawka deska dobro dolar domek dowód dozór dukat dusza dycha dynia dywan dzban dzień dziób dźwig fajka farba filar finał firma flaga flirt forma fotel futro gałąź glina gmach godło grosz grota groza gruby grupa grypa grzyb gwizd głowa hasło hałas hotel humor iskra jacht jajko jazda jodła jutro kabel kadra kajak kalka kanał karma karta kasza kawał kiosk klasa klucz kobra kocur kolej kolor komin konto kopia korba koszt kozak krach krata kreda krowa krzak krzyk kubek kucyk kufel kujon kukła kupon kurek kusza kwiat kwota kółko kącik kłoda lalka lampa magia marka marsz masło mazak medal miara miecz miska mleko model morze motor motyl mucha mural muzyk mydło młody nabój nafta nakaz napój nauka nałóg nerka niebo nitka notes nożyk numer nurek obiad obraz obrus ocean ogień ogród okres omlet opera opona orzeł osioł osoba owies pajac pająk palec panel pasek pasta pasza patyk pałac pchła pedał piach piana pigwa pilot pirat pisak piwko piłka plama plaża pokój pomoc potop powód powóz pozew praca prawo proch proza pudło punkt puzon pycha płaca płyta rabat racja radio rampa rejon rekin rower rumak rybak rynek rzecz rzeka rzepa sakwa salon sarna seans serce serek sesja siano silos skala skarb sklep skóra sosna sport sroka stado stary strop strój sufit sukno susza syfon synek szafa szkło szlak szpak sztab szyba szyna słoik słoma słowo tabor talia tasak taśma tekst temat tenis teren topór torba trasa trawa tunel tuzin tytuł ulica umysł wafel wagon wanna warta wąwóz wełna wiara wiatr widok wieko wieża winda wizja wojna wolny worek wrona wstyd wujek wyraz wzrok wódka wątek zając zakaz zamek zapał zasób zawód zbiór zboże zebra zegar zimno zioło zorza zwrot złoto łowca łyżka łódka ściek śliwa śnieg śpiew środa świat żebro żuraw żywot".split(" ");      // słowa, które mogą zostać wylosowane jako hasło
 const ANSWERS = new Set(WORDS);
 const STORE = "slowko-v1";
 const KB_ROWS = [
@@ -191,7 +191,7 @@ if (!Array.isArray(saved.stats.random.dist) || saved.stats.random.dist.length !=
 
 /* ---------- słownik: sprawdzanie, czy wpisane słowo istnieje ---------- */
 const DICT_URL = "https://raw.githubusercontent.com/kamilmielnik/scrabble-dictionaries/refs/heads/master/polish/sjp.txt";
-const DICT_KEY = "slowko-dict-v1";
+const DICT_KEY = "slowko-dict-v2";
 const WORD5 = /^[a-ząćęłńóśźż]{5}$/;
 let dict = null;            // Set 5-literowych słów
 let dictState = "loading";  // loading | ready | failed
@@ -225,11 +225,11 @@ async function ingest(stream, onProgress){
 function readDictCache(){
   try {
     const s = localStorage.getItem(DICT_KEY); if (!s) return null;
-    const arr = s.split(" "); return arr.length > 1000 ? new Set(arr) : null;
+    const arr = s.split(" "); return arr.length > 500 ? new Set(arr) : null;
   } catch (e) { return null; }
 }
 function writeDictCache(set){ try { localStorage.setItem(DICT_KEY, Array.from(set).join(" ")); } catch (e) {} }
-const DICT_URLS = ["slowa.txt?v=1", DICT_URL, "https://cdn.jsdelivr.net/gh/kamilmielnik/scrabble-dictionaries@master/polish/sjp.txt"];
+const DICT_URLS = ["slowa.txt?v=2"];
 let attempts = 0;
 function why(err){
   const m = String((err && err.message) || err);
@@ -242,7 +242,7 @@ async function fetchDict(progress){
       const r = await fetch(url);
       if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
       const set = await ingest(r.body, progress);
-      if (set.size < 1000) throw new Error("to nie wygląda na słownik");
+      if (set.size < 500) throw new Error("to nie wygląda na słownik");
       return set;
     } catch (err) { const w = why(err); if (problems.indexOf(w) < 0) problems.push(w); }
   }
@@ -259,7 +259,7 @@ async function loadDict(file){
     let set;
     if (file){
       set = await ingest(file.stream ? file.stream() : new Response(file).body, progress);
-      if (set.size < 1000) throw new Error("to nie wygląda na słownik");
+      if (set.size < 500) throw new Error("to nie wygląda na słownik");
     } else set = await fetchDict(progress);
     dict = set; dictState = "ready"; writeDictCache(set); showDict("");
     toast("Słownik wczytany (" + set.size.toLocaleString("pl-PL") + " słów)", 2200);
