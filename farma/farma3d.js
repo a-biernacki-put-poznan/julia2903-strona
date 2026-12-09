@@ -2,11 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261208a';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261208a';
-import * as TX from './gfx/tex.js?v=20261208a';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261208a';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261208a';
+import { makePost } from './gfx/post.js?v=20261209a';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261209a';
+import * as TX from './gfx/tex.js?v=20261209a';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261209a';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261209a';
 
 let active = null;
 
@@ -30,13 +30,14 @@ function build(G) {
 #f3d canvas{display:block;width:100%;height:100%}
 #f3d .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:linear-gradient(rgba(0,0,0,.45),transparent);color:#fff;font:600 20px Fredoka,system-ui,sans-serif;pointer-events:none}
 #f3d .top span{flex:1;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+@media (max-width:460px){#f3d .top{gap:6px;font-size:15px;padding-left:10px;padding-right:8px}#f3d .top span{line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#f3d .top button{min-width:40px;min-height:40px;width:40px;height:40px;font-size:17px;flex:0 0 auto}}
 #f3d button{pointer-events:auto;border:0;border-radius:14px;min-width:46px;min-height:46px;font:800 20px Nunito,system-ui,sans-serif;background:rgba(255,250,240,.92);color:#2e2216;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #f3d .hint{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(30,22,14,.72);color:#fff;font:700 13px Nunito,system-ui,sans-serif;padding:8px 14px;border-radius:12px;text-align:center;max-width:92vw;transition:opacity .4s;pointer-events:none}
 #f3d .lab{position:absolute;transform:translate(-50%,-120%);background:#fffaf1;color:#2e2216;font:800 14px Nunito,system-ui,sans-serif;padding:7px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;display:none}
 #f3d .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 18px Nunito,system-ui,sans-serif}
 </style>
 <div class="load">Buduję farmę w 3D…</div>
-<div class="top"><span>Farma Julii w 3D</span><button type="button" data-o aria-label="Zmień strój farmerki" title="Zmień strój">👗</button><button type="button" data-f aria-label="Podejdź do farmerki" title="Podejdź do farmerki">👩‍🌾</button><button type="button" data-x aria-label="Zamknij widok 3D">✕</button></div>
+<div class="top"><span>Farma Julii w 3D</span><button type="button" data-m aria-label="Świąteczna muzyka" title="Muzyka">🎵</button><button type="button" data-s aria-label="Odgłosy w tle" title="Odgłosy">🔊</button><button type="button" data-o aria-label="Zmień strój farmerki" title="Zmień strój">👗</button><button type="button" data-f aria-label="Podejdź do farmerki" title="Podejdź do farmerki">👩‍🌾</button><button type="button" data-x aria-label="Zamknij widok 3D">✕</button></div>
 <div class="hint">Przeciągnij, żeby obracać · dwa palce lub kółko myszy: przybliż · stuknij coś, żeby zobaczyć nazwę</div>
 <div class="lab"></div>`;
   document.body.appendChild(ov);
@@ -709,6 +710,10 @@ gl_FragColor=vec4(c,1.);}`
       controls.target.copy(fT); camera.position.copy(fT).addScaledVector(dir, 3.6); prevT.copy(fT); }
     else { controls.minDistance = 8; } };
   fBtn.onclick = () => setFollow(!follow);
+  // muzyka i odgłosy: te same przełączniki co w widoku 2D
+  [['[data-m]', 'mus'], ['[data-s]', 'odg']].forEach(([sel, id]) => { const b = ov.querySelector(sel), src = document.getElementById(id); if (!b) return;
+    const sync = () => { if (!src || src.hidden) { b.style.display = 'none'; return; } b.style.display = ''; b.textContent = src.textContent; b.style.opacity = src.classList.contains('off') ? '.55' : ''; };
+    b.onclick = e => { e.stopPropagation(); src?.click(); sync(); }; sync(); setTimeout(sync, 400); });
   { const oBtn = ov.querySelector('[data-o]'), ttl = ov.querySelector('.top span'), keys = Object.keys(OUTFITS).filter(k => !G.owned || G.owned.includes(k)); let tt;
     oBtn.onclick = () => { if (keys.length < 2) { ttl.textContent = 'Kup nowe stroje w garderobie (Sklep)'; clearTimeout(tt); tt = setTimeout(() => ttl.textContent = 'Farma Julii w 3D', 3000); return; } const cur = keys.indexOf(G.outfit || 'ogrodniczki'), k = keys[(cur + 1) % keys.length]; G.outfit = k; setOutfit3d(k); G.setOutfit?.(k);
       ttl.textContent = 'Strój: ' + OUTFITS[k].n; clearTimeout(tt); tt = setTimeout(() => ttl.textContent = 'Farma Julii w 3D', 2500); if (!follow) setFollow(true); }; }
