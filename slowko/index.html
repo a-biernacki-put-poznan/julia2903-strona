@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Słówko – polska gra w słowa</title>
+<style>
+:root{
+  --bg:#f7f5f0; --panel:#ffffff; --text:#1f2328; --muted:#6b7280;
+  --line:#d4d0c8; --line-strong:#8f8a80; --key:#e4e0d6; --key-text:#1f2328;
+  --correct:#2f9e6f; --present:#e0a526; --absent:#7b7f87; --on-color:#ffffff;
+  --accent:#b4412f; --shadow:0 8px 30px rgba(0,0,0,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171a; --panel:#1f2226; --text:#eceae4; --muted:#9aa0a8;
+    --line:#383c42; --line-strong:#6d727a; --key:#3a3e45; --key-text:#eceae4;
+    --correct:#2f9e6f; --present:#c8921c; --absent:#4b4f57; --accent:#e0705c;
+    --shadow:0 8px 30px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171a; --panel:#1f2226; --text:#eceae4; --muted:#9aa0a8;
+  --line:#383c42; --line-strong:#6d727a; --key:#3a3e45; --key-text:#eceae4;
+  --correct:#2f9e6f; --present:#c8921c; --absent:#4b4f57; --accent:#e0705c;
+  --shadow:0 8px 30px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+.app{width:100%;max-width:460px;padding:0 16px 24px;display:flex;flex-direction:column;flex:1}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:1.7rem;letter-spacing:.08em;font-weight:700}
+h1 span{color:var(--accent)}
+.icons{display:flex;gap:4px}
+.icon-btn{background:none;border:0;color:var(--text);font-size:1.25rem;width:38px;height:38px;border-radius:8px;cursor:pointer;display:grid;place-items:center}
+.icon-btn:hover{background:var(--key)}
+.tabs{display:flex;gap:6px;margin:12px 0 4px;background:var(--key);padding:4px;border-radius:12px}
+.tab{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:.9rem;padding:8px 6px;border-radius:9px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.sub{text-align:center;color:var(--muted);font-size:.82rem;margin:6px 0 2px;min-height:1.2em}
+#board{display:grid;gap:6px;margin:10px auto;--size:min(56px,calc((100vw - 32px - 24px)/5),max(32px,calc((100vh - 395px)/7)));--size:min(56px,calc((100vw - 32px - 24px)/5),max(32px,calc((100dvh - 395px)/7)))}
+.row{display:grid;grid-template-columns:repeat(5,var(--size));gap:6px;justify-content:center}
+.tile{width:var(--size);height:var(--size);border:2px solid var(--line);display:grid;place-items:center;font-size:calc(var(--size)*.56);font-weight:700;text-transform:uppercase;border-radius:6px;user-select:none;transition:border-color .1s}
+.tile.filled{border-color:var(--line-strong);animation:pop .12s ease-out}
+.tile.correct{--c:var(--correct)} .tile.present{--c:var(--present)} .tile.absent{--c:var(--absent)}
+.tile.correct,.tile.present,.tile.absent{background:var(--c);border-color:var(--c);color:var(--on-color)}
+.tile.flip{animation:flip .55s ease both;animation-delay:calc(var(--i)*.24s)}
+@keyframes pop{50%{transform:scale(1.1)}}
+@keyframes flip{
+  0%{transform:rotateX(0);background:transparent;border-color:var(--line-strong);color:var(--text)}
+  49%{transform:rotateX(90deg);background:transparent;border-color:var(--line-strong);color:var(--text)}
+  50%{transform:rotateX(90deg);background:var(--c);border-color:var(--c);color:var(--on-color)}
+  100%{transform:rotateX(0);background:var(--c);border-color:var(--c);color:var(--on-color)}
+}
+.row.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.row.win .tile{animation:jump .6s ease both;animation-delay:calc(var(--i)*.08s)}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+#result{text-align:center;min-height:0;margin:4px 0 8px}
+#result:empty{display:none}
+.res-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.res-title{font-weight:700}
+.res-word{font-family:Georgia,serif;font-size:1.3rem;letter-spacing:.2em;text-transform:uppercase}
+.res-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--key);color:var(--key-text)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.07)}
+.countdown{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+#kb{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:8px}
+.krow{display:flex;gap:5px;justify-content:center}
+.key{flex:1 1 0;max-width:44px;height:50px;border:0;border-radius:7px;background:var(--key);color:var(--key-text);font:inherit;font-weight:700;font-size:1rem;text-transform:uppercase;cursor:pointer;padding:0;touch-action:manipulation}
+.key.wide{flex:1.6 1 0;max-width:68px;font-size:.72rem}
+.key.correct{background:var(--correct);color:var(--on-color)}
+.key.present{background:var(--present);color:var(--on-color)}
+.key.absent{background:var(--absent);color:var(--on-color)}
+#toasts{position:fixed;top:70px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:50;pointer-events:none}
+.toast{background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;font-size:.9rem;box-shadow:var(--shadow);animation:fadein .15s}
+@keyframes fadein{from{opacity:0;transform:translateY(-6px)}}
+dialog{border:0;border-radius:16px;padding:0;background:var(--panel);color:var(--text);width:min(440px,calc(100vw - 32px));max-height:88vh;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg{padding:20px 22px 22px;overflow:auto;max-height:88vh}
+.dlg h2{margin:0 0 12px;font-family:Georgia,serif;font-size:1.3rem}
+.dlg p,.dlg li{line-height:1.5;font-size:.95rem;margin:.5em 0}
+.dlg ul{padding-left:1.1em;margin:.4em 0}
+.close{position:absolute;top:10px;right:10px}
+.chip{display:inline-block;min-width:1.6em;text-align:center;padding:0 .35em;border-radius:5px;color:#fff;font-weight:700}
+.chip.g{background:var(--correct)} .chip.y{background:var(--present)} .chip.x{background:var(--absent)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0 14px}
+.stats-grid b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.stats-grid span{font-size:.72rem;color:var(--muted)}
+.dist{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:.85rem}
+.bar{background:var(--absent);color:#fff;min-width:1.6em;padding:1px 6px;text-align:right;border-radius:3px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar.hl{background:var(--correct)}
+.tabs-s{display:flex;gap:6px;margin-bottom:6px}
+.note{color:var(--muted);font-size:.8rem}
+@media (max-height:760px){.key{height:44px}#kb{gap:5px}.tabs{margin:8px 0 2px}header{padding:6px 0 4px}#board{margin:6px auto}h1{font-size:1.5rem}}
+@media (max-height:600px){.key{height:38px}}
+/* klawisze: nieużyte jaśniejsze, wykluczone ciemne i przekreślone */
+:root{--keycap:#e4e0d6;--key-absent:#7b7f87;--key-absent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--keycap:#5c616b;--key-absent:#14161a;--key-absent-text:#79808a}}
+:root[data-theme="dark"]{--keycap:#5c616b;--key-absent:#14161a;--key-absent-text:#79808a}
+.key{background:var(--keycap)}
+.key.absent{background:var(--key-absent);color:var(--key-absent-text);text-decoration:line-through;text-decoration-thickness:2px;box-shadow:inset 0 0 0 1px var(--line)}
+#dict-bar{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:.8rem;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;text-align:center}
+#dict-bar[hidden]{display:none}
+.btn.sm{padding:5px 10px;font-size:.78rem;border-radius:8px}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:8px 0 0;min-height:36px}
+.back{color:var(--muted);text-decoration:none;font-size:.9rem;font-weight:600}
+.back:hover{color:var(--text)}
+@media (max-height:760px){.topbar{padding-top:4px;min-height:30px}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01s !important;animation-delay:0s !important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar"><a class="back" href="../">‹ Wszystkie gry</a><span id="kontoSlot"></span></div>
+  <header>
+    <div class="icons"><button class="icon-btn" id="btn-rules" aria-label="Zasady gry" title="Zasady">?</button></div>
+    <h1>SŁÓW<span>KO</span></h1>
+    <div class="icons">
+      <button class="icon-btn" id="btn-stats" aria-label="Statystyki" title="Statystyki">📊</button>
+      <button class="icon-btn" id="btn-theme" aria-label="Zmień motyw" title="Motyw">◐</button>
+    </div>
+  </header>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-daily" data-mode="daily">Słowo dnia</button>
+    <button class="tab" role="tab" id="tab-random" data-mode="random">Losowe słowo</button>
+  </div>
+  <div id="dict-bar" hidden>
+    <span id="dict-msg"></span>
+    <button class="btn sm" id="dict-retry" type="button" hidden>Spróbuj ponownie</button>
+    <label class="btn sm" id="dict-file-l" hidden>Wczytaj z pliku .txt<input type="file" id="dict-file" accept=".txt,text/plain" hidden></label>
+  </div>
+  <div class="sub" id="sub"></div>
+  <div id="board" aria-label="Plansza gry"></div>
+  <div id="result" aria-live="polite"></div>
+  <div id="kb"></div>
+</div>
+<div id="toasts"></div>
+
+<dialog id="dlg-rules"><div class="dlg">
+  <button class="icon-btn close" data-close aria-label="Zamknij">✕</button>
+  <h2>Jak grać?</h2>
+  <p>Odgadnij ukryte słowo w <b>7 próbach</b>. Każda próba to 5-literowe polskie słowo. Po zatwierdzeniu (Enter) litery zmienią kolor:</p>
+  <ul>
+    <li><span class="chip g">A</span> litera jest na właściwym miejscu,</li>
+    <li><span class="chip y">B</span> litera jest w słowie, ale na innym miejscu,</li>
+    <li><span class="chip x">C</span> tej litery nie ma w słowie (albo wszystkie jej wystąpienia zostały już oznaczone).</li>
+  </ul>
+  <p><b>Słowo dnia</b> jest jedno dla wszystkich i zmienia się o północy. <b>Losowe słowo</b> pozwala grać bez limitu – po każdej partii możesz wylosować kolejne.</p>
+  <p>Wpisane słowo musi istnieć – gra sprawdza je w słowniku SJP (<span class="note">sjp.pl</span>, razem z odmienionymi formami). Słownik jest pobierany przy pierwszym uruchomieniu i zapamiętywany w przeglądarce.</p>
+  <p class="note">Postęp i statystyki są zapisywane w tej przeglądarce, a po zalogowaniu (☁️ u góry) także w chmurze – na wszystkich Twoich urządzeniach.</p>
+</div></dialog>
+
+<dialog id="dlg-stats"><div class="dlg">
+  <button class="icon-btn close" data-close aria-label="Zamknij">✕</button>
+  <h2>Statystyki</h2>
+  <div class="tabs-s">
+    <button class="tab" data-smode="daily" style="background:var(--key)">Słowo dnia</button>
+    <button class="tab" data-smode="random" style="background:var(--key)">Losowe</button>
+  </div>
+  <div id="stats-body"></div>
+</div></dialog>
+
+<script>
+(function(){
+"use strict";
+const LEN = 5, TRIES = 7;
+const ALPHA = /^[a-ząćęłńóśźż]$/;
+const WORDS = "aktor akwen alarm album alibi amant anons arena armia atlas awans bajka balet balon banan banda baner bania barek barka baron barwa basen bawół bazar belka beret bilet biuro blask bluza brama brzeg budka budyń bufet burak burza butla bułka cegła chata chleb chrom chłód ciało ciecz cisza cyfra cytat czoło człon dawka deska dobro dolar domek dowód dozór drzwi dukat dusza dycha dynia dywan dzban dzień dziób dźwig fajka farba filar finał firma flaga flaki flirt forma fotel futro gadać gałąź glina gmach godło grosz grota groza gruby grupa grypa grzyb gwizd gęsty głowa hasło hałas hotel humor iskra jacht jajko jasny jazda jodła jutro kabel kadra kajak kalka kanał karma karta kasza kawał kiosk klasa klucz kobra kocur kolej kolor komin konto kopia korba koszt kozak krach krata kreda krowa krzak krzyk kubek kucyk kufel kujon kukła kupon kurek kusza kwiat kwota kółko kącik kłoda lalka lampa latać magia marka marsz masło mazak medal miara miecz miska mleko model mokry morze motor motyl mucha mural muzyk mydło młody nabój nafta nagły nakaz napój narty nauka nałóg nerka nerwy niebo nitka notes nożyk numer nurek obiad obraz obrus ocean ogień ogród okres omlet opera opona orzeł osioł osoba ostry owies pajac pająk palec panel pasek pasta pasza patyk pałac pchła pedał piach piana pigwa pilot pirat pisak piwko piłka plama plaża plecy podać pokój pomoc potop powód powóz pozew praca prawo proch proza pudło punkt pusty puzon pycha pytać płaca płyta rabat racja radio rampa rejon rekin rower rumak rybak rynek rzecz rzeka rzepa sakwa salon sanki sarna seans serce serek sesja siano silos skala skarb sklep skóra sosna sport sroka stado stary strop strój sufit sukno susza syfon synek szafa szara szkło szlak szpak sztab szyba szyna słoik słoma słowo tabor talia tasak taśma tekst temat tenis teren topór torba trasa trawa tunel tuzin tytuł ulica umysł wafel wagon wanna warta wawóz wełna wiara wiatr widok wieko wiele wieża winda wizja wojna wolny worek wrona wrota wstyd wujek wyjść wyraz wzrok wódka wątek zając zakaz zamek zapał zasób zawód zbiór zboże zebra zegar zimno zioło zorza zwrot złoto łapać łowca łyżka łódka ściek śliwa śnieg śpiew środa świat żebro żuraw żywot żółty".split(" ");      // słowa, które mogą zostać wylosowane jako hasło
+const ANSWERS = new Set(WORDS);
+const STORE = "slowko-v1";
+const KB_ROWS = [
+  ["ą","ć","ę","ł","ń","ó","ś","ź","ż"],
+  ["q","w","e","r","t","y","u","i","o","p"],
+  ["a","s","d","f","g","h","j","k","l"],
+  ["Enter","z","x","c","v","b","n","m","Backspace"]
+];
+
+/* ---------- zapis w przeglądarce (może być niedostępny) ---------- */
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { saved = {}; }
+function persist(){ try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {} }
+function emptyStat(){ return {played:0, wins:0, streak:0, max:0, dist:[0,0,0,0,0,0,0], last:null}; }
+saved.stats = saved.stats || {};
+saved.stats.daily  = Object.assign(emptyStat(), saved.stats.daily);
+saved.stats.random = Object.assign(emptyStat(), saved.stats.random);
+if (!Array.isArray(saved.stats.daily.dist) || saved.stats.daily.dist.length !== TRIES) saved.stats.daily.dist = emptyStat().dist;
+if (!Array.isArray(saved.stats.random.dist) || saved.stats.random.dist.length !== TRIES) saved.stats.random.dist = emptyStat().dist;
+
+/* ---------- słownik: sprawdzanie, czy wpisane słowo istnieje ---------- */
+const DICT_URL = "https://raw.githubusercontent.com/kamilmielnik/scrabble-dictionaries/refs/heads/master/polish/sjp.txt";
+const DICT_KEY = "slowko-dict-v1";
+const WORD5 = /^[a-ząćęłńóśźż]{5}$/;
+let dict = null;            // Set 5-literowych słów
+let dictState = "loading";  // loading | ready | failed
+
+function showDict(msg, opts){
+  const bar = document.getElementById("dict-bar");
+  if (!msg){ bar.hidden = true; return; }
+  bar.hidden = false;
+  document.getElementById("dict-msg").textContent = msg;
+  document.getElementById("dict-retry").hidden = !(opts && opts.retry);
+  document.getElementById("dict-file-l").hidden = !(opts && opts.file);
+}
+// Czyta plik strumieniowo (jest duży) i zachowuje tylko 5-literowe słowa z polskich liter.
+async function ingest(stream, onProgress){
+  const reader = stream.getReader(), dec = new TextDecoder("utf-8");
+  const out = new Set(); let tail = "", bytes = 0, first = true;
+  const take = line => { const w = line.trim(); if (w.length === 5){ const l = w.toLowerCase(); if (WORD5.test(l)) out.add(l); } };
+  for (;;){
+    const r = await reader.read();
+    if (r.done) break;
+    bytes += r.value.length;
+    let txt = tail + dec.decode(r.value, {stream:true});
+    if (first){ txt = txt.replace(/^﻿/, ""); first = false; }
+    const lines = txt.split("\n"); tail = lines.pop();
+    for (let i = 0; i < lines.length; i++) take(lines[i]);
+    if (onProgress) onProgress(bytes);
+  }
+  take(tail + dec.decode());
+  return out;
+}
+function readDictCache(){
+  try {
+    const s = localStorage.getItem(DICT_KEY); if (!s) return null;
+    const arr = s.split(" "); return arr.length > 1000 ? new Set(arr) : null;
+  } catch (e) { return null; }
+}
+function writeDictCache(set){ try { localStorage.setItem(DICT_KEY, Array.from(set).join(" ")); } catch (e) {} }
+const DICT_URLS = [DICT_URL, "https://cdn.jsdelivr.net/gh/kamilmielnik/scrabble-dictionaries@master/polish/sjp.txt"];
+let attempts = 0;
+function why(err){
+  const m = String((err && err.message) || err);
+  return /Failed to fetch|NetworkError|Load failed|TypeError/i.test(m) ? "brak połączenia albo blokada sieci" : m;
+}
+async function fetchDict(progress){
+  const problems = [];
+  for (const url of DICT_URLS){
+    try {
+      const r = await fetch(url);
+      if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+      const set = await ingest(r.body, progress);
+      if (set.size < 1000) throw new Error("to nie wygląda na słownik");
+      return set;
+    } catch (err) { const w = why(err); if (problems.indexOf(w) < 0) problems.push(w); }
+  }
+  throw new Error(problems.join("; "));
+}
+async function loadDict(file){
+  attempts++;
+  dictState = "loading";
+  const label = attempts > 1 ? "Próbuję ponownie… (próba " + attempts + ")" : "Wczytuję słownik… (tylko za pierwszym razem)";
+  showDict(label);
+  const t0 = Date.now();
+  const progress = b => showDict(label.split("…")[0] + "… " + Math.round(b/1048576) + " MB");
+  try {
+    let set;
+    if (file){
+      set = await ingest(file.stream ? file.stream() : new Response(file).body, progress);
+      if (set.size < 1000) throw new Error("to nie wygląda na słownik");
+    } else set = await fetchDict(progress);
+    dict = set; dictState = "ready"; writeDictCache(set); showDict("");
+    toast("Słownik wczytany (" + set.size.toLocaleString("pl-PL") + " słów)", 2200);
+  } catch (err) {
+    const wait = 900 - (Date.now() - t0);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));   // żeby było widać, że ponowna próba się odbyła
+    dictState = "failed";
+    const reason = why(err);
+    const hint = /blokada sieci/.test(reason) ? " Jeśli grasz w podglądzie, pobierz plik i otwórz go w przeglądarce." : "";
+    showDict((file ? "Ten plik nie jest słownikiem" : "Brak słownika") + " (" + reason + ") – działają tylko podstawowe słowa." + hint, {retry:true, file:true});
+  }
+}
+function initDict(){
+  const c = readDictCache();
+  if (c){ dict = c; dictState = "ready"; } else loadDict();
+}
+function isWord(w){ return ANSWERS.has(w) || (dict !== null && dict.has(w)); }
+
+/* ---------- słowo dnia: stała, "przetasowana" kolejność ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const ORDER = (function(){
+  const a = WORDS.slice(), r = mulberry32(20260101);
+  for (let i = a.length-1; i > 0; i--){ const j = Math.floor(r()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+  return a;
+})();
+function dateKey(offset){
+  const d = new Date(); d.setDate(d.getDate() + (offset||0));
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function dayIndex(){
+  const d = new Date();
+  return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2024,0,1)) / 864e5);
+}
+function dailyWord(){ return ORDER[((dayIndex() % ORDER.length) + ORDER.length) % ORDER.length]; }
+
+/* ---------- stan gry ---------- */
+let mode = saved.mode === "random" ? "random" : "daily";
+let g = null;          // bieżąca partia: {target, guesses, status}
+let cur = "";          // wpisywane słowo
+let locked = false;    // blokada na czas animacji
+const $ = s => document.querySelector(s);
+const board = $("#board"), kb = $("#kb"), result = $("#result"), sub = $("#sub");
+
+function newRandom(){
+  const prev = saved.random && saved.random.target;
+  let w; do { w = WORDS[Math.floor(Math.random()*WORDS.length)]; } while (w === prev && WORDS.length > 1);
+  saved.random = {target:w, guesses:[], status:"playing"};
+  persist();
+}
+function loadGame(){
+  if (mode === "daily"){
+    if (!saved.daily || saved.daily.date !== dateKey()) saved.daily = {date:dateKey(), target:dailyWord(), guesses:[], status:"playing"};
+    g = saved.daily;
+  } else {
+    if (!saved.random || !saved.random.target) newRandom();
+    g = saved.random;
+  }
+  cur = ""; locked = false;
+  persist();
+}
+
+/* ---------- ocena próby (poprawna obsługa powtórzonych liter) ---------- */
+function evaluate(guess, target){
+  const res = Array(LEN).fill("absent"), left = {};
+  for (let i = 0; i < LEN; i++){
+    if (guess[i] === target[i]) res[i] = "correct";
+    else left[target[i]] = (left[target[i]]||0) + 1;
+  }
+  for (let i = 0; i < LEN; i++){
+    if (res[i] !== "correct" && left[guess[i]] > 0){ res[i] = "present"; left[guess[i]]--; }
+  }
+  return res;
+}
+
+/* ---------- widok ---------- */
+function buildBoard(){
+  board.innerHTML = "";
+  for (let r = 0; r < TRIES; r++){
+    const row = document.createElement("div"); row.className = "row"; row.dataset.r = r;
+    for (let c = 0; c < LEN; c++){
+      const t = document.createElement("div"); t.className = "tile"; t.style.setProperty("--i", c);
+      row.appendChild(t);
+    }
+    board.appendChild(row);
+  }
+}
+function rowEl(r){ return board.children[r]; }
+function paintRow(r, letters, res, animate){
+  const tiles = rowEl(r).children;
+  for (let c = 0; c < LEN; c++){
+    const t = tiles[c], ch = letters[c] || "";
+    t.textContent = ch;
+    t.className = "tile" + (ch && !res ? " filled" : "") + (res ? " " + res[c] + (animate ? " flip" : "") : "");
+  }
+}
+function renderBoard(){
+  for (let r = 0; r < TRIES; r++){
+    if (r < g.guesses.length) paintRow(r, g.guesses[r], evaluate(g.guesses[r], g.target), false);
+    else if (r === g.guesses.length && g.status === "playing") paintRow(r, cur, null, false);
+    else paintRow(r, "", null, false);
+  }
+}
+function renderTyping(){ if (g.status === "playing" && g.guesses.length < TRIES) paintRow(g.guesses.length, cur, null, false); }
+
+function buildKeyboard(){
+  kb.innerHTML = "";
+  KB_ROWS.forEach(keys => {
+    const row = document.createElement("div"); row.className = "krow";
+    keys.forEach(k => {
+      const b = document.createElement("button");
+      b.className = "key" + (k.length > 1 ? " wide" : "");
+      b.dataset.key = k; b.type = "button";
+      b.textContent = k === "Backspace" ? "⌫" : k === "Enter" ? "Enter" : k;
+      b.setAttribute("aria-label", k === "Backspace" ? "Usuń" : k === "Enter" ? "Zatwierdź" : k);
+      row.appendChild(b);
+    });
+    kb.appendChild(row);
+  });
+}
+function updateKeyboard(){
+  const rank = {absent:1, present:2, correct:3}, best = {};
+  g.guesses.forEach(w => {
+    evaluate(w, g.target).forEach((s, i) => { if (!best[w[i]] || rank[s] > rank[best[w[i]]]) best[w[i]] = s; });
+  });
+  kb.querySelectorAll(".key").forEach(b => {
+    b.classList.remove("correct","present","absent");
+    if (best[b.dataset.key]) b.classList.add(best[b.dataset.key]);
+  });
+}
+
+let cdTimer = null;
+function renderSub(){
+  if (mode === "daily") sub.textContent = "Słowo dnia nr " + (dayIndex()+1) + " · " + new Date().toLocaleDateString("pl-PL",{day:"numeric",month:"long"});
+  else sub.textContent = "Losowe słowo · graj bez limitu";
+}
+function renderTabs(){
+  ["daily","random"].forEach(m => $("#tab-"+m).setAttribute("aria-selected", String(m === mode)));
+}
+function msToMidnight(){ const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate()+1); return m - n; }
+function fmtCd(ms){ const s = Math.max(0, Math.floor(ms/1000)); return [Math.floor(s/3600), Math.floor(s%3600/60), s%60].map(x => String(x).padStart(2,"0")).join(":"); }
+
+const WIN_MSG = ["Niesamowite!","Genialnie!","Świetnie!","Bardzo dobrze!","Dobra robota!","Udało się!","Uff, w ostatniej chwili!"];
+function renderResult(){
+  clearInterval(cdTimer); cdTimer = null;
+  if (g.status === "playing"){ result.innerHTML = ""; return; }
+  const won = g.status === "won";
+  let html = '<div class="res-box"><div class="res-title">' + (won ? WIN_MSG[g.guesses.length-1] + " (" + g.guesses.length + "/" + TRIES + ")" : "Tym razem się nie udało") + "</div>";
+  if (!won) html += '<div>Szukane słowo:</div><div class="res-word">' + g.target + "</div>";
+  html += '<div class="res-actions"><button class="btn" id="b-share">Udostępnij wynik</button>';
+  html += mode === "random" ? '<button class="btn primary" id="b-new">Nowe słowo</button>' : '<button class="btn" id="b-stats">Statystyki</button>';
+  html += "</div>";
+  if (mode === "daily") html += '<div class="countdown">Następne słowo za <span id="cd">' + fmtCd(msToMidnight()) + "</span></div>";
+  html += "</div>";
+  result.innerHTML = html;
+  $("#b-share").onclick = share;
+  if ($("#b-new")) $("#b-new").onclick = startNewRandom;
+  if ($("#b-stats")) $("#b-stats").onclick = () => openStats(mode);
+  if (mode === "daily"){
+    cdTimer = setInterval(() => {
+      const el = $("#cd"); const ms = msToMidnight();
+      if (el) el.textContent = fmtCd(ms);
+      if (ms <= 1000) setTimeout(refreshIfNewDay, 1500);
+    }, 1000);
+  }
+}
+function renderAll(){
+  renderTabs(); renderSub(); renderBoard(); updateKeyboard(); renderResult();
+}
+
+/* ---------- toasty ---------- */
+function toast(msg, ms){
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), ms || 1600);
+}
+
+/* ---------- wpisywanie ---------- */
+function handleKey(k){
+  if (locked || g.status !== "playing") return;
+  if (k === "Enter") return submit();
+  if (k === "Backspace"){ cur = cur.slice(0,-1); return renderTyping(); }
+  if (ALPHA.test(k) && cur.length < LEN){ cur += k; renderTyping(); }
+}
+function shake(){
+  const row = rowEl(g.guesses.length); if (!row) return;
+  row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
+  setTimeout(() => row.classList.remove("shake"), 500);
+}
+function submit(){
+  if (cur.length < LEN){ shake(); toast("Za mało liter"); return; }
+  if (!isWord(cur)){
+    shake();
+    toast(dictState === "ready" ? "Nie ma takiego słowa w słowniku"
+        : dictState === "loading" ? "Słownik się jeszcze wczytuje…"
+        : "Brak słownika – wczytaj go (pasek u góry)", 2000);
+    return;
+  }
+  const guess = cur, r = g.guesses.length, res = evaluate(guess, g.target);
+  g.guesses.push(guess); cur = "";
+  if (guess === g.target) g.status = "won";
+  else if (g.guesses.length >= TRIES) g.status = "lost";
+  if (g.status !== "playing") recordStats(g.status === "won");
+  persist();
+  paintRow(r, guess, res, true);
+  locked = true;
+  setTimeout(() => {
+    locked = false; updateKeyboard();
+    if (g.status === "won"){ rowEl(r).classList.add("win"); toast(WIN_MSG[g.guesses.length-1], 2000); }
+    if (g.status === "lost") toast(g.target.toUpperCase(), 3500);
+    if (g.status !== "playing") { renderResult(); setTimeout(() => openStats(mode), 1400); }
+  }, LEN*240 + 450);
+}
+
+/* ---------- statystyki ---------- */
+function recordStats(won){
+  const s = saved.stats[mode];
+  s.played++;
+  if (won){
+    s.wins++; s.dist[g.guesses.length-1]++;
+    s.streak = (mode === "daily") ? (s.last === dateKey(-1) ? s.streak + 1 : 1) : s.streak + 1;
+    s.max = Math.max(s.max, s.streak);
+  } else s.streak = 0;
+  if (mode === "daily") s.last = dateKey();
+}
+let statsMode = "daily";
+function openStats(m){
+  statsMode = m || mode;
+  const s = saved.stats[statsMode];
+  let streak = s.streak;
+  if (statsMode === "daily" && s.last && s.last !== dateKey() && s.last !== dateKey(-1)) streak = 0;
+  const pct = s.played ? Math.round(100 * s.wins / s.played) : 0;
+  const mx = Math.max(1, ...s.dist);
+  const hl = (g && statsMode === mode && g.status === "won") ? g.guesses.length - 1 : -1;
+  let html = '<div class="stats-grid"><div><b>' + s.played + "</b><span>Rozegrane</span></div><div><b>" + pct + "</b><span>% wygranych</span></div><div><b>" + streak + "</b><span>Seria</span></div><div><b>" + s.max + "</b><span>Najdłuższa</span></div></div>";
+  html += '<div class="dist">';
+  s.dist.forEach((n, i) => {
+    html += "<div>" + (i+1) + '</div><div><div class="bar' + (i === hl ? " hl" : "") + '" style="width:' + Math.max(8, Math.round(100*n/mx)) + '%">' + n + "</div></div>";
+  });
+  html += "</div>";
+  $("#stats-body").innerHTML = html;
+  document.querySelectorAll("[data-smode]").forEach(b => {
+    const on = b.dataset.smode === statsMode;
+    b.setAttribute("aria-selected", String(on));
+    b.style.background = on ? "var(--panel)" : "var(--key)";
+    b.style.color = on ? "var(--text)" : "var(--muted)";
+    b.style.boxShadow = on ? "0 0 0 2px var(--accent) inset" : "none";
+  });
+  const d = $("#dlg-stats"); if (!d.open) d.showModal();
+}
+
+/* ---------- udostępnianie ---------- */
+function shareText(){
+  const won = g.status === "won";
+  const head = "Słówko " + (mode === "daily" ? "#" + (dayIndex()+1) : "(losowe)") + " " + (won ? g.guesses.length : "X") + "/" + TRIES;
+  const em = {correct:"🟩", present:"🟨", absent:"⬛"};
+  return head + "\n\n" + g.guesses.map(w => evaluate(w, g.target).map(x => em[x]).join("")).join("\n");
+}
+function share(){
+  const text = shareText();
+  const done = () => toast("Skopiowano wynik do schowka");
+  const fallback = () => {
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy") ? done() : toast("Nie udało się skopiować"); } catch (e) { toast("Nie udało się skopiować"); }
+    ta.remove();
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  } catch (e) { fallback(); }
+}
+
+/* ---------- tryby i nowe słowo ---------- */
+function setMode(m){
+  if (m === mode || locked) return;
+  mode = m; saved.mode = m; persist();
+  loadGame(); renderAll();
+}
+function startNewRandom(){
+  if (locked) return;
+  newRandom(); loadGame(); renderAll();
+}
+function refreshIfNewDay(){
+  if (mode === "daily" && saved.daily && saved.daily.date !== dateKey() && !locked){ loadGame(); renderAll(); toast("Nowe słowo dnia!"); }
+  else if (mode !== "daily" && saved.daily && saved.daily.date !== dateKey()) { saved.daily = null; persist(); }
+}
+
+/* ---------- motyw ---------- */
+function applyTheme(){ if (saved.theme) document.documentElement.setAttribute("data-theme", saved.theme); }
+function toggleTheme(){
+  const dark = saved.theme ? saved.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  saved.theme = dark ? "light" : "dark"; applyTheme(); persist();
+}
+
+/* ---------- zdarzenia ---------- */
+document.addEventListener("keydown", e => {
+  if (document.querySelector("dialog[open]")) return;
+  if (e.metaKey || (e.ctrlKey && !e.altKey)) return;   // AltGr = Ctrl+Alt → polskie litery działają
+  if (e.key === "Enter"){ if (document.activeElement && document.activeElement.tagName === "BUTTON") return; e.preventDefault(); handleKey("Enter"); }
+  else if (e.key === "Backspace"){ e.preventDefault(); handleKey("Backspace"); }
+  else if (e.key.length === 1){
+    const k = e.key.toLocaleLowerCase("pl").normalize("NFC");
+    if (ALPHA.test(k)) handleKey(k);
+  }
+});
+kb.addEventListener("click", e => {
+  const b = e.target.closest(".key"); if (!b) return;
+  b.blur(); handleKey(b.dataset.key);
+});
+document.querySelectorAll(".tab[data-mode]").forEach(b => b.addEventListener("click", () => { b.blur(); setMode(b.dataset.mode); }));
+document.querySelectorAll("[data-smode]").forEach(b => b.addEventListener("click", () => openStats(b.dataset.smode)));
+$("#btn-rules").onclick = () => $("#dlg-rules").showModal();
+$("#btn-stats").onclick = () => openStats(mode);
+$("#btn-theme").onclick = toggleTheme;
+$("#dict-retry").onclick = () => loadDict();
+$("#dict-file").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) loadDict(f); });
+document.querySelectorAll("dialog").forEach(d => {
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshIfNewDay(); });
+
+/* ---------- zapis w chmurze (konto.js) ---------- */
+function normSaved(d){
+  d = (d && typeof d === "object") ? d : {};
+  d.stats = d.stats || {};
+  ["daily","random"].forEach(m => {
+    d.stats[m] = Object.assign(emptyStat(), d.stats[m]);
+    if (!Array.isArray(d.stats[m].dist) || d.stats[m].dist.length !== TRIES) d.stats[m].dist = emptyStat().dist;
+  });
+  return d;
+}
+window.KONTO_GRA = {id:"slowko",
+  get: () => ({stats:saved.stats, daily:saved.daily || null, random:saved.random || null, mode:saved.mode || "daily", theme:saved.theme || null, seen:!!saved.seen}),
+  set: d => {
+    if (!d || typeof d !== "object" || !d.stats) return;
+    if (locked) return;
+    const theme = d.theme;
+    saved = normSaved(JSON.parse(JSON.stringify(d)));
+    if (!theme) delete saved.theme;
+    persist();
+    mode = saved.mode === "random" ? "random" : "daily";
+    if (saved.theme) applyTheme(); else document.documentElement.removeAttribute("data-theme");
+    loadGame(); renderAll();
+  },
+  isEmpty: d => !d.stats || (d.stats.daily.played + d.stats.random.played === 0 && !(d.daily && d.daily.guesses && d.daily.guesses.length) && !(d.random && d.random.guesses && d.random.guesses.length)),
+  summary: d => { const s = d.stats || {}; const n = ((s.daily||{}).played||0) + ((s.random||{}).played||0), w = ((s.daily||{}).wins||0) + ((s.random||{}).wins||0);
+    return n + (n === 1 ? " rozegrana partia" : (n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20)) ? " rozegrane partie" : " rozegranych partii") + ", " + w + " wygranych"; }
+};
+
+/* ---------- start ---------- */
+applyTheme();
+buildBoard(); buildKeyboard(); loadGame(); renderAll(); initDict();
+if (!saved.seen){ saved.seen = true; persist(); $("#dlg-rules").showModal(); }
+
+})();
+</script>
+<script type="module" src="../konto.js"></script>
+</body>
+</html>

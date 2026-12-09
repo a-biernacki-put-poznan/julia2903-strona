@@ -72,6 +72,13 @@
       <div><b>Bingo</b><span>Ułóż własną planszę z dowolnymi hasłami i skreślaj, co się wydarzy.</span></div>
       <div class="go">›</div>
     </a>
+    <a class="g" href="slowko/">
+      <div class="ico" style="background:#f7f5f0">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><g font-family="Georgia,serif" font-size="13" font-weight="700" text-anchor="middle" fill="#fff"><rect x="4" y="10" width="17" height="17" rx="3" fill="#2f9e6f"/><text x="12.5" y="23">S</text><rect x="23.5" y="10" width="17" height="17" rx="3" fill="#7b7f87"/><text x="32" y="23">Ł</text><rect x="43" y="10" width="17" height="17" rx="3" fill="#e0a526"/><text x="51.5" y="23">O</text><rect x="4" y="33" width="17" height="17" rx="3" fill="#2f9e6f"/><text x="12.5" y="46">W</text><rect x="23.5" y="33" width="17" height="17" rx="3" fill="#2f9e6f"/><text x="32" y="46">K</text><rect x="43" y="33" width="17" height="17" rx="3" fill="#2f9e6f"/><text x="51.5" y="46">O</text></g></svg>
+      </div>
+      <div><b>Słówko</b><span>Odgadnij polskie słowo z 5 liter w 7 próbach – słowo dnia albo losowe bez limitu.</span></div>
+      <div class="go">›</div>
+    </a>
   </div>
   <p class="empty" id="empty">Nie ma gry pasującej do „<b id="qv"></b>”.</p>
   <div id="extra"></div>
@@ -80,7 +87,7 @@
 <script>
 {
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();
-const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza'};
+const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki'};
 const cards=[...document.querySelectorAll('a.g')].map(a=>({a,t:norm(a.textContent+' '+(KW[a.getAttribute('href')]||''))}));
 const q=document.getElementById('q'),qx=document.getElementById('qx');
 const h=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return(x>>>0).toString(36)};
