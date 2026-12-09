@@ -142,14 +142,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="dlg-rules"><div class="dlg">
   <button class="icon-btn close" data-close aria-label="Zamknij">✕</button>
   <h2>Jak grać?</h2>
-  <p>Odgadnij ukryte słowo w <b>7 próbach</b>. Każda próba to 5-literowy polski rzeczownik w liczbie pojedynczej i mianowniku (np. <i>kwiat</i>, <i>rzeka</i>, ale nie <i>kwiaty</i> ani <i>rzeki</i>). Po zatwierdzeniu (Enter) litery zmienią kolor:</p>
+  <p>Odgadnij ukryte słowo w <b>7 próbach</b>. Hasłem jest zawsze rzeczownik w formie podstawowej (liczba pojedyncza, mianownik, np. <i>kwiat</i>, <i>rzeka</i>), ale jako próbę możesz wpisać dowolne polskie słowo z 5 liter, także odmienione (np. <i>rzeki</i>, <i>biegł</i>). Po zatwierdzeniu (Enter) litery zmienią kolor:</p>
   <ul>
     <li><span class="chip g">A</span> litera jest na właściwym miejscu,</li>
     <li><span class="chip y">B</span> litera jest w słowie, ale na innym miejscu,</li>
     <li><span class="chip x">C</span> tej litery nie ma w słowie (albo wszystkie jej wystąpienia zostały już oznaczone).</li>
   </ul>
   <p><b>Słowo dnia</b> jest jedno dla wszystkich i zmienia się o północy. <b>Losowe słowo</b> pozwala grać bez limitu – po każdej partii możesz wylosować kolejne.</p>
-  <p>Wpisane słowo musi istnieć – gra sprawdza je we wbudowanym słowniku (ok. 4504 rzeczowników z 5 liter; źródła: <span class="note">sjp.pl</span> i słownik morfologiczny Morfologik).</p>
+  <p>Wpisane słowo musi istnieć – gra sprawdza je we wbudowanym słowniku (ponad 28 tysięcy słów z 5 liter, razem z odmienionymi formami; źródło: <span class="note">sjp.pl</span>).</p>
   <p class="note">Postęp i statystyki są zapisywane w tej przeglądarce, a po zalogowaniu (☁️ u góry) także w chmurze – na wszystkich Twoich urządzeniach.</p>
 </div></dialog>
 
@@ -191,7 +191,7 @@ if (!Array.isArray(saved.stats.random.dist) || saved.stats.random.dist.length !=
 
 /* ---------- słownik: sprawdzanie, czy wpisane słowo istnieje ---------- */
 const DICT_URL = "https://raw.githubusercontent.com/kamilmielnik/scrabble-dictionaries/refs/heads/master/polish/sjp.txt";
-const DICT_KEY = "slowko-dict-v2";
+const DICT_KEY = "slowko-dict-v3";
 const WORD5 = /^[a-ząćęłńóśźż]{5}$/;
 let dict = null;            // Set 5-literowych słów
 let dictState = "loading";  // loading | ready | failed
@@ -229,7 +229,7 @@ function readDictCache(){
   } catch (e) { return null; }
 }
 function writeDictCache(set){ try { localStorage.setItem(DICT_KEY, Array.from(set).join(" ")); } catch (e) {} }
-const DICT_URLS = ["slowa.txt?v=2"];
+const DICT_URLS = ["slowa.txt?v=3"];
 let attempts = 0;
 function why(err){
   const m = String((err && err.message) || err);
