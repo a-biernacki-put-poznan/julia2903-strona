@@ -2,11 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261209a';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261209a';
-import * as TX from './gfx/tex.js?v=20261209a';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261209a';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261209a';
+import { makePost } from './gfx/post.js?v=20261209b';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261209b';
+import * as TX from './gfx/tex.js?v=20261209b';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261209b';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261209b';
 
 let active = null;
 
@@ -641,7 +641,7 @@ gl_FragColor=vec4(c,1.);}`
   }
 
   /* ---------- farmerka chodząca po farmie ---------- */
-  let farmer, farmerRoot, setOutfit3d, disposed = false;
+  let farmer, farmerRoot, setOutfit3d, greet = () => {}, disposed = false;
   {
     const f = new THREE.Group(); f.userData.label = 'Farmerka'; farmerRoot = f;
     const build = k => { if (farmer) { f.remove(farmer.group); farmer.group.traverse(o => o.geometry?.dispose()); farmer.dispose(); }
@@ -651,9 +651,16 @@ gl_FragColor=vec4(c,1.);}`
     scene.add(f); pickables.push(f); ov.__farmer = f;
     // spacer między ciekawymi miejscami farmy
     const SPOTS = [[6.3, 18], [6.3, 8], [6.3, -2], [4.5, -6.8], [-3, -6.8], [-9, -6.8], [-2.5, 5.5], [-6.5, 0], [9.5, 2], [9.5, 9], [12.5, 13.5], [6.3, -9.5]];
-    let cur = 1, tgt = 2, wait = 1, ph = 0; f.position.set(SPOTS[cur][0], 0, SPOTS[cur][1]);
+    let cur = 1, tgt = 2, wait = 1, ph = 0, greetT = 0; f.position.set(SPOTS[cur][0], 0, SPOTS[cur][1]);
+    // przywitanie: zatrzymuje się, odwraca do kamery, macha prawą ręką i mówi jednym z nagranych głosów
+    const VOICES = [2.1, 1.5, 1.0, 1.15, .95]; let lastV = -1, voice = null;
+    greet = () => { let i; do i = Math.floor(Math.random() * VOICES.length); while (i === lastV); lastV = i;
+      let muted = false; try { muted = localStorage.getItem('farma-odglosy') === '0'; } catch (e) {}
+      if (!muted) { try { voice?.pause(); voice = new Audio('snd/julia' + (i + 1) + '.mp3?v=1'); voice.volume = 1; voice.play().catch(() => {}); } catch (e) {} }
+      const d = Math.max(2.4, VOICES[i] + .9); greetT = d; wait = Math.max(wait, d + .3); farmer.wave(d); };
     animated.push(dt => {
       let walking = false;
+      if (greetT > 0) { greetT -= dt; const want = Math.atan2(-(camera.position.z - f.position.z), camera.position.x - f.position.x); let dr = want - f.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); f.rotation.y += dr * Math.min(1, dt * 5); }
       if (wait > 0) wait -= dt;
       else {
         const [tx, tz] = SPOTS[tgt], dx = tx - f.position.x, dz = tz - f.position.z, d = Math.hypot(dx, dz);
@@ -709,7 +716,7 @@ gl_FragColor=vec4(c,1.);}`
     if (on) { controls.autoRotate = false; controls.minDistance = 1.2; fT.copy(farmerRoot.position).y += 1.25; const dir = camera.position.clone().sub(controls.target).normalize(); dir.y = Math.max(.15, Math.min(.45, dir.y)); dir.normalize();
       controls.target.copy(fT); camera.position.copy(fT).addScaledVector(dir, 3.6); prevT.copy(fT); }
     else { controls.minDistance = 8; } };
-  fBtn.onclick = () => setFollow(!follow);
+  fBtn.onclick = () => { setFollow(!follow); if (follow) greet(); };
   // muzyka i odgłosy: te same przełączniki co w widoku 2D
   [['[data-m]', 'mus'], ['[data-s]', 'odg']].forEach(([sel, id]) => { const b = ov.querySelector(sel), src = document.getElementById(id); if (!b) return;
     const sync = () => { if (!src || src.hidden) { b.style.display = 'none'; return; } b.style.display = ''; b.textContent = src.textContent; b.style.opacity = src.classList.contains('off') ? '.55' : ''; };

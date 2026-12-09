@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261209a';
+import * as TX from './tex.js?v=20261209b';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -460,7 +460,9 @@ export function makeFarmer(opt = {}) {
   f.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow !== false; } });
 
   // --- animacja ---
-  let blinkT = 2 + Math.random() * 3, blink = 0, lookT = 0, look = 0, lookTo = 0, time = 0;
+  let blinkT = 2 + Math.random() * 3, blink = 0, lookT = 0, look = 0, lookTo = 0, time = 0, waveT = 0, waveD = 1;
+  // machanie prawą ręką (prawa strona postaci patrzącej w +x to +z, czyli s = 1)
+  function wave(d = 2.6) { waveD = Math.max(1, d); waveT = waveD; }
   function update(dt, walking, ph) {
     time += dt;
     const w = walking ? 1 : 0;
@@ -470,8 +472,14 @@ export function makeFarmer(opt = {}) {
       L.knee.rotation.z = -w * (Math.max(0, Math.sin(p - 1.3)) * .8 + .05);
       L.ankle.rotation.z = w * Math.max(0, -Math.sin(p)) * .2;
       const A = arms[i]; const sw = w ? -Math.sin(p) * .35 : Math.sin(time * 1.1 + i) * .02;
-      A.sh.rotation.z = sw; A.sh.rotation.x = -A.s * .09; A.el.rotation.z = .2 + (w ? Math.max(0, Math.sin(-p)) * .35 : .03);
+      A.sh.rotation.z = sw; A.sh.rotation.x = -A.s * .09; A.sh.rotation.y = 0; A.el.rotation.z = .2 + (w ? Math.max(0, Math.sin(-p)) * .35 : .03);
+      if (A.s === 1 && waveT > 0) {
+        const r = Math.min(1, waveT / .4, (waveD - waveT) / .4), k = r * r * (3 - 2 * r), lp = (a, b) => a + (b - a) * k;
+        A.sh.rotation.x = lp(A.sh.rotation.x, -.12); A.sh.rotation.y = lp(0, -1.2); A.sh.rotation.z = lp(sw, 1.32);
+        A.el.rotation.z = lp(A.el.rotation.z, 1.5 + Math.sin((waveD - waveT) * 11) * .38);
+      }
     }
+    if (waveT > 0) waveT = Math.max(0, waveT - dt);
     body.position.y = w ? Math.abs(Math.cos(ph)) * .025 - .01 : 0;
     body.rotation.y = w ? Math.sin(ph) * .05 : 0;
     const br = Math.sin(time * 1.6) * .5 + .5; body.children[0].scale.x = 1 + br * .004;
@@ -484,5 +492,5 @@ export function makeFarmer(opt = {}) {
   }
   update(0, false, 0);
   function dispose() { disp.forEach(m => { m.map?.dispose(); m.dispose(); }); }
-  return { group: f, head, update, dispose, hands: arms.map(a => a.hand), feet: legs.map(l => l.ankle) };
+  return { group: f, head, update, wave, get waving() { return waveT > 0; }, dispose, hands: arms.map(a => a.hand), feet: legs.map(l => l.ankle) };
 }
