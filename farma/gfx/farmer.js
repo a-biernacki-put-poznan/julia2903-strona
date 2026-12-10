@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261210a';
+import * as TX from './tex.js?v=20261210b';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -163,17 +163,30 @@ function buildHair(low) {
 
 
 // --- tułów: przekroje superelipsy (y, pół-szerokość W, pół-głębokość D) ---
-const TORSO = [[.82, .116, .088], [.84, .118, .09], [.9, .148, .102], [.97, .146, .1], [1.04, .122, .088], [1.1, .124, .09], [1.18, .138, .097], [1.25, .146, .1], [1.31, .152, .096], [1.35, .161, .09], [1.378, .165, .081], [1.4, .158, .071], [1.417, .136, .063], [1.431, .106, .056], [1.444, .078, .051], [1.456, .058, .048], [1.468, .048, .045], [1.485, .043, .042], [1.51, .041, .04], [1.545, .0405, .0395]];
+const TORSO = [[.82, .124, .088], [.84, .13, .092], [.9, .161, .104], [.96, .158, .1], [1.04, .121, .086], [1.08, .114, .084], [1.13, .121, .088], [1.18, .136, .094], [1.25, .146, .098], [1.31, .152, .096], [1.35, .161, .09], [1.378, .165, .081], [1.4, .158, .071], [1.417, .136, .063], [1.431, .106, .056], [1.444, .078, .051], [1.456, .058, .048], [1.468, .048, .045], [1.485, .043, .042], [1.51, .041, .04], [1.545, .0405, .0395]];
 function tRow(y) { for (let i = 1; i < TORSO.length; i++) if (y <= TORSO[i][0]) { const a = TORSO[i - 1], b = TORSO[i], t = (y - a[0]) / (b[0] - a[0]), k = (1 - Math.cos(t * Math.PI)) / 2; return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; } const l = TORSO[TORSO.length - 1]; return [l[1], l[2]]; }
+// zaokrąglona kopułka: q < 1 wewnątrz elipsy, płynnie do zera na brzegu
+const dome = q => q >= 1 ? 0 : (1 - q) ** 1.7;
+function bust(y, z) {
+  const az = Math.abs(z), zb = .066, dy = y - 1.232, sy = dy > 0 ? dy / .088 : dy / .056; // dłuższy spadek u góry, pełniejszy dół
+  const dz = az > zb ? (az - zb) / .056 : 0, f = .042 * dome(sy * sy + dz * dz);
+  return az > zb ? f : f * (1 - .22 * (1 - az / zb) ** 2); // między piersiami materiał lekko przysiada
+}
+function glutes(y, z) {
+  const az = Math.abs(z), zb = .056, dy = y - .935, sy = dy > 0 ? dy / .11 : dy / .07;
+  const dz = az > zb ? (az - zb) / .068 : 0, f = .034 * dome(sy * sy + dz * dz);
+  return az > zb ? f : f * (1 - .3 * (1 - az / zb) ** 3);
+}
 function torsoPt(y, a, off = 0) {
   const [W, D] = tRow(y), c = Math.cos(a), s = Math.sin(a), e = 2 / 2.3;
   let x = D * Math.sign(c) * Math.abs(c) ** e, z = W * Math.sign(s) * Math.abs(s) ** e;
-  if (c > 0) x += .022 * Math.exp(-(((y - 1.225) / .05) ** 2)) * (Math.exp(-(((z - .062) / .045) ** 2)) + Math.exp(-(((z + .062) / .045) ** 2))) * c; // biust
-  if (c < 0) x -= .008 * Math.exp(-(((y - .94) / .06) ** 2)) * (-c); // pośladki
+  if (c > 0) x += bust(y, z) * c ** .7; // biust
+  if (c < 0) x -= glutes(y, z) * (-c) ** .6; // pośladki
   if (c < 0) { const az = Math.abs(z); x -= (.006 * Math.exp(-(((y - 1.3) / .055) ** 2)) * Math.exp(-(((az - .075) / .035) ** 2)) - .0035 * Math.exp(-((az / .012) ** 2)) * sstep(1.0, 1.1, y) * (1 - sstep(1.4, 1.44, y))) * (-c); } // łopatki i kręgosłup
   if (c > 0) { const az = Math.abs(z), yl = 1.433 - .2 * (az - .03); x += .0045 * Math.exp(-(((y - yl) / .0075) ** 2)) * sstep(.02, .05, az) * (1 - sstep(.12, .15, az)) * c; x -= .003 * Math.exp(-(((y - yl + .016) / .01) ** 2)) * sstep(.03, .06, az) * (1 - sstep(.11, .14, az)) * c; } // obojczyki i dołek pod nimi
   return new V(x + off * c, y, z + off * s);
 }
+function torsoR(y, ang) { let best = 0, bd = 9; for (let j = 0; j < 96; j++) { const p = torsoPt(y, j / 96 * Math.PI * 2), d = Math.abs(Math.atan2(Math.sin(Math.atan2(p.z, p.x) - ang), Math.cos(Math.atan2(p.z, p.x) - ang))); if (d < bd) { bd = d; best = Math.hypot(p.x, p.z); } } return best; }
 function torsoGeo(y0, y1, a0, a1, off, rows = 34, segs = 44) {
   const pos = [], uv = [], idx = [];
   for (let i = 0; i <= rows; i++) { const y = y0 + (y1 - y0) * i / rows; for (let j = 0; j <= segs; j++) { const p = torsoPt(y, a0 + (a1 - a0) * j / segs, off); pos.push(p.x, p.y, p.z); uv.push(j / segs, (y - .8) / .7); } }
@@ -213,8 +226,8 @@ function clothTex(key) {
       q.fillStyle = '#1b2f73'; q.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 64) { q.fillStyle = '#9b1d3a'; q.fillRect(x, 0, 32, 512); } // pasy bordowo-granatowe
       q.fillStyle = '#f2c21a'; q.fillRect(0, 0, 512, 14); // kołnierzyk
       q.save(); q.translate(512, 0); q.scale(-1, 1); // napisy w lustrze, bo UV biegnie w drugą stronę
-      q.fillStyle = '#ffffff'; q.font = '900 150px Nunito,Arial,sans-serif'; q.textAlign = 'center'; q.fillText('10', 256, 400);
-      q.font = '900 56px Nunito,Arial,sans-serif'; q.fillText('JULIA', 256, 230);
+      q.fillStyle = '#ffffff'; q.font = '900 128px Nunito,Arial,sans-serif'; q.textAlign = 'center'; q.fillText('10', 256, 318); // nad spodenkami
+      q.font = '900 52px Nunito,Arial,sans-serif'; q.fillText('JULIA', 256, 186);
       q.font = '900 46px Nunito,Arial,sans-serif'; q.fillStyle = '#f2c21a'; q.fillText('10', 34, 250); q.restore();
     } else {
       q.fillStyle = '#f6f1e4'; q.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 18) { q.fillStyle = 'rgba(180,160,120,.12)'; q.fillRect(x, 0, 6, 512); }
@@ -404,6 +417,7 @@ export function makeFarmer(opt = {}) {
   if (O.bottom === 'skirt' || O.bottom === 'dress') { // rozkloszowana spódnica
     const top = O.bottom === 'dress' ? 1.02 : 1.065, hem = O.hem, g = new THREE.LatheGeometry([[.27, hem], [.24, hem + (top - hem) * .3], [.19, hem + (top - hem) * .62], [.15, top - .05], [.128, top]].map(([r, y]) => new THREE.Vector2(r, y)), 40), P = g.attributes.position;
     for (let i = 0; i < P.count; i++) { const t = (P.getY(i) - hem) / (top - hem); P.setX(i, P.getX(i) * (.98 - .24 * t)); const w = Math.sin(Math.atan2(P.getZ(i), P.getX(i)) * 9) * .006 * (1 - t); P.setX(i, P.getX(i) * (1 + w / .2)); P.setZ(i, P.getZ(i) * (1 + w / .2)); }
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i), x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z); if (y < .84 || r < 1e-6) continue; const ang = Math.atan2(z, x), need = torsoR(Math.min(y, 1.06), ang) + .012, t = sstep(.84, .9, y); if (r < need) { const k = 1 + (need / r - 1) * t; P.setX(i, x * k); P.setZ(i, z * k); } }
     g.computeVertexNormals(); body.add(mesh(g, skirtM));
     if (O.bottom === 'skirt') body.add(mesh(torsoGeo(1.04, 1.07, 0, Math.PI * 2, .012, 2), skirtM));
   }

@@ -2,11 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261210a';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261210a';
-import * as TX from './gfx/tex.js?v=20261210a';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261210a';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261210a';
+import { makePost } from './gfx/post.js?v=20261210b';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261210b';
+import * as TX from './gfx/tex.js?v=20261210b';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261210b';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261210b';
 
 let active = null;
 
