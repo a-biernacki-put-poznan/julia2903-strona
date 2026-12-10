@@ -2,11 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261210b';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261210b';
-import * as TX from './gfx/tex.js?v=20261210b';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261210b';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261210b';
+import { makePost } from './gfx/post.js?v=20261210c';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261210c';
+import * as TX from './gfx/tex.js?v=20261210c';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261210c';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261210c';
 
 let active = null;
 
@@ -377,6 +377,10 @@ gl_FragColor=vec4(c,1.);}`
       case 'dy': leaves(4, .28, .12, G3.leaf2); if (ripe) { const p = sph(.42, col, 0, .3, 0, { flat: true }, 12); p.scale.y = .72; g.add(p); g.add(cyl(.03, .04, .15, 0x6b4a20, 0, .62, 0, 5)); } break;
       case 'sl': g.add(cyl(.035, .05, 1.9, G3.stem, 0, .95, 0, 6)); leaves(3, .18, .7); if (ripe || r > .6) { const d = cyl(.3, .3, .06, ripe ? col : 0x9ccc4a, 0, 1.95, .05, 16); d.rotation.x = 1.2; g.add(d); if (ripe) { const c = cyl(.14, .14, .07, 0x6b3d1f, 0, 1.96, .09, 12); c.rotation.x = 1.2; g.add(c); } } break;
       case 'wi': g.add(box(.05, 1.4, .05, 0x8c5a2e, -.45, .7, 0)); g.add(box(.05, 1.4, .05, 0x8c5a2e, .45, .7, 0)); g.add(box(.95, .03, .03, 0xc9b48a, 0, 1.1, 0)); leaves(4, .2, 1.0); if (ripe) for (let i = 0; i < 2; i++) for (let j = 0; j < 6; j++) g.add(sph(.065, col, -.2 + i * .4 + (j % 2) * .06, .85 - (j / 2 | 0) * .1, .1)); break;
+      case 'rp': for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + .3, d = i ? .17 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, h = (.75 + (i % 3) * .12) * (ripe ? 1 : .55 + .45 * Math.min(1, r)); // rzepak: kępa łodyg z żółtymi kwiatostanami
+          g.add(cyl(.012, .016, h, G3.stem, x, h / 2, z, 4)); const lf = sph(.09, G3.leaf2, x * 1.4, .18, z * 1.4, { flat: true }, 6); lf.scale.set(.6, .3, 1.5); lf.rotation.y = -a; g.add(lf);
+          if (ripe || r > .55) for (let p = 0; p < 9; p++) g.add(sph(.04, ripe ? (p % 2 ? col : 0xffe45c) : 0xa8cf5a, x + Math.cos(p * 2.4) * .055 * (1 - p / 12), h - .03 + p * .016, z + Math.sin(p * 2.4) * .055 * (1 - p / 12), {}, 5)); }
+        break;
       case 'sa': case 'ka': leaves(6, k === 'ka' ? .22 : .17, .1, 0x7fbf4a); if (ripe) { const hd = sph(k === 'ka' ? .26 : .19, col, 0, .16, 0, { flat: false }, 12); hd.scale.y = .8; g.add(hd); } break;
       case 'ce': for (let i = 0; i < 6; i++) { const c = cone(.025, .55, G3.leaf, Math.cos(i) * .05, .35, Math.sin(i) * .05, 5); c.rotation.z = Math.cos(i) * .2; c.rotation.x = Math.sin(i) * .2; g.add(c); } if (ripe) g.add(sph(.13, col, 0, .1, 0, {}, 10)); break;
       case 'og': case 'ar': leaves(5, .24, .08, G3.leaf2); leaves(3, .16, .15); if (ripe) { if (k === 'ar') { const w = sph(.32, col, .1, .25, 0, {}, 14); w.scale.set(1.15, .9, .9); g.add(w); } else for (let i = 0; i < 3; i++) { const o = mesh(new THREE.CapsuleGeometry(.05, .2, 4, 8), mat(col), Math.cos(i * 2.1) * .25, .07, Math.sin(i * 2.1) * .25); o.rotation.z = Math.PI / 2; o.rotation.y = i * 2.1; g.add(o); } } break;

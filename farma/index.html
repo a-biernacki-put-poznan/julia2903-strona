@@ -130,7 +130,7 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div id="mbody"></div></div>
-<script src="lingua.js?v=20261209c"></script>
+<script src="lingua.js?v=20261210c"></script>
 <script>
 {
 const now=()=>Date.now();
@@ -161,7 +161,8 @@ const C={
  ro:{n:'Róża',cost:90,sell:300,t:2400,lv:29,col:'#d81e3a',fl:1},
  la:{n:'Lawenda',cost:70,sell:230,t:1800,lv:31,col:'#9b7fd4',fl:1},
  pi:{n:'Piwonia',cost:110,sell:380,t:3000,lv:35,col:'#f28ab0',fl:1},
- li:{n:'Lilia',cost:150,sell:520,t:4200,lv:37,col:'#fbf6ef',fl:1}
+ li:{n:'Lilia',cost:150,sell:520,t:4200,lv:37,col:'#fbf6ef',fl:1},
+ rp:{n:'Rzepak',cost:55,sell:185,t:1500,lv:38,col:'#f2d21b'}
 };
 /* sad: drzewka rosną raz (grow), potem co jakiś czas (every) dają owoce */
 const TREES={
@@ -174,7 +175,7 @@ const ORCH={lv:22,cost:1500,n:4,up:{lv:34,cost:5000,n:8}};
 const PR={jaj:{n:'Jajko',sell:45},wel:{n:'Wełna',sell:120},mle:{n:'Mleko',sell:140},trufla:{n:'Trufla',sell:500},miod:{n:'Miód',sell:380},
  maka:{n:'Mąka',sell:45},chleb:{n:'Chleb',sell:130},ciasto:{n:'Ciasto truskawkowe',sell:400},
  sok:{n:'Sok marchwiowy',sell:120},chipsy:{n:'Frytki domowe',sell:200},przecier:{n:'Przecier pomidorowy',sell:450},dzem:{n:'Dżem truskawkowy',sell:400},zupa:{n:'Zupa dyniowa',sell:480},
- maslo:{n:'Masło',sell:220},ser:{n:'Ser',sell:420},wloczka:{n:'Włóczka',sell:230},olej:{n:'Olej słonecznikowy',sell:700},
+ maslo:{n:'Masło',sell:220},ser:{n:'Ser',sell:420},wloczka:{n:'Włóczka',sell:230},olej:{n:'Olej słonecznikowy',sell:700},olrz:{n:'Olej rzepakowy',sell:620},
  pierniki:{n:'Pierniki',sell:1100},pralinki:{n:'Pralinki truflowe',sell:1700},wino:{n:'Wino',sell:2000},
  jablko:{n:'Jabłko',sell:60},gruszka:{n:'Gruszka',sell:80},sliwka:{n:'Śliwka',sell:95},wisnia:{n:'Wiśnie',sell:120},brzoskwinia:{n:'Brzoskwinia',sell:170},
  ogkis:{n:'Ogórki kiszone',sell:330},kapkis:{n:'Kapusta kiszona',sell:320},salatka:{n:'Sałatka',sell:360},leczo:{n:'Leczo',sell:800},
@@ -196,7 +197,7 @@ const M={
  piec:{n:'Piec chlebowy',cost:1000,lv:8,d:'Piecze chleb z mąki i ciasto z mąki, jajek i truskawek.',r:[{out:'chleb',in:{maka:2},t:300},{out:'ciasto',in:{maka:1,jaj:2,tr:1},t:480},{out:'szarlotka',in:{jablko:2,maka:1,jaj:1},t:480}]},
  maselnica:{n:'Maselnica',cost:700,lv:10,d:'Ubija mleko od krowy na masło.',r:[{out:'maslo',in:{mle:1},t:240}]},
  serownia:{n:'Serowarnia',cost:1500,lv:12,d:'Robi dojrzewający ser z mleka.',r:[{out:'ser',in:{mle:2},t:600}]},
- tlocznia:{n:'Tłocznia oleju',cost:3500,lv:13,d:'Tłoczy złoty olej z nasion słonecznika.',r:[{out:'olej',in:{sl:2},t:900}]},
+ tlocznia:{n:'Tłocznia oleju',cost:3500,lv:13,d:'Tłoczy złoty olej z nasion słonecznika i rzepaku.',r:[{out:'olej',in:{sl:2},t:900},{out:'olrz',in:{rp:2},t:780}]},
  pracownia:{n:'Pracownia słodkości',cost:5000,lv:15,d:'Piecze pierniki z miodem i robi pralinki z trufli.',r:[{out:'pierniki',in:{miod:1,maka:2,jaj:2},t:1200},{out:'pralinki',in:{trufla:1,maslo:1,miod:1},t:1500}]},
  winiarnia:{n:'Winiarnia',cost:6000,lv:16,d:'Robi wino z winogron. To najdroższy przetwór na farmie.',r:[{out:'wino',in:{wi:3},t:2400}]},
  beczka:{n:'Beczka do kiszenia',cost:800,lv:20,d:'Kisi ogórki i kapustę. Kiszonki nigdy się nie psują!',r:[{out:'ogkis',in:{og:3},t:300},{out:'kapkis',in:{ka:2},t:360}]},
@@ -329,6 +330,8 @@ function produce(id){const c=C[id]?.col;switch(id){
  case'przecier':return jar('#e24a2a','#6fae3d');
  case'sok':return bottle('#f08a24','#3f8f2f','#fff8e6');
  case'olej':return bottle('#f2c21a','#8c5a2e','#fff8e6');
+ case'olrz':return bottle('#e8d23a','#5f8a2a','#f4ffe0');
+ case'rp':return`<path d="M20 39V12M20 26l-7-6M20 21l6-5" stroke="#4f8f2f" stroke-width="2.5" fill="none"/><path d="M13 20l-3 9M26 16l3 9" stroke="#7fae3a" stroke-width="2"/>${[[20,8],[15,10],[25,9],[17,5],[23,4],[20,2],[12,15],[28,13]].map(([x,y],i)=>`<g transform="translate(${x} ${y})">${[0,90,180,270].map(a=>`<ellipse cx="0" cy="-1.7" rx="1.2" ry="1.8" fill="${i%3?c:'#ffe45c'}" transform="rotate(${a})"/>`).join('')}<circle r=".8" fill="#c9a20a"/></g>`).join('')}${leaf(11,33,6,'#4f9e36')}`;
  case'wino':return bottle('#6a1f3c','#c9a227','#f3e8d4');
  case'zupa':return`<path d="M5 20h30a15 15 0 0 1-30 0z" fill="#fbf7ef" stroke="#c9b48a" stroke-width="2"/><ellipse cx="20" cy="20" rx="15" ry="4" fill="#ee7d1c"/><path d="M16 14c-2-3 2-5 0-8M24 14c-2-3 2-5 0-8" stroke="#bbb" stroke-width="1.5" fill="none"/>`;
  case'chipsy':return`<path d="M10 16h20l-3 22H13z" fill="#d9432b"/><g fill="#f5cd3a"><rect x="13" y="6" width="3" height="14" rx="1"/><rect x="18" y="4" width="3" height="16" rx="1"/><rect x="23" y="7" width="3" height="13" rx="1"/></g><rect x="13" y="24" width="14" height="6" fill="#fff8e6"/>`;
@@ -382,6 +385,7 @@ function growInner(id,st){const g='#5fb33f',g2='#4f9e36',g3='#6cc04a',h=st===3;l
  case'po':p=`<path d="M29 39V4" stroke="#a87a45" stroke-width="2.5"/><path d="M20 38C16 30 26 24 20 16S24 6 28 5" stroke="${g2}" stroke-width="3" fill="none"/>${lf(14,28,6,3.5,-30,g)}${lf(26,20,6,3.5,30,g3)}${lf(16,12,5,3,-30,g)}`+(h?`<circle cx="13" cy="21" r="3.5" fill="#9ccc4a"/><circle cx="23" cy="29" r="3.5" fill="#9ccc4a"/>`:'');break;
  case'tr':{const tri=(x,y,c)=>`${lf(x-4,y,4,3,-40,c)}${lf(x+4,y,4,3,40,c)}${lf(x,y-4,3,4,0,c)}`;p=tri(11,30,g)+tri(29,30,g2)+tri(20,24,g3)+(h?`<circle cx="9" cy="22" r="2.5" fill="#fff"/><circle cx="9" cy="22" r="1" fill="#f2b632"/><path d="M27 21c0-3 6-3 6 0 0 3-3 6-3 6s-3-3-3-6z" fill="#cfe39a"/>`:'');break}
  case'dy':p=`<path d="M3 34C10 28 14 36 20 32S30 28 37 31" stroke="${g2}" stroke-width="3" fill="none"/>${lf(9,27,7,6,-10,g)}${lf(30,25,7,6,10,g3)}${lf(20,24,5,5,0,g)}<path d="M33 30c3-2 3-5 1-6" stroke="${g2}" stroke-width="1.5" fill="none"/>`+(h?`<ellipse cx="20" cy="33" rx="7" ry="5" fill="#8fbf3a"/><path d="M20 28v10" stroke="#6f9a2a" stroke-width="1.2"/>`:'');break;
+ case'rp':p=`<path d="M14 38V${h?10:20}M20 38V${h?6:16}M26 38V${h?11:21}" stroke="${g2}" stroke-width="2"/>${lf(11,32,7,3.5,-30,g)}${lf(29,31,7,3.5,30,g3)}${lf(20,27,4,7,0,g)}`+(h?[[14,10],[20,6],[26,11],[17,8],[23,8],[11,13],[29,14]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#f2d21b"/><circle cx="${x+1.5}" cy="${y-1.5}" r="1.6" fill="#ffe45c"/>`).join(''):'');break;
  case'sl':p=`<path d="M20 38V6" stroke="${g2}" stroke-width="3.5"/>${lf(11,28,9,5,-25,g)}${lf(29,22,9,5,25,g3)}${lf(13,14,7,4,-25,g)}`+(h?`<circle cx="20" cy="6" r="5" fill="${g2}"/>${[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a} 20 6)"><ellipse cx="20" cy="0.5" rx="1.6" ry="2.6" fill="#f7c31a"/></g>`).join('')}`:'');break;
  case'wi':p=`<path d="M6 39V8M34 39V8" stroke="#8c5a2e" stroke-width="2.5"/><path d="M6 14h28M6 24h28" stroke="#c9b48a" stroke-width="1"/><path d="M20 39C18 30 10 28 12 20S26 16 28 10" stroke="#6e4a2a" stroke-width="2.5" fill="none"/>${lf(12,18,5,4,-20,g)}${lf(26,12,5,4,20,g3)}${lf(22,26,5,4,0,g2)}`+(h?[[16,28],[19,31],[13,31],[16,34]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#a9cf6a"/>`).join(''):'');break;
  case'sa':case'ka':p=`${lf(11,31,8,5,-30,g)}${lf(29,31,8,5,30,g2)}${lf(20,26,6,8,0,g3)}`+(h?`<circle cx="20" cy="32" r="${id==='ka'?7:5.5}" fill="${C[id].col}"/>`:'');break;
@@ -847,7 +851,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261210b').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js?v=20261210c').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */

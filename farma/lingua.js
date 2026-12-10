@@ -7,13 +7,13 @@
   const N = {
     // rośliny
     'Rzodkiewka': 'Raphanus', 'Pszenica': 'Triticum', 'Marchew': 'Carota', 'Ziemniak': 'Pomum terrae', 'Kukurydza': 'Zea', 'Pomidor': 'Lycopersicum',
-    'Truskawka': 'Fragum', 'Dynia': 'Cucurbita', 'Słonecznik': 'Helianthus', 'Winogrono': 'Uva', 'Sałata': 'Lactuca', 'Cebula': 'Cepa', 'Ogórek': 'Cucumis',
+    'Truskawka': 'Fragum', 'Dynia': 'Cucurbita', 'Słonecznik': 'Helianthus', 'Rzepak': 'Napus', 'Winogrono': 'Uva', 'Sałata': 'Lactuca', 'Cebula': 'Cepa', 'Ogórek': 'Cucumis',
     'Kapusta': 'Brassica', 'Papryka': 'Capsicum', 'Bakłażan': 'Melongena', 'Arbuz': 'Citrullus', 'Tulipan': 'Tulipa', 'Róża': 'Rosa', 'Lawenda': 'Lavandula',
     'Piwonia': 'Paeonia', 'Lilia': 'Lilium',
     // produkty i przetwory
     'Jajko': 'Ovum', 'Wełna': 'Lana', 'Mleko': 'Lac', 'Trufla': 'Tuber', 'Miód': 'Mel', 'Mąka': 'Farina', 'Chleb': 'Panis', 'Ciasto truskawkowe': 'Placenta fragorum',
     'Sok marchwiowy': 'Sucus carotarum', 'Frytki domowe': 'Poma terrae frixa', 'Przecier pomidorowy': 'Pulpa lycopersici', 'Dżem truskawkowy': 'Conditura fragorum',
-    'Zupa dyniowa': 'Ius cucurbitae', 'Masło': 'Butyrum', 'Ser': 'Caseus', 'Włóczka': 'Filum laneum', 'Olej słonecznikowy': 'Oleum helianthi', 'Pierniki': 'Crustula mellita',
+    'Zupa dyniowa': 'Ius cucurbitae', 'Masło': 'Butyrum', 'Ser': 'Caseus', 'Włóczka': 'Filum laneum', 'Olej słonecznikowy': 'Oleum helianthi', 'Olej rzepakowy': 'Oleum napi', 'Pierniki': 'Crustula mellita',
     'Pralinki truflowe': 'Bellaria tuberum', 'Wino': 'Vinum', 'Jabłko': 'Malum', 'Gruszka': 'Pirum', 'Śliwka': 'Prunum', 'Wiśnie': 'Cerasa', 'Brzoskwinia': 'Persicum',
     'Ogórki kiszone': 'Cucumeres conditi', 'Kapusta kiszona': 'Brassica condita', 'Sałatka': 'Acetaria', 'Leczo': 'Pulmentum capsici', 'Powidła śliwkowe': 'Defrutum prunorum',
     'Konfitura wiśniowa': 'Conditura cerasorum', 'Szarlotka': 'Placenta malorum', 'Sok jabłkowy': 'Sucus malorum', 'Nektar gruszkowy': 'Nectar pirorum',
@@ -127,7 +127,7 @@
     'Miele pszenicę na mąkę. Mąka przyda się w piecu i w pracowni słodkości.': 'Triticum in farinam molit. Farina in furno et in officina dulciaria usui erit.',
     'Gotuje soki, frytki, przeciery, dżemy i zupy z Twoich warzyw i owoców.': 'Sucos, frixa, pulpas, condituras et iura ex holeribus fructibusque tuis coquit.',
     'Przędzie wełnę od owiec na kolorową włóczkę.': 'Lanam ovium in filum coloratum net.', 'Piecze chleb z mąki i ciasto z mąki, jajek i truskawek.': 'Panem ex farina et placentam ex farina, ovis fragisque coquit.',
-    'Ubija mleko od krowy na masło.': 'Lac vaccae in butyrum agitat.', 'Robi dojrzewający ser z mleka.': 'Caseum maturum ex lacte facit.', 'Tłoczy złoty olej z nasion słonecznika.': 'Oleum aureum ex seminibus helianthi premit.',
+    'Ubija mleko od krowy na masło.': 'Lac vaccae in butyrum agitat.', 'Robi dojrzewający ser z mleka.': 'Caseum maturum ex lacte facit.', 'Tłoczy złoty olej z nasion słonecznika.': 'Oleum aureum ex seminibus helianthi premit.', 'Tłoczy złoty olej z nasion słonecznika i rzepaku.': 'Oleum aureum ex seminibus helianthi et napi premit.',
     'Piecze pierniki z miodem i robi pralinki z trufli.': 'Crustula mellita coquit et bellaria ex tuberibus facit.', 'Robi wino z winogron. To najdroższy przetwór na farmie.': 'Vinum ex uvis facit. Haec est pretiosissima conditura in villa.',
     'Kisi ogórki i kapustę. Kiszonki nigdy się nie psują!': 'Cucumeres et brassicam condit. Condita numquam corrumpuntur!', 'Wyciska soki, nektary i kompoty z owoców z sadu.': 'Sucos, nectaria et composita ex fructibus pomarii exprimit.',
     'Układa piękne bukiety i wianki z Twoich kwiatów. Bukiety są warte dużo więcej niż kwiaty.': 'Pulchros fasciculos et corollas ex floribus tuis componit. Fasciculi multo pluris valent quam flores.',
