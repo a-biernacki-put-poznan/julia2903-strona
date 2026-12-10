@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261209c';
+import * as TX from './tex.js?v=20261210a';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -163,20 +163,24 @@ function buildHair(low) {
 
 
 // --- tułów: przekroje superelipsy (y, pół-szerokość W, pół-głębokość D) ---
-const TORSO = [[.82, .116, .088], [.84, .118, .09], [.9, .148, .102], [.97, .146, .1], [1.04, .122, .088], [1.1, .124, .09], [1.18, .138, .097], [1.25, .146, .1], [1.31, .152, .096], [1.355, .166, .088], [1.39, .174, .074], [1.415, .148, .062], [1.435, .092, .053], [1.452, .05, .046]];
+const TORSO = [[.82, .116, .088], [.84, .118, .09], [.9, .148, .102], [.97, .146, .1], [1.04, .122, .088], [1.1, .124, .09], [1.18, .138, .097], [1.25, .146, .1], [1.31, .152, .096], [1.35, .161, .09], [1.378, .165, .081], [1.4, .158, .071], [1.417, .136, .063], [1.431, .106, .056], [1.444, .078, .051], [1.456, .058, .048], [1.468, .048, .045], [1.485, .043, .042], [1.51, .041, .04], [1.545, .0405, .0395]];
 function tRow(y) { for (let i = 1; i < TORSO.length; i++) if (y <= TORSO[i][0]) { const a = TORSO[i - 1], b = TORSO[i], t = (y - a[0]) / (b[0] - a[0]), k = (1 - Math.cos(t * Math.PI)) / 2; return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; } const l = TORSO[TORSO.length - 1]; return [l[1], l[2]]; }
 function torsoPt(y, a, off = 0) {
   const [W, D] = tRow(y), c = Math.cos(a), s = Math.sin(a), e = 2 / 2.3;
   let x = D * Math.sign(c) * Math.abs(c) ** e, z = W * Math.sign(s) * Math.abs(s) ** e;
   if (c > 0) x += .022 * Math.exp(-(((y - 1.225) / .05) ** 2)) * (Math.exp(-(((z - .062) / .045) ** 2)) + Math.exp(-(((z + .062) / .045) ** 2))) * c; // biust
   if (c < 0) x -= .008 * Math.exp(-(((y - .94) / .06) ** 2)) * (-c); // pośladki
+  if (c < 0) { const az = Math.abs(z); x -= (.006 * Math.exp(-(((y - 1.3) / .055) ** 2)) * Math.exp(-(((az - .075) / .035) ** 2)) - .0035 * Math.exp(-((az / .012) ** 2)) * sstep(1.0, 1.1, y) * (1 - sstep(1.4, 1.44, y))) * (-c); } // łopatki i kręgosłup
+  if (c > 0) { const az = Math.abs(z), yl = 1.433 - .2 * (az - .03); x += .0045 * Math.exp(-(((y - yl) / .0075) ** 2)) * sstep(.02, .05, az) * (1 - sstep(.12, .15, az)) * c; x -= .003 * Math.exp(-(((y - yl + .016) / .01) ** 2)) * sstep(.03, .06, az) * (1 - sstep(.11, .14, az)) * c; } // obojczyki i dołek pod nimi
   return new V(x + off * c, y, z + off * s);
 }
 function torsoGeo(y0, y1, a0, a1, off, rows = 34, segs = 44) {
   const pos = [], uv = [], idx = [];
   for (let i = 0; i <= rows; i++) { const y = y0 + (y1 - y0) * i / rows; for (let j = 0; j <= segs; j++) { const p = torsoPt(y, a0 + (a1 - a0) * j / segs, off); pos.push(p.x, p.y, p.z); uv.push(j / segs, (y - .8) / .7); } }
   for (let i = 0; i < rows; i++) for (let j = 0; j < segs; j++) { const a = i * (segs + 1) + j, b = a + 1, c = a + segs + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  if (Math.abs(a1 - a0 - Math.PI * 2) < 1e-6) { const N = g.attributes.normal; for (let i = 0; i <= rows; i++) { const p = i * (segs + 1), q = p + segs, nx = N.getX(p) + N.getX(q), ny = N.getY(p) + N.getY(q), nz = N.getZ(p) + N.getZ(q), l = Math.hypot(nx, ny, nz) || 1; N.setXYZ(p, nx / l, ny / l, nz / l); N.setXYZ(q, nx / l, ny / l, nz / l); } }
+  return g;
 }
 // --- kończyna: jedna bryła obrotowa z dwiema kośćmi i płynnym przejściem w stawie ---
 function limb(prof, jointY, blend, m, seg) {
@@ -229,10 +233,51 @@ function clothTex(key) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 function skinW(g, jointY, blend) { const P = g.attributes.position, si = [], sw = []; for (let i = 0; i < P.count; i++) { const y = P.getY(i), t = Math.min(1, Math.max(0, (jointY + blend - y) / (2 * blend))), w = t * t * (3 - 2 * t); si.push(0, 1, 0, 0); sw.push(1 - w, w, 0, 0); } g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); }
+// --- ręka: stała nasada barku (R), kość „pół-barku” (H) obracana o połowę kąta ramienia, ramię (b0) i przedramię (b1).
+// Dzięki temu bark przy unoszeniu ręki wygina się łagodnie jak mięsień, a nie łamie w stawie jak u lalki.
+function armW(y, jointY, blend) {
+  const e = sstep(jointY - blend, jointY + blend, y), s1 = sstep(-.13, .03, y), s2 = sstep(-.015, .05, y);
+  const wR = s1 * s2 * .42, wH = s1 - wR;
+  return [wR, wH, (1 - s1) * e, (1 - s1) * (1 - e)];
+}
+function armSkin(g, jointY, blend) { const P = g.attributes.position, si = [], sw = []; for (let i = 0; i < P.count; i++) { si.push(0, 1, 2, 3); sw.push(...armW(P.getY(i), jointY, blend)); } g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); }
+// przekrój ręki: mięsień naramienny wypukły na zewnątrz, płaska pacha, ramię nieco głębsze niż szersze, przedramię spłaszczone ku nadgarstkowi
+function armShape(g, s) {
+  const P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = Math.hypot(x, z); if (r < 1e-6) continue;
+    const out = s * z / r, fr = x / r, b = (c, w) => Math.exp(-(((y - c) / w) ** 2));
+    let k = 1 + .09 * b(-.035, .05) * Math.max(0, out) + .045 * b(-.05, .05) * Math.abs(fr) - .16 * b(-.005, .06) * Math.max(0, -out) ** 1.5;
+    k *= 1 + .035 * b(-.17, .045) * Math.max(0, fr); // biceps z przodu
+    let kx = 1, kz = 1;
+    if (y < -.06 && y > -.26) { const t = b(-.16, .07); kx = 1 + .04 * t; kz = 1 - .04 * t; }
+    if (y < -.28) { const t = sstep(-.3, -.36, y) * (1 - sstep(-.44, -.49, y)); kx *= 1 + .06 * t; kz *= 1 - .06 * t; }
+    P.setX(i, x * k * kx); P.setZ(i, z * k * kz);
+  }
+}
+function armLimb(prof, jointY, blend, m, seg, s) {
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg); armShape(g, s); armSkin(g, jointY, blend);
+  const mesh = new THREE.SkinnedMesh(g, m), R = new THREE.Bone(), H = new THREE.Bone(), b0 = new THREE.Bone(), b1 = new THREE.Bone();
+  b1.position.y = jointY; b0.add(b1); R.add(H); R.add(b0); mesh.add(R);
+  mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton([R, H, b0, b1])); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  return { mesh, b0, b1, half: H };
+}
+function armLayer(L, prof, jointY, blend, m, s, seg = 22, uvFix) { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg); armShape(g, s); uvFix?.(g); armSkin(g, jointY, blend); g.computeVertexNormals(); const sm = new THREE.SkinnedMesh(g, m); sm.castShadow = sm.receiveShadow = true; sm.frustumCulled = false; L.mesh.add(sm); sm.bind(L.mesh.skeleton, L.mesh.bindMatrix); return sm; }
+// płaska tkanina wzdłuż krzywej (szarfa, peleryna): lekko wypukła w środku i pofałdowana, odsunięta od ciała na zewnątrz
+function ribbon(curve, w, segs = 80, K = 8, fold = .01, waves = 3, closed = false) {
+  const pos = [], uv = [], idx = [], n = new V(), b = new V(), p = new V(), t = new V();
+  for (let i = 0; i <= segs; i++) { const u = i / segs; curve.getPointAt(u % 1 || (closed ? 0 : u), p); curve.getTangentAt(u % 1 || (closed ? 0 : u), t);
+    n.set(p.x, p.y - Math.min(1.3, Math.max(.95, p.y)), p.z).normalize(); /* na barkach normalna odchyla się ku górze */ b.crossVectors(t, n).normalize(); const ww = typeof w === 'function' ? w(u) : w;
+    for (let k = 0; k <= K; k++) { const sx = k / K * 2 - 1, bulge = fold * (1 - sx * sx) + fold * .45 * Math.sin(sx * Math.PI * waves + u * 23) * (1 - Math.abs(sx) * .5);
+      pos.push(p.x + b.x * sx * ww + n.x * bulge, p.y + b.y * sx * ww + n.y * bulge, p.z + b.z * sx * ww + n.z * bulge); uv.push(k / K, u * 4); } }
+  for (let i = 0; i < segs; i++) for (let k = 0; k < K; k++) { const a = i * (K + 1) + k, c = a + K + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 // warstwa ubrania na kończynie: osobna bryła z tymi samymi kośćmi
 function layer(L, prof, jointY, blend, m, seg = 20) { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg); skinW(g, jointY, blend); const sm = new THREE.SkinnedMesh(g, m); sm.castShadow = sm.receiveShadow = true; sm.frustumCulled = false; L.mesh.add(sm); sm.bind(L.mesh.skeleton, L.mesh.bindMatrix); return sm; }
 
 // --- stopa: wyrzeźbiona kula (pięta, podbicie, szerszy przód, płaska podeszwa); kostka w (0,0,0), ziemia na y = -0.1 ---
+const QI = new THREE.Quaternion();
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function footGeo(side, inf = 0, slab = 0, toes = false) {
   const g = new THREE.SphereGeometry(1, 36, 22), P = g.attributes.position;
@@ -253,7 +298,7 @@ function buildHand(s, skinM, mesh, M) {
   const h = new THREE.Group(), nailM = M({ color: '#f6cfc4', roughness: .25 });
   const pg = new THREE.SphereGeometry(1, 22, 16), P = pg.attributes.position;
   const se = (v, e) => Math.sign(v) * Math.abs(v) ** e;
-  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), wdt = .028 + .011 * sstep(.85, -.3, y); P.setXYZ(i, se(x, .75) * wdt, se(y, .8) * .046, z * (.0128 + .0025 * sstep(.2, 1, y) + .002 * sstep(0, -.8, y)) * (1 - .3 * Math.abs(x) ** 2)); }
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), wdt = .0235 + .0155 * sstep(.95, -.3, y); P.setXYZ(i, se(x, .75) * wdt, se(y, .8) * .046, z * (.0128 + .0025 * sstep(.2, 1, y) + .002 * sstep(0, -.8, y)) * (1 - .3 * Math.abs(x) ** 2)); }
   pg.computeVertexNormals(); h.add(mesh(pg, skinM, 0, -.046, 0));
   const F = [[.0255, .066, .0083], [.0085, .073, .0085], [-.0085, .068, .0082], [-.025, .054, .0074]];
   F.forEach(([x, len, r], fi) => {
@@ -274,7 +319,7 @@ function buildHand(s, skinM, mesh, M) {
 const SCAN_CROP = [388,248,1269,758]; // x, y, szer., wys. wycinka koloru na teksturze 2048×1024
 let scanP = null, SCAN = null;
 export function loadScan(base = './gfx/') {
-  if (!scanP) scanP = Promise.all(['scan_shape.png?v=7', 'scan_face.jpg?v=7', 'scan_mask.png?v=7'].map(n => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = new URL(base + n, location.href).href; })))
+  if (!scanP) scanP = Promise.all(['scan_shape.png?v=8', 'scan_face.jpg?v=8', 'scan_mask.png?v=8'].map(n => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = new URL(base + n, location.href).href; })))
     .then(([sh, col, mk]) => { const c = document.createElement('canvas'); c.width = sh.width; c.height = sh.height; const g = c.getContext('2d'); g.drawImage(sh, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
       const n = c.width * c.height, R = new Float32Array(n), Wt = new Float32Array(n); for (let i = 0; i < n; i++) { R[i] = ((d[i * 4] << 8) | d[i * 4 + 1]) / 65535 * .25; Wt[i] = d[i * 4 + 2] / 255; }
       SCAN = { w: c.width, h: c.height, R, Wt, col, mk }; return SCAN; }).catch(() => null);
@@ -319,8 +364,8 @@ export function makeFarmer(opt = {}) {
   const f = new THREE.Group(); f.userData.label = 'Farmerka';
   const body = new THREE.Group(); f.add(body);
   // skóra tułowia (pod ubraniem) i ubranie jako warstwy dopasowane do sylwetki
-  const torso = mesh(torsoGeo(.84, 1.452, 0, Math.PI * 2, 0), skinM); body.add(torso);
-  const topY = { tee: 1.452, long: 1.448, jacket: 1.462, strap: 1.3, cami: 1.31, puff: 1.335 }[O.top], topY0 = O.top === 'cami' ? .99 : O.top === 'jacket' ? .82 : .84;
+  const torso = mesh(torsoGeo(.84, 1.545, 0, Math.PI * 2, 0, 48, 56), skinM); body.add(torso);
+  const topY = { tee: 1.456, long: 1.452, jacket: 1.462, strap: 1.3, cami: 1.31, puff: 1.335 }[O.top], topY0 = O.top === 'cami' ? .99 : O.top === 'jacket' ? .82 : .84;
   body.add(mesh(torsoGeo(topY0, topY, 0, Math.PI * 2, O.top === 'jacket' ? .024 : .004), topM));
   if (O.top === 'jacket') { const col = lathe([[.07, 1.43], [.074, 1.46], [.066, 1.5], [.06, 1.51]], topM, 22); col.scale.x = .9; body.add(col); for (let y = .9; y < 1.42; y += .085) { const r = mesh(torsoGeo(y - .006, y + .006, 0, Math.PI * 2, .029, 1, 44), M({ color: '#9c1a20', roughness: .6 })); body.add(r); } body.add(mesh(new THREE.BoxGeometry(.006, .55, .012), M({ color: '#d8d8d8', metalness: .8, roughness: .3 }), torsoPt(1.15, 0, .03).x, 1.15, 0)); }
   if (O.top === 'strap' || O.top === 'cami') for (const s of [-1, 1]) { // ramiączka
@@ -334,10 +379,10 @@ export function makeFarmer(opt = {}) {
   if (O.toga) { // purpurowa toga przez ramię i pas
     const tg = M({ color: '#9a2a86', roughness: .75, side: THREE.DoubleSide }), gold = M({ color: '#d9a520', metalness: .7, roughness: .3 });
     const P = (y, a, o) => torsoPt(y, a, o);
-    const band = new THREE.CatmullRomCurve3([P(1.43, -1.25, .03), P(1.36, -.6, .03), P(1.24, 0, .032), P(1.1, .7, .032), P(.98, 1.35, .04), P(1.05, 2.1, .035), P(1.25, 2.7, .03), P(1.43, -2.0, .03), P(1.44, -1.3, .03)]);
-    const tb = mesh(new THREE.TubeGeometry(band, 60, .05, 8, true), tg); tb.scale.set(1, 1, 1); body.add(tb);
-    const cape = new THREE.CatmullRomCurve3([P(1.42, -1.6, .035), P(1.2, -2.2, .05), P(.9, -2.4, .09), P(.62, -2.5, .14)]);
-    body.add(mesh(new THREE.TubeGeometry(cape, 30, .06, 8, false), tg));
+    const band = new THREE.CatmullRomCurve3([P(1.415, -1.35, .012), P(1.36, -.62, .012), P(1.24, 0, .014), P(1.1, .7, .014), P(.99, 1.35, .016), P(1.05, 2.1, .014), P(1.25, 2.72, .012), P(1.405, -2.1, .012)], true);
+    body.add(mesh(ribbon(band, u => .048 + .012 * Math.sin(u * Math.PI * 2) ** 2, 120, 10, .011, 3, true), tg)); // szarfa przez ramię
+    const cape = new THREE.CatmullRomCurve3([P(1.41, -1.75, .016), P(1.25, -2.25, .03), P(1.0, -2.45, .05), P(.7, -2.55, .08), P(.5, -2.6, .1)]);
+    body.add(mesh(ribbon(cape, u => .05 + .06 * u, 60, 10, .014, 4), tg)); // peleryna z tyłu
     body.add(mesh(torsoGeo(1.0, 1.04, 0, Math.PI * 2, .02, 2), gold)); // złoty pas
     const br = mesh(new THREE.SphereGeometry(.022, 10, 8), gold); br.position.copy(P(1.4, -1.0, .06)); body.add(br); // zapinka
   }
@@ -362,7 +407,7 @@ export function makeFarmer(opt = {}) {
     g.computeVertexNormals(); body.add(mesh(g, skirtM));
     if (O.bottom === 'skirt') body.add(mesh(torsoGeo(1.04, 1.07, 0, Math.PI * 2, .012, 2), skirtM));
   }
-  { const nk = lathe([[0, 1.395], [.054, 1.4], [.047, 1.43], [.041, 1.47], [.04, 1.52], [0, 1.54]], skinM, 22); nk.scale.x = .92; nk.position.x = .006; body.add(nk); } // szyja
+  { const nk = lathe([[0, 1.46], [.036, 1.465], [.036, 1.54], [0, 1.55]], skinM, 16); nk.scale.x = .92; nk.position.x = .006; body.add(nk); } // szyja
   const chest = torso;
 
   // nogi: skóra zginana w kolanie + nogawki jako warstwa na tym samym szkielecie
@@ -403,21 +448,18 @@ export function makeFarmer(opt = {}) {
   }
   // ręce: skóra z jednej bryły zginana w łokciu + rękawy zależne od stroju
   const arms = [];
+  const ARM = [[0, -.53], [.022, -.525], [.028, -.508], [.0295, -.49], [.031, -.465], [.0345, -.425], [.0395, -.375], [.0425, -.335], [.0418, -.302], [.039, -.272], [.0405, -.247], [.044, -.205], [.046, -.165], [.0455, -.13], [.0485, -.095], [.0535, -.05], [.0548, -.012], [.051, .018], [.042, .04], [.026, .053], [0, .057]].map(([r, y]) => [r * (1 - .06 * sstep(-.47, -.4, y)), y]); // smuklejsza ręka, nadgarstek bez zmian
   for (const s of [-1, 1]) {
-    const L = limb([[0, -.53], [.022, -.525], [.028, -.508], [.03, -.49], [.034, -.44], [.04, -.36], [.042, -.31], [.043, -.272], [.045, -.23], [.05, -.16], [.054, -.08], [.054, .0], [.034, .045], [0, .05]], -.272, .045, skinM, 20);
-    L.mesh.position.set(0, 1.372, s * .17); body.add(L.mesh);
+    const L = armLimb(ARM, -.272, .045, skinM, 26, s);
+    L.mesh.position.set(0, 1.366, s * .158); body.add(L.mesh);
     { const P = L.mesh.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setZ(i, P.getZ(i) * (1 - .32 * sstep(-.4, -.515, y))); P.setX(i, P.getX(i) * (1 - .06 * sstep(-.4, -.515, y))); } L.mesh.geometry.computeVertexNormals(); } // płaski nadgarstek
-    if (O.top === 'tee' || O.top === 'puff') {
-      const pf = O.top === 'puff', prof = pf ? [[.058, -.1], [.064, -.088], [.078, -.05], [.081, -.0], [.068, .035], [.04, .058], [0, .066]] : [[.062, -.145], [.065, -.1], [.067, -.03], [.066, .01], [.056, .038], [.034, .056], [0, .062]];
-      const sl = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 22);
-      { const U = sl.attributes.uv, Pp = sl.attributes.position; for (let i = 0; i < U.count; i++) U.setY(i, (Pp.getY(i) + 1.372 - .8) / .7); }
-      L.b0.add(mesh(sl, topM));
-    } else if (O.top === 'long' || O.top === 'jacket') {
-      const k = O.top === 'jacket' ? .02 : .006;
-      layer(L, [[.036 + k, -.49], [.04 + k, -.47], [.044 + k, -.4], [.048 + k, -.32], [.047 + k, -.272], [.05 + k, -.24], [.056 + k, -.17], [.06 + k, -.08], [.06 + k, 0], [.042 + k, .045], [0, .06 + k]], -.272, .045, topM, 20);
-    }
+    const off = (d, y0) => ARM.filter(([r, y]) => y >= y0 && r > 0).map(([r, y]) => [r + d, y]).concat([[0, .057 + d]]);
+    const sleeveUV = g => { const U = g.attributes.uv, Pp = g.attributes.position; for (let i = 0; i < U.count; i++) U.setY(i, (Pp.getY(i) + 1.366 - .8) / .7); };
+    if (O.top === 'tee') armLayer(L, [[.06, -.15], ...off(.0105, -.135)], -.272, .045, topM, s, 26, sleeveUV);
+    else if (O.top === 'puff') armLayer(L, [[.052, -.1], [.062, -.09], [.074, -.055], [.077, -.01], [.066, .03], [.042, .055], [0, .066]], -.272, .045, topM, s, 26, sleeveUV);
+    else if (O.top === 'long' || O.top === 'jacket') { const k = O.top === 'jacket' ? .019 : .006; armLayer(L, [[.0345 + k, -.49], ...off(.006 + k, -.475)], -.272, .045, topM, s, 24); }
     const hand = buildHand(s, skinM, mesh, M); hand.position.y = -.236; L.b1.add(hand);
-    arms.push({ sh: L.b0, el: L.b1, hand, s });
+    arms.push({ sh: L.b0, el: L.b1, half: L.half, hand, s });
   }
 
   // głowa
@@ -506,6 +548,10 @@ export function makeFarmer(opt = {}) {
       }
     }
     if (waveT > 0) waveT = Math.max(0, waveT - dt);
+    body.position.y = w ? Math.abs(Math.cos(ph)) * .025 - .01 : 0;
+    body.rotation.y = w ? Math.sin(ph) * .05 : 0;
+    lookT -= dt; if (lookT < 0) { lookT = 2 + Math.random() * 4; lookTo = (Math.random() - .5) * (w ? .3 : .9); }
+    look += (lookTo - look) * Math.min(1, dt * 2.5); neck.rotation.y = look; neck.rotation.z = w ? -.04 : Math.sin(time * .7) * .03;
     // taniec nakładany na zwykłą pozę z płynnym wejściem i wyjściem
     danceW = Math.max(0, Math.min(1, danceW + (danceK >= 0 ? dt : -dt) * 2.5));
     if (danceK >= 0) danceT += dt;
@@ -519,12 +565,9 @@ export function makeFarmer(opt = {}) {
       lp(body.rotation, 'y', P.ry || 0); lp(body.rotation, 'x', P.rx || 0); lp(neck.rotation, 'z', P.nz || 0); lp(neck.rotation, 'x', P.nx || 0);
       if (danceK >= 0) spinY = P.spin || 0; f.rotation.y = spinY * k;
     } else { body.rotation.x = 0; neck.rotation.x = 0; for (const L of legs) L.hip.rotation.x = 0; f.rotation.y = 0; spinY = 0; }
-    body.position.y = w ? Math.abs(Math.cos(ph)) * .025 - .01 : 0;
-    body.rotation.y = w ? Math.sin(ph) * .05 : 0;
     const br = Math.sin(time * 1.6) * .5 + .5; body.children[0].scale.x = 1 + br * .004;
-    // rozglądanie się i mruganie
-    lookT -= dt; if (lookT < 0) { lookT = 2 + Math.random() * 4; lookTo = (Math.random() - .5) * (w ? .3 : .9); }
-    look += (lookTo - look) * Math.min(1, dt * 2.5); neck.rotation.y = look; neck.rotation.z = w ? -.04 : Math.sin(time * .7) * .03;
+    for (const A of arms) A.half.quaternion.slerpQuaternions(QI, A.sh.quaternion, .5);
+    // mruganie
     blinkT -= dt; if (blinkT < 0) { blink = 1; blinkT = 2.5 + Math.random() * 4; }
     if (blink > 0) blink = Math.max(0, blink - dt * 7);
     const cl = Math.sin(blink * Math.PI); lids.forEach(l => l.rotation.z = -.25 - cl * 1.0);

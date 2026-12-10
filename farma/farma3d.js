@@ -2,11 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261209c';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261209c';
-import * as TX from './gfx/tex.js?v=20261209c';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261209c';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261209c';
+import { makePost } from './gfx/post.js?v=20261210a';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261210a';
+import * as TX from './gfx/tex.js?v=20261210a';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261210a';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261210a';
 
 let active = null;
 
@@ -646,7 +646,7 @@ gl_FragColor=vec4(c,1.);}`
     const f = new THREE.Group(); f.userData.label = 'Farmerka'; farmerRoot = f;
     const build = k => { if (farmer) { f.remove(farmer.group); farmer.group.traverse(o => o.geometry?.dispose()); farmer.dispose(); }
       farmer = makeFarmer({ low: LOW, outfit: k }); if (G.xmas && k !== 'cesarz') hat(farmer.head, -.025, .098, 0, .66, -.18); farmer.group.position.y = .038; f.add(farmer.group); ov.__farmerObj = farmer; if (danceCtl?.on) farmer.dance(danceCtl.k); }; // stopy nad żwirem ścieżki
-    build(G.outfit || 'ogrodniczki'); setOutfit3d = build;
+    build(G.outfit || 'ogrodniczki'); setOutfit3d = build; ov.__setOutfit = build;
     loadScan().then(sc => { if (sc && !disposed) build(G.outfit || 'ogrodniczki'); }); // prawdziwa twarz ze skanu, gdy się wczyta
     scene.add(f); pickables.push(f); ov.__farmer = f;
     // spacer między ciekawymi miejscami farmy
