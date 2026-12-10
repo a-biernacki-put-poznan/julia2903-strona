@@ -96,6 +96,7 @@ const SPOTS = [[95,232],[245,232],[95,372],[245,372],[95,512],[245,512]];
 const SPOT_COST = [0,0,150,350,600,1000];
 const STUMPS = [[42,118],[102,118],[162,118],[222,118]];
 const SLOTS = [[377,226],[377,296],[377,366],[377,436]];
+const FAIRY_POS = [[40,258],[40,512],[72,620],[150,622],[240,622],[318,372]];
 const LAMP_POS = [[128,296],[212,296],[128,436],[212,436],[22,300],[22,440]];
 const PLANT_POS = [[22,195],[22,580],[316,300],[316,445],[118,592],[22,370]];
 const ARCH = [300,52], HOME = [312,560];
@@ -103,6 +104,8 @@ const FURS = ['#d9893e','#e8b45a','#f1dfc0','#b9a99a','#8a5a3a','#f6f2ea','#c96f
 const ACCS = ['', 'glasses','sunglasses','tophat','cap','bow','flower','beret','',''];
 const SHOP = [
   {k:'lamps', ic:'🏮', n:'Lampka', d:'Chomiki dłużej cierpliwe', max:6, cost:i => 80 + i*30},
+  {k:'garland', ic:'💡', n:i => ['Girlanda nad płotem','Girlanda wokół polany','Girlanda nad stolikami'][i], d:'Napiwki i cierpliwość w górę', max:3, cost:i => [300,600,1000][i]},
+  {k:'fairy', ic:'✨', n:'Świecące kulki', d:'Chomiki dłużej cierpliwe', max:6, cost:i => 120 + i*40},
   {k:'plants', ic:'🌷', n:'Roślinka', d:'Większe napiwki', max:6, cost:i => 60 + i*25},
   {k:'path', ic:'🌾', n:i => i ? 'Kamienna ścieżka' : 'Wykoszenie drogi', d:'Kelnerka chodzi szybciej', max:2, cost:i => [250,700][i]},
   {k:'kitchen', ic:'👨‍🍳', n:'Szybsza kuchnia', d:'Dania gotowe szybciej', max:2, cost:i => [300,800][i]},
@@ -111,7 +114,7 @@ const SHOP = [
 
 /* ================= zapis ================= */
 const KEY = 'chomicza-restauracja-v1';
-function fresh(){ return {lvl:1, money:0, best:0, tables:[{u:1,t:0},{u:1,t:0},{u:0,t:0},{u:0,t:0},{u:0,t:0},{u:0,t:0}], path:0, lamps:0, plants:0, kitchen:0, waiters:1, served:0, snd:1, seen:0}; }
+function fresh(){ return {lvl:1, money:0, best:0, tables:[{u:1,t:0},{u:1,t:0},{u:0,t:0},{u:0,t:0},{u:0,t:0},{u:0,t:0}], path:0, lamps:0, plants:0, garland:0, fairy:0, kitchen:0, waiters:1, served:0, snd:1, seen:0}; }
 let S = fresh();
 try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.tables) S = Object.assign(fresh(), d); } catch(e){}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -309,6 +312,39 @@ function drawPlant(c,i,x,y){
   else if (k===1){ c.strokeStyle='#4f8a2a'; c.lineWidth=3; c.beginPath(); c.moveTo(x,y+6); c.lineTo(x,y-14); c.stroke(); ell(c,x-5,y-2,5,2.4,'#5a9a30'); ell(c,x+5,y-6,5,2.4,'#5a9a30'); for (let j=0;j<12;j++){ const a=j/12*Math.PI*2; ell(c,x+Math.cos(a)*6,y-20+Math.sin(a)*6,3,1.6,'#ffcc22'); } ell(c,x,y-20,4.4,4.4,'#7a4a1a'); }
   else { c.fillStyle='#c4622a'; c.beginPath(); c.moveTo(x-8,y-2); c.lineTo(x+8,y-2); c.lineTo(x+6,y+8); c.lineTo(x-6,y+8); c.closePath(); c.fill(); for (let j=0;j<7;j++){ const a=Math.PI+j/6*Math.PI; c.strokeStyle='#3f8a2a'; c.lineWidth=3; c.beginPath(); c.moveTo(x,y-2); c.quadraticCurveTo(x+Math.cos(a)*6,y-8+Math.sin(a)*8,x+Math.cos(a)*13,y-4+Math.sin(a)*12); c.stroke(); } }
 }
+/* ---------- girlandy z żarówkami i świecące kulki ---------- */
+function glow(c,x,y,r,a,col){ const g = c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba('+col+','+a+')'); g.addColorStop(1,'rgba('+col+',0)'); c.fillStyle = g; c.fillRect(x-r,y-r,r*2,r*2); }
+function strand(c,x1,y1,x2,y2,sag,n,t,seed){
+  const qx = (x1+x2)/2, qy = (y1+y2)/2 + sag*2; // kabel zwisa łukiem
+  c.strokeStyle='#2a1c12'; c.lineWidth=1.3; c.beginPath(); c.moveTo(x1,y1); c.quadraticCurveTo(qx,qy,x2,y2); c.stroke();
+  for (let i=1;i<n;i++){ const u = i/n, x = (1-u)*(1-u)*x1 + 2*u*(1-u)*qx + u*u*x2, y = (1-u)*(1-u)*y1 + 2*u*(1-u)*qy + u*u*y2;
+    const f = .78 + .22*Math.sin(t*2.2 + i*1.7 + seed);
+    c.save(); c.globalCompositeOperation='lighter'; glow(c,x,y+6,15,.32*f,'255,190,90'); c.restore();
+    c.fillStyle='#1d1510'; c.fillRect(x-1.6,y,3.2,3.2);
+    c.fillStyle='rgba(255,'+Math.round(205+30*f)+',140,'+(.75+.25*f)+')'; c.beginPath(); c.ellipse(x,y+6.4,2.9,3.6,0,0,Math.PI*2); c.fill();
+    c.fillStyle='rgba(255,255,235,.9)'; c.beginPath(); c.ellipse(x-.8,y+5.4,.9,1.3,0,0,Math.PI*2); c.fill(); }
+}
+function drawGarlands(c,t,layer){
+  const G = S.garland||0; if (!G) return;
+  if (layer === 'back'){ // wzdłuż płotu, z przerwą na bramę
+    const pts = [[4,52],[70,54],[140,52],[ARCH[0]-48,50]]; for (let i=0;i<pts.length-1;i++) strand(c,pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],6,6,t,i);
+    strand(c,ARCH[0]-46,40,ARCH[0]+46,40,9,8,t,9); strand(c,ARCH[0]+48,50,W-2,52,7,6,t,4); }
+  if (layer === 'front'){
+    if (G >= 2){ const L = [[6,90],[6,230],[6,370],[6,510],[6,628]]; for (let i=0;i<L.length-1;i++) strand(c,L[i][0],L[i][1],L[i+1][0],L[i+1][1],5,7,t,i+20);
+      const B = [[6,628],[110,632],[220,632],[334,628]]; for (let i=0;i<B.length-1;i++) strand(c,B[i][0],B[i][1],B[i+1][0],B[i+1][1],5,6,t,i+30); }
+    if (G >= 3){ [[164,0],[300,1],[440,2]].forEach(([y,k]) => { strand(c,6,y-6,170,y+2,11,7,t,k*7+40); strand(c,170,y+2,336,y-8,11,7,t,k*7+44); });
+      [[6,154],[170,166],[336,154],[6,294],[170,302],[336,292],[6,434],[170,442],[336,432]].forEach(([x,y]) => { c.fillStyle='#3a2a1a'; c.beginPath(); c.arc(x,y,2.2,0,Math.PI*2); c.fill(); }); }
+  }
+}
+function drawFairy(c,x,y,t,k){
+  const multi = k >= 3, cols = ['255,214,120','255,120,170','120,200,255','160,255,140','255,170,80','200,150,255'];
+  for (let i=0;i<7;i++){ const a = -Math.PI/2 + (i-3)*.28, sw = Math.sin(t*1.6 + i*1.3 + k)*2.5, h = 20 + (i*7)%11, ex = x + Math.cos(a)*h*.55 + sw, ey = y + Math.sin(a)*h;
+    c.strokeStyle='rgba(30,30,20,.55)'; c.lineWidth=.8; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+(ex-x)*.3,y-h*.6,ex,ey); c.stroke();
+    const col = multi ? cols[(i+k)%cols.length] : cols[0], f = .75 + .25*Math.sin(t*3 + i*2.1 + k);
+    c.save(); c.globalCompositeOperation='lighter'; glow(c,ex,ey,11,.5*f,col); c.restore();
+    c.fillStyle='rgba('+col+','+(.85+.15*f)+')'; c.beginPath(); c.arc(ex,ey,2.4,0,Math.PI*2); c.fill(); c.fillStyle='rgba(255,255,255,.85)'; c.beginPath(); c.arc(ex-.6,ey-.6,.9,0,Math.PI*2); c.fill(); }
+  ell(c,x,y+1,5,1.6,'rgba(0,0,0,.25)');
+}
 function drawLamp(c,x,y,t){
   ell(c,x,y+20,8,3,'rgba(0,0,0,.25)'); c.fillStyle='#3a2a1a'; c.fillRect(x-1.5,y-18,3,38); c.fillRect(x-6,y+18,12,3);
   c.beginPath(); c.moveTo(x,y-20); c.quadraticCurveTo(x+9,y-22,x+10,y-16); c.strokeStyle='#3a2a1a'; c.lineWidth=2; c.stroke();
@@ -325,7 +361,7 @@ let groups = [], tables = [], waiters = [], queue = [], dishes = [], fx = [], se
 const goalFor = L => Math.round((100 + 70*(L-1) + 8*(L-1)*(L-1))/10)*10;
 function speed(){ return 125 * [1,1.3,1.6][S.path]; }
 function cookTime(){ return [4.2,3.2,2.3][S.kitchen]; }
-function drainK(){ return (1 + .03*(S.lvl-1)) * (1 - .06*S.lamps); }
+function drainK(){ return (1 + .03*(S.lvl-1)) * Math.max(.45, 1 - .06*S.lamps - .04*(S.garland||0) - .03*(S.fairy||0)); }
 function newDay(){
   goal = goalFor(S.lvl); dayLen = Math.min(160, 95 + 5*S.lvl); dayT = 0; spawnIn = 1.2; coinsToday = 0; open = true;
   groups = []; dishes = []; fx = []; queue = []; kitchenQ = []; selected = null;
@@ -396,7 +432,7 @@ function update(dt){
     else if (g.state === 'think'){ if (g.t > 1.6 + g.size*.2){ g.state = 'order'; g.t = 0; if (!S.seen) toastHint('Dotknij stolika z „!”, żeby kelnerka przyjęła zamówienie'); } }
     else if (g.state === 'order'){ g.pat -= dt/70*dk; }
     else if (g.state === 'food'){ g.pat -= dt/110*dk; }
-    else if (g.state === 'eat'){ if (g.t > 3.6){ g.state = 'pay'; g.t = 0; const t = tables[g.table]; const base = FOODS[g.food].p * g.size * TIERS[t.tier].mult; g.coins = Math.round(base + base*.5*Math.max(0,g.pat)*(1+.08*S.plants)*(g.members.some(m => m.acc === 'cesarz') ? 2 : 1)); if (!S.seen) toastHint('Dotknij monet na stoliku, żeby je zebrać'); } }
+    else if (g.state === 'eat'){ if (g.t > 3.6){ g.state = 'pay'; g.t = 0; const t = tables[g.table]; const base = FOODS[g.food].p * g.size * TIERS[t.tier].mult; g.coins = Math.round(base + base*.5*Math.max(0,g.pat)*(1+.08*S.plants+.05*(S.garland||0))*(g.members.some(m => m.acc === 'cesarz') ? 2 : 1)); if (!S.seen) toastHint('Dotknij monet na stoliku, żeby je zebrać'); } }
     if (g.pat <= 0 && ['wait','order','food'].includes(g.state)){ g.state = 'leave'; g.mood = 'angry'; fx.push({type:'puff', x:g.x, y:g.y-20, t:0}); if (g.table == null) { g.tx = ARCH[0]; g.ty = ARCH[1]+10; g.stump = -1; } else leaveFrom(g); if (selected === g) selected = null; sfx('bad'); }
   });
   groups = groups.filter(g => !g.gone);
@@ -424,7 +460,9 @@ function update(dt){
 function render(){
   if (bgDirty) drawBg();
   cx.setTransform(1,0,0,1,0,0); cx.drawImage(bg,0,0); cx.setTransform(scale,0,0,scale,0,0);
+  drawGarlands(cx,T,'back');
   const L = [];
+  for (let i=0;i<(S.fairy||0);i++){ const [x,y] = FAIRY_POS[i]; L.push({y:y, f:() => drawFairy(cx,x,y,T,i)}); }
   tables.forEach((t,i) => { if (!t.u) return; L.push({y:t.y-1, f:() => { drawSeats(cx,t.tier,t.x,t.y,true); }}); L.push({y:t.y+4, f:() => drawTable(cx,t.tier,t.x,t.y,T)}); L.push({y:t.y+40, f:() => drawSeats(cx,t.tier,t.x,t.y,false)}); });
   for (let i=0;i<S.lamps;i++){ const [x,y] = LAMP_POS[i]; L.push({y:y+20, f:() => drawLamp(cx,x,y,T)}); }
   groups.forEach(g => g.members.forEach((m,i) => { const [x,y] = memberPos(g,i); const sit = g.table != null; const by = (g.state==='arrive'||g.state==='walk'||g.state==='leave') ? -Math.abs(Math.sin(T*10+m.ph))*3 : Math.sin(T*2+m.ph)*.6;
@@ -453,6 +491,7 @@ function render(){
     if (f.type === 'puff'){ cx.globalAlpha = Math.max(0,1-f.t/1.4); for (let i=0;i<5;i++){ const a=i/5*Math.PI*2; ell(cx,f.x+Math.cos(a)*f.t*20,f.y+Math.sin(a)*f.t*12,6,5,'#d8d0c4'); } cx.fillStyle='#c0281a'; cx.font='bold 14px "Trebuchet MS",sans-serif'; cx.textAlign='center'; cx.fillText('😤',f.x,f.y-f.t*20); cx.globalAlpha = 1; }
   });
   // tryb sklepu: strzałki
+  drawGarlands(cx,T,'front');
   if (mode === 'shop') drawShopMarks();
   if (mode === 'play' && !open){ cx.save(); cx.translate(ARCH[0],ARCH[1]+16); cx.rotate(-.08); cx.fillStyle='#f6e2b8'; rr(cx,-28,-9,56,18,4); cx.fill(); cx.strokeStyle='#7a4a1a'; cx.lineWidth=1.5; cx.stroke(); cx.fillStyle='#a02a10'; cx.font='bold 10px "Trebuchet MS",sans-serif'; cx.textAlign='center'; cx.fillText('ZAMKNIĘTE',0,4); cx.restore(); }
 }
@@ -527,7 +566,7 @@ function menu(){
     '<p>Chomiki przychodzą na kolację do leśnej restauracji i czekają na pieńkach.</p>' +
     '<p>Dotknij gości, potem wolnego stolika. Gdy pokażą „!”, dotknij stolika – kelnerka przyjmie zamówienie. Gotowe danie zabierz z lady, a na koniec zbierz monety.</p>' +
     '<p>Czasem odwiedza was sam cesarz rzymski 🏛️ – zostawia podwójny napiwek! Wpada też blond surfer z deską 🏄.</p>' +
-    '<p>Za zarobione monety ulepszysz stoliki, wykosisz ścieżki, kupisz lampki, roślinki i zatrudnisz drugiego kelnera.</p>' +
+    '<p>Za zarobione monety ulepszysz stoliki, wykosisz ścieżki, kupisz lampki, girlandy z żarówkami, świecące kulki, roślinki i zatrudnisz drugiego kelnera.</p>' +
     '<div class="row">' + (S.lvl > 1 || S.money > 0 ? '<button class="btn" id="bMShop">Ulepszenia 🔨</button>' : '') + '<button class="btn g" id="bMPlay">' + (S.lvl > 1 ? 'Dzień ' + S.lvl + ' ▶' : 'Graj ▶') + '</button></div>');
   $('bMPlay').onclick = () => { closeOv(); startDay(); };
   if ($('bMShop')) $('bMShop').onclick = () => { closeOv(); enterShop(); };
