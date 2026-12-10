@@ -142,6 +142,7 @@ function drawHam(c,x,y,s,o,t){
   // stopy
   ell(c,-6,12,4.2,2.6,shade(fur,.15),dark,1);
   ell(c,6,12,4.2,2.6,shade(fur,.15),dark,1);
+  if (o.acc === 'cesarz'){ c.fillStyle='#b0192f'; c.beginPath(); c.moveTo(-13,-4); c.quadraticCurveTo(-19,10,-14,14); c.lineTo(14,14); c.quadraticCurveTo(19,10,13,-4); c.closePath(); c.fill(); c.strokeStyle='#7a0a1c'; c.lineWidth=1; c.stroke(); }
   // uszy
   ell(c,-9.5,-11,5,5,fur,dark,1.2); ell(c,-9.5,-11,2.8,2.8,'#f4a0a6');
   ell(c,9.5,-11,5,5,fur,dark,1.2); ell(c,9.5,-11,2.8,2.8,'#f4a0a6');
@@ -150,6 +151,7 @@ function drawHam(c,x,y,s,o,t){
   c.save(); c.beginPath(); c.ellipse(0,0,15,13.5,0,0,Math.PI*2); c.clip();
   ell(c,0,7,10.5,9,'#fff4e2');
   ell(c,-5,-6,6,4,'rgba(255,255,255,.18)');
+  if (o.acc === 'cesarz'){ c.fillStyle='#f7f2e6'; c.fillRect(-15,8,30,8); c.fillStyle='#7b2a8e'; c.beginPath(); c.moveTo(-15,7); c.lineTo(-10,5); c.lineTo(15,11); c.lineTo(15,16); c.lineTo(6,16); c.closePath(); c.fill(); c.strokeStyle='#e8b425'; c.lineWidth=1.3; c.beginPath(); c.moveTo(-10,5); c.lineTo(15,11); c.stroke(); ell(c,-10.5,6,2,2,'#ffd23f','#b8860b',.8); }
   if (o.apron){ c.fillStyle='#fff'; rr(c,-8,2,16,13,3); c.fill(); c.strokeStyle='#e8c9c9'; c.lineWidth=1; c.stroke(); c.fillStyle='#f6b6c4'; c.fillRect(-8,2,16,2); }
   c.restore();
   // policzki
@@ -178,6 +180,8 @@ function drawHam(c,x,y,s,o,t){
   if (o.waiter){ c.fillStyle='#fff'; for (let i=-2;i<=2;i++) ell(c,i*3.4,-11.4,2,1.4,'#fff'); }
   if (o.tie){ c.fillStyle='#1d1d2a'; c.beginPath(); c.moveTo(0,8); c.lineTo(-5,5.5); c.lineTo(-5,10.5); c.closePath(); c.moveTo(0,8); c.lineTo(5,5.5); c.lineTo(5,10.5); c.closePath(); c.fill(); }
   if (a === 'flower'){ for (let i=0;i<5;i++){ const an=i/5*Math.PI*2; ell(c,8+Math.cos(an)*2.6,-12+Math.sin(an)*2.6,2,2,'#ffd1e6'); } ell(c,8,-12,1.6,1.6,'#ffc23a'); }
+  if (a === 'cesarz'){ c.strokeStyle='#c9930f'; c.lineWidth=1.2; c.beginPath(); c.ellipse(0,-11.5,11,4,0,Math.PI*.95,Math.PI*2.05); c.stroke();
+    for (let i=0;i<9;i++){ const an = Math.PI*(1 + i/8), lx = Math.cos(an)*11, ly = -11.5 + Math.sin(an)*4; c.save(); c.translate(lx,ly); c.rotate(an + (i<4.5 ? -.6 : .6)); ell(c,0,0,3,1.4,i%2 ? '#e8b425' : '#ffd23f','#9a6a04',.6); c.restore(); } }
   if (o.chef){ ell(c,0,-14,8.5,2.6,'#fff','#ddd',1); ell(c,-4,-20,5,5,'#fff','#ddd',1); ell(c,4,-20,5,5,'#fff','#ddd',1); ell(c,0,-23,5.5,5,'#fff','#ddd',1); }
   c.restore();
 }
@@ -333,6 +337,7 @@ function spawn(){
   let size = mc >= 4 ? (r < .3 ? 1 : r < .65 ? 2 : r < .85 ? 3 : 4) : (r < .5 ? 1 : 2);
   const foods = FOODS.filter(f => f.lv <= S.lvl), food = FOODS.indexOf(foods[Math.floor(Math.random()*foods.length)]);
   const members = []; for (let i=0;i<size;i++) members.push({fur:FURS[Math.floor(Math.random()*FURS.length)], acc:ACCS[Math.floor(Math.random()*ACCS.length)], ph:Math.random()*6});
+  if (!groups.some(g => g.members.some(m => m.acc === 'cesarz')) && Math.random() < .2) members[Math.floor(Math.random()*size)].acc = 'cesarz';
   const [sx,sy] = STUMPS[free];
   groups.push({id:Math.random(), size, members, food, stump:free, table:null, state:'arrive', x:ARCH[0], y:ARCH[1]+20, tx:sx, ty:sy-8, pat:1, t:0, mood:''});
 }
@@ -385,7 +390,7 @@ function update(dt){
     else if (g.state === 'think'){ if (g.t > 1.6 + g.size*.2){ g.state = 'order'; g.t = 0; if (!S.seen) toastHint('Dotknij stolika z „!”, żeby kelnerka przyjęła zamówienie'); } }
     else if (g.state === 'order'){ g.pat -= dt/34*dk; }
     else if (g.state === 'food'){ g.pat -= dt/52*dk; }
-    else if (g.state === 'eat'){ if (g.t > 3.6){ g.state = 'pay'; g.t = 0; const t = tables[g.table]; const base = FOODS[g.food].p * g.size * TIERS[t.tier].mult; g.coins = Math.round(base + base*.5*Math.max(0,g.pat)*(1+.08*S.plants)); if (!S.seen) toastHint('Dotknij monet na stoliku, żeby je zebrać'); } }
+    else if (g.state === 'eat'){ if (g.t > 3.6){ g.state = 'pay'; g.t = 0; const t = tables[g.table]; const base = FOODS[g.food].p * g.size * TIERS[t.tier].mult; g.coins = Math.round(base + base*.5*Math.max(0,g.pat)*(1+.08*S.plants)*(g.members.some(m => m.acc === 'cesarz') ? 2 : 1)); if (!S.seen) toastHint('Dotknij monet na stoliku, żeby je zebrać'); } }
     if (g.pat <= 0 && ['wait','order','food'].includes(g.state)){ g.state = 'leave'; g.mood = 'angry'; fx.push({type:'puff', x:g.x, y:g.y-20, t:0}); if (g.table == null) { g.tx = ARCH[0]; g.ty = ARCH[1]+10; g.stump = -1; } else leaveFrom(g); if (selected === g) selected = null; sfx('bad'); }
   });
   groups = groups.filter(g => !g.gone);
@@ -515,6 +520,7 @@ function menu(){
   overlay('<h2>🐹 Chomicza restauracja</h2>' +
     '<p>Chomiki przychodzą na kolację do leśnej restauracji i czekają na pieńkach.</p>' +
     '<p>Dotknij gości, potem wolnego stolika. Gdy pokażą „!”, dotknij stolika – kelnerka przyjmie zamówienie. Gotowe danie zabierz z lady, a na koniec zbierz monety.</p>' +
+    '<p>Czasem odwiedza was sam cesarz rzymski 🏛️ – zostawia podwójny napiwek!</p>' +
     '<p>Za zarobione monety ulepszysz stoliki, wykosisz ścieżki, kupisz lampki, roślinki i zatrudnisz drugiego kelnera.</p>' +
     '<div class="row">' + (S.lvl > 1 || S.money > 0 ? '<button class="btn" id="bMShop">Ulepszenia 🔨</button>' : '') + '<button class="btn g" id="bMPlay">' + (S.lvl > 1 ? 'Dzień ' + S.lvl + ' ▶' : 'Graj ▶') + '</button></div>');
   $('bMPlay').onclick = () => { closeOv(); startDay(); };
