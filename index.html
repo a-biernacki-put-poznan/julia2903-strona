@@ -79,6 +79,13 @@
       <div><b>Słówko</b><span>Odgadnij polskie słowo z 5 liter w 7 próbach – słowo dnia albo losowe bez limitu.</span></div>
       <div class="go">›</div>
     </a>
+    <a class="g" href="chomiki/">
+      <div class="ico" style="background:#55692b">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="56" rx="18" ry="4" fill="rgba(0,0,0,.25)"/><circle cx="19" cy="20" r="7" fill="#d9893e" stroke="#9a5a22" stroke-width="1.5"/><circle cx="19" cy="20" r="4" fill="#f4a0a6"/><circle cx="45" cy="20" r="7" fill="#d9893e" stroke="#9a5a22" stroke-width="1.5"/><circle cx="45" cy="20" r="4" fill="#f4a0a6"/><ellipse cx="32" cy="36" rx="21" ry="19" fill="#d9893e" stroke="#9a5a22" stroke-width="2"/><ellipse cx="32" cy="45" rx="14" ry="11" fill="#fff4e2"/><circle cx="25" cy="32" r="3" fill="#22120a"/><circle cx="39" cy="32" r="3" fill="#22120a"/><circle cx="26" cy="31" r="1" fill="#fff"/><circle cx="40" cy="31" r="1" fill="#fff"/><ellipse cx="18" cy="39" rx="4.5" ry="3" fill="#ff8aa0" opacity=".6"/><ellipse cx="46" cy="39" rx="4.5" ry="3" fill="#ff8aa0" opacity=".6"/><ellipse cx="32" cy="37" rx="2.2" ry="1.5" fill="#e0707a"/><path d="M32 20c-6-9-15-8-15-2s9 6 15 2zm0 0c6-9 15-8 15-2s-9 6-15 2z" fill="#ff4f86" stroke="#c02a5a" stroke-width="1"/><circle cx="32" cy="20" r="3" fill="#e03a72"/></svg>
+      </div>
+      <div><b>Chomicza restauracja</b><span>Prowadź leśną restaurację dla chomików – usadzaj gości, podawaj wykwintne dania i ulepszaj stoliki.</span></div>
+      <div class="go">›</div>
+    </a>
   </div>
   <p class="empty" id="empty">Nie ma gry pasującej do „<b id="qv"></b>”.</p>
   <div id="extra"></div>
@@ -87,7 +94,7 @@
 <script>
 {
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();
-const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki'};
+const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las'};
 const cards=[...document.querySelectorAll('a.g')].map(a=>({a,t:norm(a.textContent+' '+(KW[a.getAttribute('href')]||''))}));
 const q=document.getElementById('q'),qx=document.getElementById('qx');
 const h=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return(x>>>0).toString(36)};
