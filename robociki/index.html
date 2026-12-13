@@ -57,7 +57,10 @@ body.nopad #keys{display:block}
 .row{display:flex;gap:8px}.row>*{flex:1}
 input.t{width:100%;border:2px solid #3d4d6c;background:#0f1622;color:#fff;border-radius:12px;padding:10px 12px;font:800 17px Nunito,system-ui,sans-serif;text-align:center;-webkit-user-select:text;user-select:text}
 input.code{letter-spacing:.3em;text-transform:uppercase;font-size:24px}
-.code-big{font-size:40px;letter-spacing:.25em;color:var(--gold);margin:4px 0;font-weight:900}
+.digits{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.digits button{border:0;border-radius:14px;padding:12px 0;font:900 28px Nunito,system-ui,sans-serif;cursor:pointer;background:linear-gradient(#ff8a4a,#d0531d);color:#fff;box-shadow:0 4px 0 #8c3510}
+.digits button.on{outline:3px solid #fff}
+.code-big{font-size:64px;line-height:1;color:var(--gold);margin:4px 0;font-weight:900}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .slot{display:flex;align-items:center;gap:8px;background:#0f1622;border:2px solid #33415c;border-radius:12px;padding:6px 8px;text-align:left;font-size:14px;min-height:52px}
 .slot canvas{width:40px;height:40px;flex:none}
@@ -182,7 +185,6 @@ const SLOT_N = {h:'Na głowę', b:'Ubrania', a:'Dodatki'};
 const parseWear = str => { const o = {h:null, b:null, a:null}; String(str||'').split(',').forEach(id => { const w = WEAR_BY[id]; if (w) o[w.s] = id; }); return o; };
 const wearStr = o => [o.h, o.b, o.a].filter(Boolean).join(',');
 const BOT_NAMES = ['Bzyk','Śrubka','Zębatek','Iskra','Tranzystor','Bolek','Diodka','Magnes'];
-const PEER_PREFIX = 'robociki-julia-';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls = { get(k,d){ try { const v = localStorage.getItem(k); return v == null ? d : v; } catch(e){ return d; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
@@ -663,7 +665,7 @@ function simLoop(){
   const evs = G.ev;
   if (role === 'host'){
     sendT -= dt;
-    if (sendT <= 0 || evs.length){ sendT = .05; broadcast(snapshot()); }
+    if (sendT <= 0 || evs.length){ sendT = .066; broadcast(snapshot()); }
   }
   evs.forEach(playEv); G.ev = [];
 }
@@ -767,46 +769,97 @@ const touchy = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in windo
 if (!touchy) document.body.classList.add('nopad');
 
 /* ================= sieć ================= */
-const NET = { peer:null, conns:[], host:null, connected:false };
-function loadPeer(){
-  if (window.Peer) return Promise.resolve();
+// Połączenie przez publiczny serwer MQTT (WebSocket) – działa w każdej sieci, także na danych komórkowych.
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const TOPIC = 'jb2903/robociki/v2/';
+const NET = { cli:null, conns:[], byId:{}, host:null, connected:false, id:'', code:'', pres:null };
+const rid = () => Math.random().toString(36).slice(2, 10);
+const dec = p => typeof p === 'string' ? p : new TextDecoder().decode(p);
+function loadMqtt(){
+  if (window.mqtt) return Promise.resolve();
   return new Promise((res, rej) => {
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-    s.onload = () => res(); s.onerror = () => rej(new Error('Nie udało się wczytać modułu sieciowego. Sprawdź internet.'));
+    s.src = 'https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js';
+    s.onload = () => window.mqtt ? res() : rej(new Error('Nie udało się wczytać modułu sieciowego.'));
+    s.onerror = () => rej(new Error('Nie udało się wczytać modułu sieciowego. Sprawdź internet.'));
     document.head.appendChild(s);
   });
 }
-function code4(){ const A = 'ABCDEFGHJKLMNPRSTUWXYZ23456789'; let s = ''; for (let i=0;i<4;i++) s += A[Math.floor(Math.random()*A.length)]; return s; }
-function netClose(){
-  try { NET.conns.forEach(c => c.close()); } catch(e){}
-  try { NET.host && NET.host.close(); } catch(e){}
-  try { NET.peer && NET.peer.destroy(); } catch(e){}
-  NET.peer = null; NET.conns = []; NET.host = null; NET.connected = false;
+function mqConnect(url){
+  return new Promise((res, rej) => {
+    let c; try { const MQ = window.mqtt && (window.mqtt.connect ? window.mqtt : window.mqtt.default); c = MQ.connect(url, {clientId:'rb_' + rid(), clean:true, connectTimeout:7000, reconnectPeriod:2000, keepalive:15}); } catch(e){ return rej(e); }
+    let done = false;
+    c.on('error', () => {});
+    c.once('connect', () => { done = true; res(c); });
+    setTimeout(() => { if (!done){ try { c.end(true); } catch(e){} rej(new Error('timeout')); } }, 8000);
+  });
 }
-function broadcast(m){ NET.conns.forEach(c => { if (c.open !== false) try { c.send(m); } catch(e){} }); }
+async function connectAll(){
+  const rs = await Promise.allSettled(BROKERS.map(mqConnect));
+  return rs.map((r,i) => r.status === 'fulfilled' ? {url:BROKERS[i], c:r.value} : null).filter(Boolean);
+}
+function scanHosts(c, filter, ms){
+  return new Promise(res => {
+    const found = {};
+    const h = (topic, payload) => { const m = topic.match(/v2\/(\d)\/host$/); if (!m) return; try { const d = JSON.parse(dec(payload)); if (d && d.id && Math.abs(Date.now() - d.t) < 25000) found[m[1]] = d; else delete found[m[1]]; } catch(e){ delete found[m[1]]; } };
+    c.on('message', h); c.subscribe(TOPIC + filter + '/host');
+    setTimeout(() => { c.removeListener('message', h); try { c.unsubscribe(TOPIC + filter + '/host'); } catch(e){} res(found); }, ms);
+  });
+}
+function pub(sub, m, retain){ if (!NET.cli) return; try { NET.cli.publish(TOPIC + NET.code + sub, typeof m === 'string' ? m : JSON.stringify(m), {qos: m && m.t === 's' ? 0 : 1, retain: !!retain}); } catch(e){} }
+function makeConn(cid){
+  const h = {};
+  return { cid, open:true, on(e,f){ (h[e] = h[e] || []).push(f); }, emit(e,...a){ (h[e] || []).forEach(f => f(...a)); },
+    send(m){ pub('/down', Object.assign({}, m, {to:cid})); }, close(){ if (!this.open) return; this.open = false; pub('/down', {t:'bye', to:cid}); this.emit('close'); } };
+}
+function netClose(){
+  const c = NET.cli;
+  if (c){
+    try {
+      if (role === 'host'){ pub('/down', {t:'bye'}); pub('/host', '', true); }
+      else if (role === 'client' && NET.connected) pub('/up', {t:'leave', from:NET.id});
+    } catch(e){}
+    setTimeout(() => { try { c.end(); } catch(e){} }, 150);
+  }
+  if (NET.pres) clearInterval(NET.pres);
+  NET.cli = null; NET.conns = []; NET.byId = {}; NET.host = null; NET.connected = false; NET.pres = null;
+}
+function broadcast(m){ if (role === 'host' && NET.cli) pub('/down', m); }
 let inLast = 0;
 function sendInput(){ if (role === 'client' && NET.host){ try { NET.host.send({t:'in', d:input.d, b:input.bseq, f:input.fseq}); } catch(e){} inLast = performance.now(); } }
 setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (view && view.phase !== 'match' ? 150 : 2000)) sendInput(); }, 150);
 
 async function createRoom(){
+  netClose();
   role = 'host'; mySlot = 0;
   lobby.slots = [{name:myName, me:true, col:myCol, wear:SAVE.wear}, null, null, null]; lobby.code = '';
   showLobby('Tworzę pokój…');
-  try { await loadPeer(); } catch(e){ return failMenu(e.message); }
-  const tryOpen = (n) => {
-    const code = code4();
-    const peer = new Peer(PEER_PREFIX + code, {debug:0});
-    NET.peer = peer;
-    peer.on('open', () => { lobby.code = code; NET.connected = true; showLobby(); });
-    peer.on('error', err => {
-      if (err.type === 'unavailable-id' && n < 5){ try { peer.destroy(); } catch(e){} tryOpen(n+1); }
-      else if (!lobby.code) failMenu('Nie udało się utworzyć pokoju (' + (err.type||err) + '). Spróbuj ponownie.');
-    });
-    peer.on('disconnected', () => { if (role === 'host' && NET.peer === peer) try { peer.reconnect(); } catch(e){} });
-    peer.on('connection', conn => hostConn(conn));
-  };
-  tryOpen(0);
+  try { await loadMqtt(); } catch(e){ return failMenu(e.message); }
+  const cl = await connectAll();
+  if (role !== 'host') { cl.forEach(x => x.c.end(true)); return; }
+  if (!cl.length) return failMenu('Nie udało się połączyć z serwerem gry. Sprawdź internet i spróbuj ponownie.');
+  const scans = await Promise.all(cl.map(x => scanHosts(x.c, '+', 1500)));
+  const busy = new Set(); scans.forEach(f => Object.keys(f).forEach(k => busy.add(k)));
+  const free = '123456789'.split('').filter(d => !busy.has(d));
+  if (!free.length){ cl.forEach(x => x.c.end(true)); return failMenu('Wszystkie pokoje (1–9) są teraz zajęte. Spróbuj za chwilę.'); }
+  const code = rnd(free), c = cl[0].c;
+  cl.slice(1).forEach(x => x.c.end(true));
+  if (role !== 'host'){ c.end(true); return; }
+  NET.cli = c; NET.id = 'h' + rid(); NET.code = code; NET.connected = true;
+  c.subscribe(TOPIC + code + '/up', {qos:1});
+  c.on('message', (topic, payload) => {
+    if (c !== NET.cli || topic !== TOPIC + code + '/up') return;
+    let m; try { m = JSON.parse(dec(payload)); } catch(e){ return; }
+    if (!m || !m.from) return;
+    let conn = NET.byId[m.from];
+    if (!conn){ if (m.t !== 'hello') return; conn = makeConn(m.from); NET.byId[m.from] = conn; hostConn(conn); }
+    if (m.t === 'leave'){ conn.open = false; conn.emit('close'); return; }
+    conn.emit('data', m);
+  });
+  const presence = () => pub('/host', {id:NET.id, t:Date.now(), n:myName}, true);
+  presence(); NET.pres = setInterval(presence, 4000);
+  c.on('connect', () => { if (c === NET.cli){ c.subscribe(TOPIC + code + '/up', {qos:1}); presence(); } });
+  lobby.code = code; showLobby();
 }
 function hostConn(conn){
   conn._seen = performance.now();
@@ -814,6 +867,7 @@ function hostConn(conn){
     conn._seen = performance.now();
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hello'){
+      if (conn._slot != null){ conn.send({t:'welcome', slot:conn._slot}); return; }
       const inGame = G && (G.phase !== 'match');
       let slot = lobby.slots.findIndex(s => !s);
       if (inGame || slot < 0){ try { conn.send({t:'full', why: inGame ? 'Gra już trwa – poczekaj na koniec meczu.' : 'Pokój jest pełny (4 graczy).'}); } catch(e){} setTimeout(() => conn.close(), 300); return; }
@@ -834,6 +888,7 @@ function hostConn(conn){
   conn.on('error', () => dropConn(conn));
 }
 function dropConn(conn){
+  if (conn.cid && NET.byId[conn.cid] === conn) delete NET.byId[conn.cid];
   if (!NET.conns.includes(conn)) return;
   NET.conns = NET.conns.filter(c => c !== conn);
   const s = conn._slot; if (s == null) return;
@@ -856,21 +911,47 @@ function freeCols(slots){ return COL_ORDER.filter(k => !slots.some(s => s && s.c
 function lobbyChanged(){ broadcast(lobbyMsg()); if (curScreen === 'lobby') showLobby(); }
 
 async function joinRoom(code){
-  code = code.toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if (code.length !== 4) return showJoin('Kod pokoju ma 4 znaki.');
+  code = String(code || '').replace(/\D/g, '').slice(0, 1);
+  if (!/^[1-9]$/.test(code)) return showJoin('Kod pokoju to jedna cyfra od 1 do 9.');
+  netClose();
   role = 'client'; lobby.code = code; mySlot = -1; view = null; G = null;
-  showWait('Łączę z pokojem ' + code + '…');
-  try { await loadPeer(); } catch(e){ return showJoin(e.message); }
-  const peer = new Peer({debug:0}); NET.peer = peer;
-  let timer = setTimeout(() => { if (!NET.connected){ netClose(); showJoin('Nie znaleziono pokoju ' + code + '. Sprawdź kod.'); } }, 15000);
-  peer.on('error', err => { if (!NET.connected){ clearTimeout(timer); netClose(); showJoin(err.type === 'peer-unavailable' ? 'Nie ma pokoju ' + code + '. Sprawdź kod.' : 'Błąd połączenia (' + (err.type||err) + ').'); } });
-  peer.on('open', () => {
-    const conn = peer.connect(PEER_PREFIX + code, {serialization:'json', reliable:true});
-    NET.host = conn;
-    conn.on('open', () => { clearTimeout(timer); NET.connected = true; conn.send({t:'hello', name:myName, col:myCol, wear:SAVE.wear}); });
-    conn.on('data', m => clientMsg(m));
-    conn.on('close', () => { if (role === 'client'){ netClose(); role = null; view = null; menu('Gospodarz zakończył grę albo połączenie zostało przerwane.'); } });
+  showWait('Szukam pokoju ' + code + '…');
+  try { await loadMqtt(); } catch(e){ role = null; return showJoin(e.message); }
+  const cl = await connectAll();
+  if (role !== 'client'){ cl.forEach(x => x.c.end(true)); return; }
+  if (!cl.length){ role = null; return showJoin('Nie udało się połączyć z serwerem gry. Sprawdź internet i spróbuj ponownie.'); }
+  const scans = await Promise.all(cl.map(x => scanHosts(x.c, code, 2200)));
+  const k = scans.findIndex(f => f[code]);
+  if (k < 0 || role !== 'client'){ cl.forEach(x => x.c.end(true)); if (role === 'client'){ role = null; showJoin('Nie ma teraz pokoju ' + code + '. Sprawdź cyfrę u osoby, która stworzyła pokój.'); } return; }
+  cl.forEach((x,i) => { if (i !== k) x.c.end(true); });
+  const c = cl[k].c, hostId = scans[k][code].id;
+  NET.cli = c; NET.id = 'c' + rid(); NET.code = code;
+  c.subscribe([TOPIC + code + '/down', TOPIC + code + '/host'], {qos:1});
+  c.on('message', (topic, payload) => {
+    if (c !== NET.cli) return;
+    const txt = dec(payload);
+    if (topic === TOPIC + code + '/host'){
+      let d = null; try { d = JSON.parse(txt); } catch(e){}
+      if (!d || d.id !== hostId){ if (role === 'client' && NET.connected){ NET.connected = false; netClose(); role = null; view = null; menu('Gospodarz zamknął pokój.'); } }
+      return;
+    }
+    let m; try { m = JSON.parse(txt); } catch(e){ return; }
+    if (!m || (m.to && m.to !== NET.id)) return;
+    if (m.t === 'bye'){ if (role === 'client'){ NET.connected = false; netClose(); role = null; view = null; menu(m.to ? 'Rozłączono z pokojem.' : 'Gospodarz zakończył grę.'); } return; }
+    clientMsg(m);
   });
+  NET.host = { send(m){ pub('/up', Object.assign({}, m, {from:NET.id})); } };
+  NET.connected = true;
+  const hello = () => NET.host && NET.host.send({t:'hello', name:myName, col:myCol, wear:SAVE.wear});
+  hello();
+  c.on('connect', () => { if (c === NET.cli){ c.subscribe([TOPIC + code + '/down', TOPIC + code + '/host'], {qos:1}); } });
+  let tries = 0;
+  const wt = setInterval(() => {
+    if (role !== 'client' || NET.cli !== c){ clearInterval(wt); return; }
+    if (mySlot >= 0){ clearInterval(wt); return; }
+    if (++tries >= 4){ clearInterval(wt); netClose(); role = null; showJoin('Pokój ' + code + ' nie odpowiada. Spróbuj jeszcze raz.'); return; }
+    hello();
+  }, 2500);
 }
 function clientMsg(m){
   if (!m || typeof m !== 'object') return;
@@ -995,12 +1076,12 @@ function menu(err){
 }
 function showJoin(err){
   netClose(); role = null;
-  open('<h2>Dołącz do pokoju</h2><p>Wpisz 4-znakowy kod, który widzi gospodarz.</p>' + (err ? '<p class="err">' + esc(err) + '</p>' : '') + nameField() +
-    '<input class="t code" id="jc" maxlength="4" placeholder="KOD" autocomplete="off" autocapitalize="characters" value="' + esc(lobby.code||'') + '" style="margin-top:8px">' +
-    '<button class="btn o" id="jGo">Dołącz ▶</button><button class="btn gr" id="jBack">‹ Wróć</button>', 'join');
+  const pre = /^[1-9]$/.test(lobby.code || '') ? lobby.code : '';
+  open('<h2>Dołącz do pokoju</h2>' + (err ? '<p class="err">' + esc(err) + '</p>' : '') + nameField() +
+    '<p>Dotknij cyfry pokoju, którą widzi osoba, która go stworzyła:</p><div class="digits" id="digs">' + '123456789'.split('').map(d => '<button data-d="' + d + '"' + (d === pre ? ' class="on"' : '') + '>' + d + '</button>').join('') + '</div>' +
+    '<button class="btn gr" id="jBack">‹ Wróć</button>', 'join');
   bindCols();
-  $('jGo').onclick = () => { readName(); joinRoom($('jc').value); };
-  $('jc').onkeydown = e => { if (e.key === 'Enter') $('jGo').click(); };
+  $('digs').onclick = e => { const b = e.target.closest('button'); if (!b) return; readName(); unlockAudio(); joinRoom(b.dataset.d); };
   $('jBack').onclick = () => menu();
 }
 function showWait(t){ open('<h2>' + esc(t) + '</h2><p>Chwileczkę…</p><button class="btn gr" id="wBack">Anuluj</button>', 'wait'); $('wBack').onclick = () => menu(); }
@@ -1010,7 +1091,7 @@ function showLobby(status){
   const link = location.origin + location.pathname + '?pokoj=' + lobby.code;
   let h = '<h2>Pokój</h2>';
   if (status) h += '<p>' + esc(status) + '</p>';
-  else if (lobby.code) h += '<p>Kod pokoju:</p><div class="code-big">' + esc(lobby.code) + '</div>' + (host ? '<button class="btn" id="lShare">📤 Wyślij zaproszenie</button>' : '');
+  else if (lobby.code) h += '<p>Numer pokoju – powiedz go znajomym:</p><div class="code-big">' + esc(lobby.code) + '</div>' + (host ? '<button class="btn" id="lShare">📤 Wyślij zaproszenie</button>' : '');
   h += '<div class="slots" id="slots"></div>';
   if (lobby.code && mySlot >= 0 && lobby.slots[mySlot]){ myCol = lobby.slots[mySlot].col; h += colPicker(lobby.slots.filter((s,i) => s && i !== mySlot && !s.bot).map(s => s.col)); }
   if (host) h += pickers(true); else if (lobby.mode){ selMode = lobby.mode; selMap = lobby.map; selLvl = lobby.lvl || 2; h += pickers(false); }
@@ -1041,7 +1122,7 @@ function showLobby(status){
     $('lStart').onclick = () => hostStart();
     const sh = $('lShare');
     if (sh) sh.onclick = async () => {
-      const txt = 'Zagraj ze mną w Robociki! Kod pokoju: ' + lobby.code;
+      const txt = 'Zagraj ze mną w Robociki! Pokój numer ' + lobby.code;
       try { if (navigator.share){ await navigator.share({title:'Robociki', text:txt, url:link}); return; } } catch(e){ return; }
       try { await navigator.clipboard.writeText(txt + ' ' + link); toast('Skopiowano link do schowka'); } catch(e){ toast(link); }
     };
@@ -1699,7 +1780,7 @@ setInterval(() => { const v = view; if (v && v.phase === 'count' && v.t <= 2.6){
 window.__robo = { makeHard, robotIcon, get G(){ return G; }, get view(){ return view; }, get role(){ return role; }, get mySlot(){ return mySlot; }, get lobby(){ return lobby; }, tick, startSolo, hostStart, createRoom, joinRoom, setDir, bomb, stopSim, startSim, move, snapshot, applySnap };
 requestAnimationFrame(render);
 const qp = new URLSearchParams(location.search).get('pokoj');
-if (qp){ lobby.code = qp.toUpperCase().slice(0,4); showJoin(); }
+if (qp){ lobby.code = String(qp).replace(/\D/g,'').slice(0,1); showJoin(); }
 else menu();
 })();
 </script>
