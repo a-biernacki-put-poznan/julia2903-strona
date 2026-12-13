@@ -1517,6 +1517,7 @@ function drawRobot(c, X, Y, slot, p, T){
   }
   c.translate(0, M ? bob*.5 : bob);
   const W = wearOf(p.wear), dd = p.dir || 'd';
+  if (W.f) hairBack(c, W.f, T, dd);
   if (W.a) wearBack(c, W.a, T, p.moving, dd);
   // tułów
   let g = c.createLinearGradient(0,2,0,16); g.addColorStop(0, C.c); g.addColorStop(1, C.d);
@@ -1528,7 +1529,6 @@ function drawRobot(c, X, Y, slot, p, T){
   const sw = p.moving ? Math.sin(T*14)*3 : 0;
   c.beginPath(); c.moveTo(-10,6); c.lineTo(-14, 11+sw); c.moveTo(10,6); c.lineTo(14, 11-sw); c.stroke();
   if (W.a) wearFront(c, W.a, T, sw);
-  if (W.f) hairBack(c, W.f, T, p.dir || 'd');
   // głowa
   g = c.createLinearGradient(0,-20,0,3); g.addColorStop(0, C.l); g.addColorStop(.35, C.c); g.addColorStop(1, C.d);
   c.fillStyle = g; rr(c, -15, -19, 30, 22, 8); c.fill();
@@ -1645,7 +1645,15 @@ function hairBack(c, id, T, dd){
   if (id === 'kok'){ c.fillStyle = a; c.beginPath(); c.arc(0, -25, 7.5, 0, 7); c.fill(); c.strokeStyle = b; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -25, 4, 0, 5); c.stroke(); }
   if (id === 'warkocz'){ for (let i=0;i<5;i++){ c.fillStyle = i%2 ? b : a; c.beginPath(); c.ellipse(14 + i*1.2, -4 + i*5, 4, 3.4, .3, 0, 7); c.fill(); } c.fillStyle = '#46d3ff'; c.fillRect(17, 19, 5, 2.5); }
   if (id === 'afro'){ c.fillStyle = a; for (let i=0;i<14;i++){ const ang = i/14*Math.PI*2; c.beginPath(); c.arc(Math.cos(ang)*17, -12 + Math.sin(ang)*14, 8, 0, 7); c.fill(); } c.beginPath(); c.arc(0, -12, 18, 0, 7); c.fill(); }
-  if (id === 'wlosy_surf'){ c.beginPath(); c.moveTo(-17, -12); c.lineTo(-19, 2); c.lineTo(-14, -2); c.lineTo(14, -2); c.lineTo(19, 2); c.lineTo(17, -12); c.closePath(); c.fill(); }
+  if (id === 'wlosy_surf'){
+    // falowane włosy do ramion
+    c.beginPath(); c.moveTo(-16, -16);
+    c.bezierCurveTo(-22, -10, -16, -6, -21, -1); c.bezierCurveTo(-25, 4, -17, 7, -20, 11);
+    c.quadraticCurveTo(-15, 14, -12, 9); c.lineTo(12, 9); c.quadraticCurveTo(15, 14, 20, 11);
+    c.bezierCurveTo(17, 7, 25, 4, 21, -1); c.bezierCurveTo(16, -6, 22, -10, 16, -16); c.closePath(); c.fill();
+    c.strokeStyle = a; c.lineWidth = 1.3; c.lineCap = 'round';
+    [-1,1].forEach(sd => { c.beginPath(); c.moveTo(sd*17, -12); c.bezierCurveTo(sd*21, -7, sd*16, -3, sd*20, 2); c.bezierCurveTo(sd*23, 6, sd*17, 7, sd*19, 10); c.stroke(); });
+  }
   if (id === 'bob'){ c.beginPath(); c.moveTo(-17, -14); c.lineTo(-18, 2); c.quadraticCurveTo(-16, 4, -12, 2); c.lineTo(12, 2); c.quadraticCurveTo(16, 4, 18, 2); c.lineTo(17, -14); c.closePath(); c.fill(); }
 }
 function hairFront(c, id, T, dd){
@@ -1666,10 +1674,15 @@ function hairFront(c, id, T, dd){
   const g = c.createLinearGradient(0, -24, 0, -10); g.addColorStop(0, a); g.addColorStop(1, b);
   c.fillStyle = g;
   if (id === 'wlosy_surf'){
-    c.beginPath(); c.moveTo(-17, -10);
-    [[-18,-22],[-11,-19],[-9,-28],[-3,-21],[1,-29],[5,-21],[10,-27],[12,-19],[19,-22],[17,-10]].forEach(([x,y]) => c.lineTo(x, y));
-    if (!back){ [[12,-14],[6,-11],[2,-15],[-4,-11],[-9,-15],[-13,-11]].forEach(([x,y]) => c.lineTo(x, y)); } else { c.lineTo(17, 0); c.lineTo(-17, 0); }
-    c.closePath(); c.fill(); return;
+    // falowana grzywka zaczesana na bok
+    c.beginPath(); c.moveTo(-17, -9);
+    c.quadraticCurveTo(-19, -24, -2, -25); c.quadraticCurveTo(17, -25, 18, -9);
+    if (!back){ c.bezierCurveTo(15, -12, 13, -16, 9, -13); c.bezierCurveTo(5, -10, 3, -16, -1, -14); c.bezierCurveTo(-5, -12, -7, -17, -11, -14); c.bezierCurveTo(-14, -12, -15, -12, -17, -9); }
+    else { c.lineTo(18, 2); c.lineTo(-17, 2); }
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,248,210,.75)'; c.lineWidth = 1.4; c.lineCap = 'round';
+    [[-12,-21,-4,-18],[-2,-23,7,-19],[6,-22,14,-16]].forEach(([x1,y1,x2,y2]) => { c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo((x1+x2)/2, y1-3, x2, y2); c.stroke(); });
+    return;
   }
   if (id === 'bob'){ cap(-12, 8); c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(-6, -20, 6, 1.6, -.2, 0, 7); c.fill(); return; }
   cap(-13, 6);
