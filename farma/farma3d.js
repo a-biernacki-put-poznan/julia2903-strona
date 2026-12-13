@@ -2,11 +2,11 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261213a';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213a';
-import * as TX from './gfx/tex.js?v=20261213a';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213a';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213a';
+import { makePost } from './gfx/post.js?v=20261213b';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213b';
+import * as TX from './gfx/tex.js?v=20261213b';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213b';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213b';
 
 let active = null;
 
@@ -688,7 +688,7 @@ gl_FragColor=vec4(c,1.);}`
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(1, 0, -2);
   controls.enableDamping = true; controls.dampingFactor = .08;
-  controls.rotateSpeed = -1; controls.panSpeed = -1; // przeciąganie jednym i dwoma palcami działa w odwrotną stronę
+  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }; // jeden palec przesuwa widok, dwa obracają (i przybliżają)
   controls.minDistance = 8; controls.maxDistance = 85;
   controls.maxPolarAngle = 1.38; controls.minPolarAngle = .25;
   controls.autoRotate = true; controls.autoRotateSpeed = .5;
