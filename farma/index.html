@@ -1013,7 +1013,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Music.o
 musUi();
 
 /* ---------- odgłosy w tle: losowy dźwięk co 10–15 s ---------- */
-const Odg=(()=>{const KEY='farma-odglosy',N=4;let ac=null,gain=null,bufs=[],tm=null,last=-1,loading=null;
+const Odg=(()=>{const KEY='farma-odglosy',N=5;let ac=null,gain=null,bufs=[],tm=null,last=-1,loading=null;
  const wanted=()=>{try{return localStorage.getItem(KEY)!=='0'}catch(e){return true}};
  function load(){if(loading)return loading;loading=Promise.all(Array.from({length:N},(_,i)=>fetch('snd/glos'+(i+1)+'.mp3?v=1').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).catch(()=>null))).then(a=>{bufs=a.filter(Boolean)});return loading}
  function play(){if(!ac||!bufs.length||document.hidden)return;let i;do{i=Math.floor(Math.random()*bufs.length)}while(bufs.length>1&&i===last);last=i;
