@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261213i';
+import * as TX from './tex.js?v=20261213k';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -342,7 +342,11 @@ export function loadScan(base = './gfx/') {
   if (!scanP) scanP = Promise.all(['scan_shape.png?v=12', 'scan_face.jpg?v=12', 'scan_mask.png?v=12'].map(n => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = new URL(base + n, location.href).href; })))
     .then(([sh, col, mk]) => { const c = document.createElement('canvas'); c.width = sh.width; c.height = sh.height; const g = c.getContext('2d'); g.drawImage(sh, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
       const n = c.width * c.height, R = new Float32Array(n), Wt = new Float32Array(n); for (let i = 0; i < n; i++) { R[i] = ((d[i * 4] << 8) | d[i * 4 + 1]) / 65535 * .25; Wt[i] = d[i * 4 + 2] / 255; }
-      SCAN = { w: c.width, h: c.height, R, Wt, col, mk }; return SCAN; }).catch(() => null);
+      SCAN = { w: c.width, h: c.height, R, Wt, col, mk }; return SCAN; })
+    .then(sc => !sc ? null : Promise.all([fetch(new URL(base + 'scan_head.bin?v=5', location.href).href).then(r => r.ok ? r.arrayBuffer() : null),
+      new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = new URL(base + 'scan_head.jpg?v=5', location.href).href; })])
+      .then(([buf, img]) => { if (buf && img) sc.head = { buf, img }; return sc; }).catch(() => sc))
+    .catch(() => null);
   return scanP;
 }
 function scanSample(a, e) { // dwuliniowo z siatki 512×256 (kolumna = .5 - a/2π, wiersz = .5 - e/π)
@@ -351,6 +355,18 @@ function scanSample(a, e) { // dwuliniowo z siatki 512×256 (kolumna = .5 - a/2�
   const L = A => (A[i00] * (1 - fx) + A[i10] * fx) * (1 - fy) + (A[i01] * (1 - fx) + A[i11] * fx) * fy;
   return [L(R), L(Wt)];
 }
+// cała głowa ze skanu (twarz, uszy i włosy): siatka w układzie głowy + tekstura atlasu ze skanu
+function scanHeadGeo() { const b = SCAN.head.buf, h = new DataView(b), mn = [0, 1, 2].map(i => h.getFloat32(i * 4, true)), mx = [3, 4, 5].map(i => h.getFloat32(i * 4, true)), nV = h.getUint32(24, true), nI = h.getUint32(28, true);
+  let o = 32; const qp = new Uint16Array(b, o, nV * 3); o += nV * 6; const quv = new Uint16Array(b, o, nV * 2); o += nV * 4; const qn = new Int8Array(b, o, nV * 3); o += nV * 3; o += (4 - o % 4) % 4;
+  const idx = nV < 65536 ? new Uint16Array(b, o, nI) : new Uint32Array(b, o, nI);
+  const pos = new Float32Array(nV * 3), uv = new Float32Array(nV * 2), nr = new Float32Array(nV * 3);
+  for (let i = 0; i < nV; i++) { for (let k = 0; k < 3; k++) { pos[i * 3 + k] = mn[k] + qp[i * 3 + k] / 65535 * (mx[k] - mn[k]); nr[i * 3 + k] = qn[i * 3 + k] / 127; } uv[i * 2] = quv[i * 2] / 65535; uv[i * 2 + 1] = quv[i * 2 + 1] / 65535; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g; }
+function scanOverlay() { // naprawiony kolor twarzy (z odbiciem lustrzanym) z maską w kanale alfa
+  const m = document.createElement('canvas'); m.width = SCAN.mk.width; m.height = SCAN.mk.height; const mg = m.getContext('2d'); mg.drawImage(SCAN.mk, 0, 0);
+  const id = mg.getImageData(0, 0, m.width, m.height); for (let i = 0; i < id.data.length; i += 4) id.data[i + 3] = id.data[i]; mg.putImageData(id, 0, 0);
+  const t = document.createElement('canvas'); t.width = 2048; t.height = 1024; const tg = t.getContext('2d'); const [x, y, w, h] = SCAN_CROP; tg.drawImage(SCAN.col, x, y, w, h);
+  tg.globalCompositeOperation = 'destination-in'; tg.drawImage(m, 0, 0, 2048, 1024); return t; }
 function scanFaceCanvas(base) { // malowana twarz + kolor ze skanu nałożony przez maskę wagi
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d'); g.drawImage(base, 0, 0, 2048, 1024);
   const m = document.createElement('canvas'); m.width = SCAN.mk.width; m.height = SCAN.mk.height; const mg = m.getContext('2d'); mg.drawImage(SCAN.mk, 0, 0);
@@ -486,7 +502,19 @@ export function makeFarmer(opt = {}) {
   // głowa
   const neck = new THREE.Group(); neck.position.set(0, 1.5, 0); body.add(neck);
   const head = new THREE.Group(); head.position.set(.012, .105, 0); neck.add(head);
-  {
+  const fullHead = useScan && !!SCAN.head;
+  if (fullHead) {
+    const at = new THREE.Texture(SCAN.head.img); at.colorSpace = THREE.SRGBColorSpace; at.anisotropy = 8; at.needsUpdate = true;
+    const ov = new THREE.CanvasTexture(scanOverlay()); ov.anisotropy = 8;
+    const hm = new THREE.MeshStandardMaterial({ map: at, roughness: .78 }); disp.push(hm); disp.push({ dispose: () => { at.dispose(); ov.dispose(); } });
+    hm.onBeforeCompile = sh => { sh.uniforms.faceMap = { value: ov };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHeadP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHeadP = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHeadP;\nuniform sampler2D faceMap;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 hd = normalize(vHeadP); vec2 fuv = vec2(.5 - atan(hd.z, hd.x) / 6.2831853, .5 + asin(clamp(hd.y, -1., 1.)) / 3.1415926);
+          vec4 fc = texture2D(faceMap, fuv); diffuseColor.rgb = mix(diffuseColor.rgb, pow(fc.rgb, vec3(2.2)), fc.a);`); };
+    head.add(mesh(scanHeadGeo(), hm));
+  } else {
     const g = useScan ? new THREE.SphereGeometry(1, 220, 150) : new THREE.SphereGeometry(1, 72, 54), P = g.attributes.position, d = new V();
     for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)); const p = sculpt(d);
       if (useScan) { const [r, w] = scanSample(Math.atan2(d.z, d.x), Math.asin(Math.max(-1, Math.min(1, d.y)))); if (w > 0 && r > 0) p.lerp(d.clone().multiplyScalar(r), w); }
@@ -524,8 +552,8 @@ export function makeFarmer(opt = {}) {
     for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .35) continue; const l = mesh(new THREE.SphereGeometry(.016, 6, 5), lg, Math.cos(a) * .121, .006 * (k % 2 ? 1 : -1), Math.sin(a) * .112); l.scale.set(.45, .3, 1.1); l.rotation.y = -a + (k % 2 ? .5 : -.5); wr.add(l); }
   }
   // włosy + spinka
-  const hair = mesh(buildHair(low), hairM); head.add(hair);
-  { const p = sculpt(dirEA(.78, .5)); p.multiplyScalar(1.09); const clip = mesh(new THREE.CapsuleGeometry(.0055, .034, 4, 8), M({ color: '#f2e6d8', roughness: .35 }), p.x, p.y, p.z); clip.rotation.set(.5, 0, Math.PI / 2 - .3); clip.rotation.order = 'YXZ'; head.add(clip); }
+  if (!fullHead) { const hair = mesh(buildHair(low), hairM); head.add(hair); }
+  if (!fullHead) { const p = sculpt(dirEA(.78, .5)); p.multiplyScalar(1.09); const clip = mesh(new THREE.CapsuleGeometry(.0055, .034, 4, 8), M({ color: '#f2e6d8', roughness: .35 }), p.x, p.y, p.z); clip.rotation.set(.5, 0, Math.PI / 2 - .3); clip.rotation.order = 'YXZ'; head.add(clip); }
 
   f.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow !== false; } });
 
