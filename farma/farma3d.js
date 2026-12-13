@@ -2,12 +2,12 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261213c';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213c';
-import * as TX from './gfx/tex.js?v=20261213c';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213c';
-import { makeZooAnimal, disposeZoo } from './gfx/zoo.js?v=20261213c';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213c';
+import { makePost } from './gfx/post.js?v=20261213d';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213d';
+import * as TX from './gfx/tex.js?v=20261213d';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213d';
+import { makeZooAnimal, disposeZoo } from './gfx/zoo.js?v=20261213d';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213d';
 
 let active = null;
 
@@ -628,7 +628,7 @@ gl_FragColor=vec4(c,1.);}`
   /* ---------- mini zoo ---------- */
   const zooAnimals = [];
   if (zooOn) {
-    let LA = false; try { LA = (localStorage.getItem('farma-lang') || 'la') === 'la' && !!window.LINGUA; } catch (e) { } const nmL = n => LA ? window.LINGUA.nm(n) : n;
+    const LA = false, nmL = n => n; // gra tylko po polsku
     const today = G.today, ZB = { las: 0x4f6e2a, laka: 0x7fae46, piach: 0xd9bf84, bambus: 0x6a9a3a, woda: 0x5f8a3a, lod: 0xdfeaf2, snieg: 0xf1f5f8, eukaliptus: 0x7a9a5a };
     const signTex = (t1, t2) => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#f6ead0'; x.fillRect(0, 0, 256, 96); x.strokeStyle = '#7a4a1a'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 88);
       x.fillStyle = '#5a2a08'; x.textAlign = 'center'; x.font = '900 30px Nunito,Arial,sans-serif'; x.fillText(t1, 128, 44); x.font = '700 20px Nunito,Arial,sans-serif'; x.fillStyle = t2.startsWith('!') ? '#c0281a' : '#3a5a1a'; x.fillText(t2.replace('!', ''), 128, 76);
