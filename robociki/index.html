@@ -214,34 +214,29 @@ function newPlayer(slot, info){
 
 /* ================= plansza ================= */
 function makeHard(){
-  // chronione pola: starty z „L” do ucieczki i środek (korona)
+  // labirynt z pętlami: ściany łączą słupki w korytarze szerokości jednego pola
   const prot = new Set();
   START.forEach(([sx,sy]) => { const dx = sx < COLS/2 ? 1 : -1, dy = sy < ROWS/2 ? 1 : -1; [[0,0],[dx,0],[2*dx,0],[0,dy],[0,2*dy],[dx,dy]].forEach(([a,b]) => prot.add(idx(sx+a,sy+b))); });
   [[0,0]].concat(N4).forEach(([a,b]) => prot.add(idx(6+a,5+b)));
-  for (let tries=0; tries<60; tries++){
-    const h = new Uint8Array(COLS*ROWS);
-    for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) if (x===0||y===0||x===COLS-1||y===ROWS-1) h[idx(x,y)] = 1;
-    // część klasycznych słupków
-    for (let y=2;y<ROWS-1;y+=2) for (let x=2;x<COLS-1;x+=2) if (Math.random() < .62) h[idx(x,y)] = 1;
-    // ściany w linii i klocki w kształcie L
-    const segs = 7 + Math.floor(Math.random()*4);
-    for (let k=0;k<segs;k++){
-      let x = 1 + Math.floor(Math.random()*(COLS-2)), y = 1 + Math.floor(Math.random()*(ROWS-2));
-      const len = 2 + Math.floor(Math.random()*2.4), hor = Math.random() < .5, bend = Math.random() < .3;
-      for (let i=0;i<len;i++){
-        if (x<1||y<1||x>COLS-2||y>ROWS-2) break;
-        if (!prot.has(idx(x,y))) h[idx(x,y)] = 1;
-        if (bend && i === len-1){ if (hor) y++; else x++; if (x<=COLS-2 && y<=ROWS-2 && !prot.has(idx(x,y))) h[idx(x,y)] = 1; break; }
-        if (hor) x++; else y++;
-      }
+  for (let tries=0; tries<40; tries++){
+    const h = new Uint8Array(COLS*ROWS).fill(1);
+    const cells = []; for (let y=1;y<ROWS;y+=2) for (let x=1;x<COLS;x+=2){ h[idx(x,y)] = 0; cells.push([x,y]); }
+    // losowy labirynt (DFS)
+    const seen = new Set(), st = [rnd(cells)]; seen.add(idx(st[0][0],st[0][1]));
+    while (st.length){
+      const [x,y] = st[st.length-1];
+      const nb = N4.map(([dx,dy]) => [x+dx*2, y+dy*2, dx, dy]).filter(([nx,ny]) => nx>0 && ny>0 && nx<COLS-1 && ny<ROWS-1 && !seen.has(idx(nx,ny)));
+      if (!nb.length){ st.pop(); continue; }
+      const [nx,ny,dx,dy] = rnd(nb); h[idx(x+dx,y+dy)] = 0; seen.add(idx(nx,ny)); st.push([nx,ny]);
     }
+    // dodatkowe przejścia (pętle), żeby dało się uciekać przed bombą
+    const walls = []; for (let y=1;y<ROWS-1;y++) for (let x=1;x<COLS-1;x++) if (h[idx(x,y)] && (x+y)%2 === 1) walls.push(idx(x,y));
+    walls.sort(() => Math.random()-.5);
+    const extra = 3 + Math.floor(Math.random()*3);
+    for (let i=0;i<extra && i<walls.length;i++) h[walls[i]] = 0;
     prot.forEach(j => h[j] = 0);
-    // bez zamkniętych kieszeni: wszystkie wolne pola muszą być połączone
-    const free = []; h.forEach((v,j) => { if (!v) free.push(j); });
-    const seen = new Uint8Array(COLS*ROWS), q = [idx(1,1)]; seen[q[0]] = 1;
-    for (let i=0;i<q.length;i++){ const j = q[i], x = j%COLS, y = (j/COLS)|0; for (const [dx,dy] of N4){ const n = idx(x+dx,y+dy); if (!h[n] && !seen[n]){ seen[n] = 1; q.push(n); } } }
-    const n = free.length;
-    if (q.length === n && n >= 58 && n <= 70) return h;
+    let n = 0; h.forEach(v => { if (!v) n++; });
+    if (n >= 60 && n <= 70) return h;
   }
   const h = new Uint8Array(COLS*ROWS);
   for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) if (x===0||y===0||x===COLS-1||y===ROWS-1||(x%2===0&&y%2===0)) h[idx(x,y)] = 1;
@@ -254,7 +249,7 @@ function makeGrid(theme){
   for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++){
     let c = '.';
     if (hard[idx(x,y)]) c = '#';
-    else if (!safe.has(idx(x,y)) && Math.random() < .78) c = 'x';
+    else if (!safe.has(idx(x,y)) && Math.random() < .86) c = 'x';
     g[idx(x,y)] = c;
   }
   return g;
