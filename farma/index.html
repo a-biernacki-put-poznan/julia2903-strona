@@ -728,8 +728,8 @@ function dailyOrders(){const R=rngOf(strHash(dayKey()+'|'+S.lv+'|farma')),pick=a
   for(let j=0;j<tr.n;j++){const wantProd=prods.length>0&&(ti===2?j>0:ti===1?j===1&&R()<.6:R()<.25);let k=null;
    for(let g=0;g<12;g++){const c=wantProd?pick(prods):pick(crops);if(!used.has(c)){k=c;break}}
    if(!k)continue;used.add(k);items.push({k,q:C[k]?cropQ(k,tr.m):prodQ(tr.m)})}
-  const val=items.reduce((acc,it)=>acc+iSell(it.k)*it.q,0),rew=Math.round(val*tr.mult/5)*5;
-  return{who:who[ti],lab:tr.lab,items,rew,xp:Math.max(5,Math.round(rew/15)),until:nextMidnight(),done:false}})}
+  const val=items.reduce((acc,it)=>acc+iSell(it.k)*it.q,0),full=Math.round(val*tr.mult/5)*5,rew=Math.max(5,Math.round(full/2/5)*5); // zadania: połowa pieniędzy, podwójne XP
+  return{who:who[ti],lab:tr.lab,items,rew,xp:2*Math.max(5,Math.round(full/15)),until:nextMidnight(),done:false}})}
 function ensureOrders(){const dk=dayKey();
  if(S.ordDay===dk&&Array.isArray(S.orders)&&S.orders.length===3&&S.orders.every(o=>o&&Array.isArray(o.items)))return false;
  S.orders=dailyOrders();S.ordDay=dk;return true}
@@ -851,7 +851,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261210c').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){save();import('./farma3d.js?v=20261213a').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */
