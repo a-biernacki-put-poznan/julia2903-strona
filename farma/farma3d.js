@@ -2,11 +2,12 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261213b';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213b';
-import * as TX from './gfx/tex.js?v=20261213b';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213b';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213b';
+import { makePost } from './gfx/post.js?v=20261213c';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213c';
+import * as TX from './gfx/tex.js?v=20261213c';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213c';
+import { makeZooAnimal, disposeZoo } from './gfx/zoo.js?v=20261213c';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213c';
 
 let active = null;
 
@@ -17,6 +18,7 @@ export function open(G) {
 
 function build(G) {
   const { S, C, ANI, HOME, M, HOUSE, produce, iName } = G, TREES = G.TREES || {}, PR = G.PR || {};
+  const ZOO = G.ZOO || [], zooOn = !!(G.zooOpen && S.zoo), ZX = 30; // mini zoo na wschód od farmy, za bramą w płocie
   const now = Date.now();
   const P = G.pogoda || { phase: (h => h < 6 || h >= 21 ? 'night' : h < 8 || h >= 18 ? 'twilight' : 'day')(new Date().getHours()), wk: 'clear', cloud: 0, wind: 0 };
   const night = P.phase === 'night', dusk = P.phase === 'twilight', wk = P.wk || 'clear';
@@ -32,13 +34,14 @@ function build(G) {
 #f3d .top span{flex:1;text-shadow:0 2px 4px rgba(0,0,0,.5)}
 @media (max-width:460px){#f3d .top{gap:6px;font-size:15px;padding-left:10px;padding-right:8px}#f3d .top span{line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#f3d .top button{min-width:40px;min-height:40px;width:40px;height:40px;font-size:17px;flex:0 0 auto}}
 #f3d button{pointer-events:auto;border:0;border-radius:14px;min-width:46px;min-height:46px;font:800 20px Nunito,system-ui,sans-serif;background:rgba(255,250,240,.92);color:#2e2216;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#f3d .zbtn{position:absolute;left:12px;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:3;border:2px solid #4f6e2a;background:#fbf3e1;color:#2e2216;font:800 15px Nunito,system-ui,sans-serif;border-radius:999px;padding:9px 16px;box-shadow:0 3px 0 #4f6e2a;cursor:pointer}
 #f3d .hint{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(30,22,14,.72);color:#fff;font:700 13px Nunito,system-ui,sans-serif;padding:8px 14px;border-radius:12px;text-align:center;max-width:92vw;transition:opacity .4s;pointer-events:none}
 #f3d .lab{position:absolute;transform:translate(-50%,-120%);background:#fffaf1;color:#2e2216;font:800 14px Nunito,system-ui,sans-serif;padding:7px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;display:none}
 #f3d .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 18px Nunito,system-ui,sans-serif}
 </style>
 <div class="load">Buduję farmę w 3D…</div>
 <div class="top"><span>Farma Julii w 3D</span><button type="button" data-m aria-label="Świąteczna muzyka" title="Muzyka">🎵</button><button type="button" data-s aria-label="Odgłosy w tle" title="Odgłosy">🔊</button><button type="button" data-d aria-label="Taniec" title="Tańcz">💃</button><button type="button" data-o aria-label="Zmień strój farmerki" title="Zmień strój">👗</button><button type="button" data-f aria-label="Podejdź do farmerki" title="Podejdź do farmerki">👩‍🌾</button><button type="button" data-x aria-label="Zamknij widok 3D">✕</button></div>
-<div class="hint">Przeciągnij, żeby obracać · dwa palce lub kółko myszy: przybliż · stuknij coś, żeby zobaczyć nazwę</div>
+<div class="hint">Jeden palec: przesuń · dwa palce: obróć i przybliż · stuknij coś, żeby zobaczyć nazwę</div><button type="button" class="zbtn" data-z hidden>🦝 Zoo</button>
 <div class="lab"></div>`;
   document.body.appendChild(ov);
   const hint = ov.querySelector('.hint'), lab = ov.querySelector('.lab');
@@ -189,8 +192,10 @@ gl_FragColor=vec4(c,1.);}`
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z);
       const hills = d > 34 ? Math.pow((d - 34) / 30, 1.6) * (5 + 3 * Math.sin(x * .07) + 2.5 * Math.cos(z * .09)) : 0;
+      const zb = v => Math.min(1, Math.max(0, v)), zf = zooOn ? zb((x - ZX + 4) / 6) * zb((ZX + 72 - x) / 8) * zb((z + 24) / 7) * zb((10 - z) / 7) : 0; // płaska dolina pod zoo
+      const hl = hills * (1 - zf * zf * (3 - 2 * zf));
       const onPath = (Math.abs(x - 6.3) < 2.4 && z > -17 && z < 25) || (Math.abs(z + 6.8) < 2.4 && x > -21 && x < 15);
-      p.setY(i, hills + (onPath ? 0 : Math.sin(x * .3) * Math.cos(z * .27) * .06));
+      p.setY(i, hl + (onPath ? 0 : Math.sin(x * .3) * Math.cos(z * .27) * .06));
     }
     g.computeVertexNormals();
     { const cols = new Float32Array(p.count * 3), c = new THREE.Color();
@@ -211,6 +216,7 @@ gl_FragColor=vec4(c,1.);}`
       const o = mesh(new THREE.PlaneGeometry(w + .9, l), m, x, y, z, false); o.rotation.x = -Math.PI / 2; if (along) o.rotation.z = Math.PI / 2; o.receiveShadow = true; scene.add(o); return o;
     };
     pathPlane(3, 40, 6.3, .035, 4, false); pathPlane(3, 34, -3, .037, -6.8, true);
+    if (zooOn) pathPlane(3, 84, 56, .036, -6.8, true); // droga do zoo i aleja między wybiegami
     // latarnie: ciepłe światło na ścieżkach (mocniejsze o zmierzchu, w nocy i przy złej pogodzie)
     const dim = night ? 1 : dusk || grey ? .7 : .28;
     const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gx = gc.getContext('2d'), gr = gx.createRadialGradient(64, 64, 4, 64, 64, 64);
@@ -268,7 +274,7 @@ gl_FragColor=vec4(c,1.);}`
       float wv = sin(uT * 1.6 + ip.x * .32 + ip.z * .21) * .6 + sin(uT * 2.9 + ip.x * .8 - ip.z * .5) * .3;
       transformed.z += hh * (.1 + wv * .06); transformed.y -= hh * .03;`); };
     const blades = new THREE.InstancedMesh(bg, bm, N), o = new THREE.Object3D(), c = new THREE.Color();
-    const free = (x, z) => !((Math.abs(x) < 5.3 && z > -7.4 && z < 5.4) || (Math.abs(x - 6.3) < 1.7 && z > -16 && z < 24) || (Math.abs(z + 6.8) < 1.7 && x > -20 && x < 14) ||
+    const free = (x, z) => !((zooOn && x > ZX - 1 && z > -18 && z < 5) || (Math.abs(x) < 5.3 && z > -7.4 && z < 5.4) || (Math.abs(x - 6.3) < 1.7 && z > -16 && z < 24) || (Math.abs(z + 6.8) < 1.7 && x > -20 && x < 14) ||
       (x > 9.4 && x < 24.2 && z > -3.2 && z < 18.2) || (x > 3 && x < 24 && z < -6.5) ||  Math.hypot(x + 21, z - 13) < 4.4 || Math.hypot(x + 11, z + 13) < 3.2 || (S.orch?.n && z > 9.2 && z < 17.3 && x > -9.8 && x < 3.3 && [[-8.5, 10.5], [-5, 10.5], [-1.5, 10.5], [2, 10.5], [-8.5, 16], [-5, 16], [-1.5, 16], [2, 16]].some(([a, b]) => Math.hypot(x - a, z - b) < 1.1)) || MSLOT.slice(0, nMach).some(([a, b]) => Math.abs(x - a) < 2 && Math.abs(z - b) < 2.2) || decoBuilt.some(o => o.k !== 'flaming' && Math.hypot(x - o.x, z - o.z) < o.d.r));
     let n = 0;
     for (let tries = 0; n < N && tries < N * 3; tries++) {
@@ -316,8 +322,8 @@ gl_FragColor=vec4(c,1.);}`
     g.position.set(x, 0, z); g.rotation.y = rnd(0, 6); g.userData.ph = Math.random() * 6; scene.add(g); trees.push(g); return g;
   };
   animated.push(() => { const t = performance.now() / 1000, k = .012 + Math.min(.03, (P.wind || 0) / 900); for (const g of trees) { g.rotation.z = Math.sin(t * .9 + g.userData.ph) * k; g.rotation.x = Math.cos(t * .7 + g.userData.ph) * k * .6; } });
-  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + rnd(-.05, .05), r = rnd(31, 42); tree(Math.cos(a) * r, Math.sin(a) * r, rnd(.9, 1.5)); }
-  [[-25, 6], [-20, 21], [27, -16], [-27, -18]].forEach(([x, z]) => tree(x, z, 1.2));
+  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + rnd(-.05, .05), r = rnd(31, 42), x = Math.cos(a) * r, z = Math.sin(a) * r; if (zooOn && x > 24 && z > -26 && z < 14) continue; tree(x, z, rnd(.9, 1.5)); }
+  [[-25, 6], [-20, 21], [27, -16], [-27, -18]].forEach(([x, z]) => { if (!(zooOn && x > 24)) tree(x, z, 1.2); });
   /* ---------- sad owocowy: 2 rzędy drzewek za polem ---------- */
   const ORCH_POS = [[-8.5, 10.5], [-5, 10.5], [-1.5, 10.5], [2, 10.5], [-8.5, 16], [-5, 16], [-1.5, 16], [2, 16]];
   if (S.orch && S.orch.n) {
@@ -349,9 +355,11 @@ gl_FragColor=vec4(c,1.);}`
     for (let i = 0; i < 64; i++) {
       const a = i / 64 * Math.PI * 2, r = 28.5, x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.abs(x - 6.3) < 2 && z > 0) continue; // brama na ścieżce
+      if (zooOn && x > 0 && Math.abs(z + 6.8) < 2.2) continue; // brama do zoo
       scene.add(mesh(postG, postM, x, .5, z));
       const a2 = (i + 1) / 64 * Math.PI * 2, x2 = Math.cos(a2) * r, z2 = Math.sin(a2) * r;
       if (Math.abs((x + x2) / 2 - 6.3) < 2 && z > 0) continue;
+      if (zooOn && x > 0 && Math.abs((z + z2) / 2 + 6.8) < 2.2) continue;
       const len = Math.hypot(x2 - x, z2 - z);
       for (const y of [.4, .8]) { const rl = mesh(new THREE.BoxGeometry(len, .08, .06), railM, (x + x2) / 2, y, (z + z2) / 2); rl.rotation.y = -Math.atan2(z2 - z, x2 - x); scene.add(rl); }
     }
@@ -617,6 +625,78 @@ gl_FragColor=vec4(c,1.);}`
     }
   }
 
+  /* ---------- mini zoo ---------- */
+  const zooAnimals = [];
+  if (zooOn) {
+    let LA = false; try { LA = (localStorage.getItem('farma-lang') || 'la') === 'la' && !!window.LINGUA; } catch (e) { } const nmL = n => LA ? window.LINGUA.nm(n) : n;
+    const today = G.today, ZB = { las: 0x4f6e2a, laka: 0x7fae46, piach: 0xd9bf84, bambus: 0x6a9a3a, woda: 0x5f8a3a, lod: 0xdfeaf2, snieg: 0xf1f5f8, eukaliptus: 0x7a9a5a };
+    const signTex = (t1, t2) => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#f6ead0'; x.fillRect(0, 0, 256, 96); x.strokeStyle = '#7a4a1a'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 88);
+      x.fillStyle = '#5a2a08'; x.textAlign = 'center'; x.font = '900 30px Nunito,Arial,sans-serif'; x.fillText(t1, 128, 44); x.font = '700 20px Nunito,Arial,sans-serif'; x.fillStyle = t2.startsWith('!') ? '#c0281a' : '#3a5a1a'; x.fillText(t2.replace('!', ''), 128, 76);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    // brama „MINI ZOO” przy płocie
+    { const gt = group('Mini zoo'), wm = tmat('wood', 0xc9913f, { plank: 128 });
+      for (const s of [-1, 1]) gt.add(tbox(.4, 4, .4, 'wood', 0x8c5a2e, 0, 2, s * 2.2, { plank: 64 }));
+      gt.add(mesh(new THREE.BoxGeometry(.5, .9, 5.2), wm, 0, 4.1, 0));
+      const sg = mesh(new THREE.PlaneGeometry(4.6, 1.2), new THREE.MeshStandardMaterial({ map: signTex(LA ? 'VIVARIUM' : 'MINI ZOO', LA ? 'salvete!' : 'zaprasza!'), roughness: .8 }), -.27, 4.1, 0); sg.rotation.y = -Math.PI / 2; gt.add(sg);
+      const sg2 = sg.clone(); sg2.position.x = .27; sg2.rotation.y = Math.PI / 2; gt.add(sg2);
+      gt.position.set(ZX - .5, 0, -6.8); scene.add(gt); pickables.push(gt); }
+    const slot = i => [ZX + 4.5 + Math.floor(i / 2) * 9.6, i % 2 ? -.6 : -13]; // na przemian po obu stronach alei
+    const postG = TX.boxUV(new THREE.BoxGeometry(.16, 1.3, .16), .16, 1.3, .16), fM = tmat('wood', 0x8c6a42, { plank: 256 });
+    ZOO.forEach((Z, i) => {
+      const a = S.zoo.an[Z.k]; if (!a) return;
+      const [cx, cz] = slot(i), W = 8.4, D = 8, enc = group(Z.n), esc = !!a.esc, fed = a.fed === today;
+      const gp = mesh(new THREE.PlaneGeometry(W - .3, D - .3), new THREE.MeshStandardMaterial({ color: ZB[Z.bio], roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0, .09, 0, false); gp.rotation.x = -Math.PI / 2; gp.receiveShadow = true; enc.add(gp);
+      // ogrodzenie (u uciekiniera wyłamane przęsło)
+      const side = i % 2 ? -1 : 1, gapX = esc ? W / 2 - 1.4 : 99;
+      for (let k = 0; k <= 8; k++) for (const s of [-1, 1]) { const x = -W / 2 + k * W / 8; if (!(s === side && Math.abs(x - gapX) < .6)) enc.add(mesh(postG, fM, x, .65, s * D / 2)); if (k > 0 && k < 8) enc.add(mesh(postG, fM, s * W / 2, .65, -D / 2 + k * D / 8)); }
+      for (const s of [-1, 1]) for (const y of [.45, 1.05]) {
+        if (s === side && esc) { for (const [x0, x1] of [[-W / 2, gapX - .6], [gapX + .6, W / 2]]) if (x1 > x0) enc.add(tbox(x1 - x0, .08, .06, 'wood', 0x8c6a42, (x0 + x1) / 2, y, s * D / 2, { plank: 256 })); const br = tbox(1.2, .08, .06, 'wood', 0x8c6a42, gapX, .1, s * D / 2 + s * .4, { plank: 256 }); br.rotation.y = .5; enc.add(br); }
+        else enc.add(tbox(W, .08, .06, 'wood', 0x8c6a42, 0, y, s * D / 2, { plank: 256 }));
+        enc.add(tbox(.06, .08, D, 'wood', 0x8c6a42, s * W / 2, y, 0, { plank: 256 })); }
+      // tabliczka przy alei
+      const sgn = mesh(new THREE.PlaneGeometry(1.8, .68), new THREE.MeshStandardMaterial({ map: signTex((n => n.length > 12 ? n.split(' ')[0] : n)(nmL(Z.n)), esc ? (LA ? '!fugit!' : '!uciekł!') : fed ? (LA ? 'satur ✓' : 'najedzony ✓') : (LA ? '!esurit' : '!głodny')), roughness: .8 }), 0, 1.45, side * (D / 2 + .05));
+      if (side < 0) sgn.rotation.y = Math.PI; enc.add(sgn); enc.add(box(.1, 1.2, .1, 0x6a4426, 0, .6, side * (D / 2 + .02)));
+      // koryto
+      const tr = tbox(1.4, .3, .5, 'wood', 0x8c5a2e, W / 2 - 1.3, .15, -side * (D / 2 - .8), { plank: 64 }); enc.add(tr); if (fed) enc.add(box(1.25, .05, .36, 0xd9a03a, W / 2 - 1.3, .3, -side * (D / 2 - .8)));
+      // wyposażenie wybiegu
+      const rock = (x, z, r, c = 0x8f8f96) => { const o = sph(r, c, x, r * .35, z, { flat: true }, 7); o.scale.y = .6; enc.add(o); };
+      if (Z.bio === 'las') { rock(-2.4, 2, .7); rock(2.6, 2.2, .45); enc.add(cyl(.18, .26, 1.6, 0x5a3a22, -2.8, .1, -2.2, 8)).children.at(-1).rotation.z = 1.45; }
+      if (Z.bio === 'piach') { rock(-2.5, -2.4, .6, 0xc9a86a); for (let q = 0; q < 3; q++) enc.add(cone(.5, .5, 0x9aa84a, 2.4 - q * .5, .25, 2.4, 6)); }
+      if (Z.bio === 'bambus') for (let q = 0; q < 14; q++) { const x = -3 + (q % 4) * .45 + rnd(-.1, .1), z = -3 + Math.floor(q / 4) * .45; enc.add(cyl(.05, .06, 2.6 + rnd(0, .8), 0x7fb24a, x, 1.4, z, 6)); enc.add(sph(.25, 0x5a9a3a, x, 2.8 + rnd(0, .5), z, { flat: true }, 6)); }
+      if (Z.bio === 'woda' || Z.bio === 'lod') { const pd = mesh(new THREE.CircleGeometry(2, 32), new THREE.MeshStandardMaterial({ color: Z.bio === 'lod' ? 0x6ab0d8 : 0x3f7fa8, roughness: .15, metalness: .1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), -1.6, .11, -1.4, false); pd.rotation.x = -Math.PI / 2; enc.add(pd);
+        if (Z.bio === 'woda') for (let q = 0; q < 7; q++) { const lg = cyl(.08, .1, 1.3, 0x6a4426, -1.6 + rnd(-1, 1), .3 + q * .05, .6, 6); lg.rotation.z = Math.PI / 2; lg.rotation.y = rnd(-.6, .6); enc.add(lg); }
+        else { rock(1.8, 2, .8, 0xe6eef4); rock(2.8, 1.2, .5, 0xdde8f0); } }
+      if (Z.bio === 'snieg') { rock(-2.5, 2.3, .9, 0xe6eef4); rock(2.4, -2.4, .6, 0x9aa0a8); }
+      let perch = null;
+      if (Z.bio === 'eukaliptus') { const t = group('Eukaliptus'); t.add(cyl(.18, .28, 3.4, 0xd8d2c4, 0, 1.7, 0, 10)); const br = cyl(.09, .11, 1.6, 0xd8d2c4, .55, 2.3, 0, 8); br.rotation.z = -1.1; t.add(br);
+        for (let q = 0; q < 7; q++) t.add(sph(.7, q % 2 ? 0x7a9a6a : 0x8aac7a, rnd(-.9, .9), 3.3 + rnd(0, .9), rnd(-.9, .9), { flat: true }, 7)); t.position.set(-1.2, 0, 0); enc.add(t); perch = [-1.2 + .95, 2.62, 0]; }
+      enc.position.set(cx, 0, cz); scene.add(enc); pickables.push(enc);
+      // zwierzę
+      const A = makeZooAnimal(Z.k), m = A.group; m.userData.label = `${Z.n} — ${esc ? 'uciekł! Złap go w zoo (w widoku 2D)' : fed ? 'najedzony, goście kupują bilety' : 'głodny! Nakarm go w zoo'}`;
+      const lim = esc ? null : [W / 2 - 1.2, D / 2 - 1.2]; let tx, tz, wait = rnd(0, 2), ph = rnd(0, 6), hop = 0;
+      const pick = () => { if (esc) { const ang = rnd(0, 6.28), r = rnd(9, 24); tx = Math.cos(ang) * r; tz = Math.sin(ang) * r; } else { tx = cx + rnd(-lim[0], lim[0]); tz = cz + rnd(-lim[1], lim[1]); } };
+      if (perch) { m.position.set(cx + perch[0], perch[1], cz + perch[2]); m.rotation.y = rnd(-1, 1); }
+      else if (esc) { pick(); m.position.set(tx, 0, tz); pick(); } else { m.position.set(cx + rnd(-lim[0], lim[0]), 0, cz + rnd(-lim[1], lim[1])); pick(); }
+      m.rotation.y = rnd(0, 6.28); scene.add(m); pickables.push(m); dbgAnimals.push(m); zooAnimals.push({ k: Z.k, m, A });
+      const sp = A.speed * (esc ? 1.6 : 1), base = A.head ? A.head.rotation.y : 0;
+      animated.push(dt => {
+        const t = performance.now() / 1000;
+        if (A.head) A.head.rotation.y = base + Math.sin(t * .6 + ph) * .25;
+        if (A.tail && A.gait !== 'hop') A.tail.rotation.y = Math.sin(t * 2 + ph) * .15;
+        if (A.gait === 'sit' || !sp) { m.position.y = (perch ? perch[1] : 0) + Math.sin(t * 1.3 + ph) * .01; return; }
+        const legsIdle = () => A.legs.forEach(l => l.rotation.z *= .8);
+        if (wait > 0) { wait -= dt; legsIdle(); m.position.y = 0; return; }
+        const dx = tx - m.position.x, dz = tz - m.position.z, dist = Math.hypot(dx, dz);
+        if (dist < .15) { wait = esc ? rnd(.3, 1.5) : rnd(1.5, 6); pick(); return; }
+        const want = Math.atan2(-dz, dx); let dr = want - m.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); m.rotation.y += dr * Math.min(1, dt * 4);
+        const st = Math.min(dist, sp * dt); m.position.x += dx / dist * st; m.position.z += dz / dist * st; ph += dt * sp * 7;
+        if (A.gait === 'hop') { hop = (hop + dt * 2.2) % 1; m.position.y = Math.sin(hop * Math.PI) * .45; if (A.tail) A.tail.rotation.z = Math.sin(hop * Math.PI) * .2; }
+        else if (A.gait === 'biped') { A.legs.forEach((l, j) => l.rotation.z = Math.sin(ph + j * Math.PI) * .55); m.position.y = Math.abs(Math.sin(ph)) * .05; }
+        else { A.legs.forEach((l, j) => l.rotation.z = Math.sin(ph + ((j === 0 || j === 3) ? 0 : Math.PI)) * .45); m.position.y = Math.abs(Math.sin(ph)) * .025; }
+      });
+    });
+  }
+
   /* ---------- pogoda: chmury, deszcz, śnieg, burza ---------- */
   {
     const nC = wk === 'clear' ? (P.cloud > 20 ? 2 : 0) : wk === 'partly' ? 6 : grey ? 12 : 0;
@@ -722,6 +802,12 @@ gl_FragColor=vec4(c,1.);}`
     controls.update();
   }
   // tryb "podejdź do farmerki": kamera płynnie podąża za postacią z bliska
+  // przycisk: przejdź do zoo i z powrotem na farmę
+  { const zb = ov.querySelector('[data-z]'); if (zooOn) { zb.hidden = false; let inZoo = false;
+    zb.onclick = () => { inZoo = !inZoo; if (follow) setFollow(false); controls.autoRotate = false; hint.style.opacity = '0';
+      const n = Object.keys(S.zoo.an).length, zx = inZoo ? ZX + 6 + Math.min(6, Math.ceil(n / 2)) * 4.2 : 1, zz = inZoo ? -6.8 : -2;
+      const off = camera.position.clone().sub(controls.target); if (off.length() > 40) off.setLength(40); if (inZoo && off.length() < 22) off.setLength(22);
+      controls.target.set(zx, 0, zz); camera.position.copy(controls.target).add(off); controls.update(); zb.textContent = inZoo ? '🌾 Farma' : '🦝 Zoo'; }; } }
   let follow = false; const fBtn = ov.querySelector('[data-f]'), prevT = new THREE.Vector3(), fT = new THREE.Vector3();
   const setFollow = on => { follow = on; fBtn.style.background = on ? '#f2b632' : '';
     if (on) { controls.autoRotate = false; controls.minDistance = 1.2; fT.copy(farmerRoot.position).y += 1.25; const dir = camera.position.clone().sub(controls.target).normalize(); dir.y = Math.max(.15, Math.min(.45, dir.y)); dir.normalize();
@@ -765,7 +851,7 @@ gl_FragColor=vec4(c,1.);}`
     disposed = true; cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('keydown', onKey);
     controls.dispose();
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
-    if (scene.environment) scene.environment.dispose(); pmrem.dispose(); post?.dispose(); farmer?.dispose(); disposeAnimals(); disposeDeco(); TX.disposeAll(); renderer.dispose(); renderer.forceContextLoss?.();
+    if (scene.environment) scene.environment.dispose(); pmrem.dispose(); post?.dispose(); farmer?.dispose(); disposeAnimals(); disposeZoo(); disposeDeco(); TX.disposeAll(); renderer.dispose(); renderer.forceContextLoss?.();
     ov.remove(); active = null;
   }
   const onKey = e => { if (e.key === 'Escape') close(); };

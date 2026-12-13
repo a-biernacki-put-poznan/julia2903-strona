@@ -7,7 +7,7 @@
   const N = {
     // rośliny
     'Rzodkiewka': 'Raphanus', 'Pszenica': 'Triticum', 'Marchew': 'Carota', 'Ziemniak': 'Pomum terrae', 'Kukurydza': 'Zea', 'Pomidor': 'Lycopersicum',
-    'Truskawka': 'Fragum', 'Dynia': 'Cucurbita', 'Słonecznik': 'Helianthus', 'Rzepak': 'Napus', 'Winogrono': 'Uva', 'Sałata': 'Lactuca', 'Cebula': 'Cepa', 'Ogórek': 'Cucumis',
+    'Truskawka': 'Fragum', 'Dynia': 'Cucurbita', 'Słonecznik': 'Helianthus', 'Szop pracz': 'Procyon', 'Alpaka': 'Alpaca', 'Łoś': 'Alces', 'Kangur': 'Macropus', 'Panda': 'Panda', 'Bóbr': 'Castor', 'Ryś': 'Lynx', 'Struś': 'Struthio', 'Niedźwiedź polarny': 'Ursus maritimus', 'Wół piżmowy': 'Ovibos', 'Rosomak': 'Gulo', 'Koala': 'Koala', 'Pantera śnieżna': 'Uncia', 'Rzepak': 'Napus', 'Winogrono': 'Uva', 'Sałata': 'Lactuca', 'Cebula': 'Cepa', 'Ogórek': 'Cucumis',
     'Kapusta': 'Brassica', 'Papryka': 'Capsicum', 'Bakłażan': 'Melongena', 'Arbuz': 'Citrullus', 'Tulipan': 'Tulipa', 'Róża': 'Rosa', 'Lawenda': 'Lavandula',
     'Piwonia': 'Paeonia', 'Lilia': 'Lilium',
     // produkty i przetwory
@@ -58,6 +58,12 @@
   };
   // ---------- całe zdania i napisy ----------
   const X = {
+    '🌾 Farma': '🌾 Villa', 'Mini zoo': 'Vivarium parvum', 'Eukaliptus': 'Eucalyptus', '🦝 Zoo': '🦝 Vivarium', '⇆ przesuń': '⇆ trahe', 'Zje:': 'Edit:', 'Nakarm': 'Ciba', 'Głodny!': 'Esurit!', 'Bez jedzenia ucieknie w nocy.': 'Sine cibo nocte fugiet.',
+    'Najedzony ✓ Bilety zebrane — jutro znowu.': 'Satur ✓ Tesserae collectae — cras iterum.', 'Najedzony ✓ Goście czekają!': 'Satur ✓ Hospites exspectant!', 'Uciekł! Zniknie na dobre za': 'Fugit! In perpetuum abibit post',
+    'Wieści z zoo': 'Nuntii e vivario', 'Rozumiem': 'Intellego', 'Brakuje jedzenia — wyhoduj je na farmie': 'Cibus deest — eum in villa cole', 'Zoo ma teraz mocne ogrodzenie': 'Vivarium nunc saepem firmam habet', 'Kup pierwsze zwierzę na dole ↓': 'Eme primum animal infra ↓',
+    'Karm zwierzęta codziennie plonami z farmy — najedzone przyciągają gości, a bilety zbierasz raz dziennie. Zwierzę, które przez dzień nic nie zje, ucieknie w nocy (bez mocnego ogrodzenia czasem ucieka nawet najedzone). Uciekiniera możesz złapać w ciągu 3 dni.': 'Ciba animalia cotidie fructibus villae — satura hospites alliciunt, tesseras semel in die colligis. Animal quod per diem nihil edit nocte fugiet (sine saepe firma interdum etiam saturum fugit). Fugitivum intra tres dies capere potes.',
+    'Karm zwierzęta codziennie plonami z farmy — najedzone przyciągają gości, a bilety zbierasz raz dziennie. Zwierzę, które przez dzień nic nie zje, ucieknie w nocy. Uciekiniera możesz złapać w ciągu 3 dni.': 'Ciba animalia cotidie fructibus villae — satura hospites alliciunt, tesseras semel in die colligis. Animal quod per diem nihil edit nocte fugiet. Fugitivum intra tres dies capere potes.',
+    'Jeden palec: przesuń · dwa palce: obróć i przybliż · stuknij coś, żeby zobaczyć nazwę': 'Unus digitus: move · duo digiti: verte et appropinqua · tange aliquid ut nomen videas', '🌾 Farma ': '🌾 Villa',
     'Na farmie Julii': 'In villa Iuliae', 'Juleczki': 'Iuliolae', 'Zbierz wszystko, co dojrzało': 'Collige omnia matura', 'Nic jeszcze nie dojrzało': 'Nihil adhuc maturum est',
     '💾 Zapisz grę': '💾 Serva ludum', '📂 Wczytaj grę': '📂 Revoca ludum', 'Zapisz grę': 'Serva ludum', 'Wczytaj grę': 'Revoca ludum',
     'Rośliny, zwierzęta i maszyny pracują w prawdziwym czasie, także gdy gra jest zamknięta. Roślina zaczyna rosnąć dopiero po podlaniu i zwiędnie, jeśli przez 3 dni jej nie podlejesz albo nie zbierzesz (pomarańczowa ramka = zostało mniej niż 1 dzień). XP dostajesz za sianie, zbiory, sprzedaż, zwierzęta, przetwory i zamówienia. Pogoda i pora dnia na obrazku są takie jak teraz w Poznaniu. Postęp zapisuje się sam w tej przeglądarce. Zaloguj się (☁️ w prawym górnym rogu), a farma będzie się sama zapisywać na wszystkich Twoich urządzeniach. Bez logowania możesz przenieść grę przyciskami 💾 i 📂.':
@@ -154,6 +160,14 @@
   const T = s => tr(s);
   // ---------- wzorce zdań z liczbami ----------
   const P = [
+    [/^(.+) — uciekł! Złap go w zoo \(w widoku 2D\)$/, m => `${nm(m[1])} — fugit! Cape eum in vivario (in conspectu 2D)`], [/^(.+) — najedzony, goście kupują bilety$/, m => `${nm(m[1])} — satur, hospites tesseras emunt`], [/^(.+) — głodny! Nakarm go w zoo$/, m => `${nm(m[1])} — esurit! Ciba eum in vivario`],
+    [/^🦝 Mini zoo · (\d+)\/(\d+)$/, m => `🦝 Vivarium parvum · ${m[1]}/${m[2]}`], [/^Zbierz bilety \+(.+)$/, m => `Collige tesseras +${m[1]}`], [/^Mocne ogrodzenie zoo (.+)$/, m => `Saepes firma vivarii ${m[1]}`],
+    [/^Bilety: (.+) dziennie\. Zje:$/, m => `Tesserae: ${m[1]} in diem. Edit:`], [/^Złap (.+)$/, m => `Cape ${m[1]}`], [/^Bilety \+(.+)$/, m => `Tesserae +${m[1]}`],
+    [/^(.+) zamieszkał w zoo! \+(\d+) XP$/, m => `${nm(m[1])} in vivario habitat! +${m[2]} XP`], [/^(.+): mniam! Goście już kupują bilety\. \+(\d+) XP$/, m => `${nm(m[1])}: iam satur! Hospites tesseras emunt. +${m[2]} XP`],
+    [/^Bilety z zoo: \+(.+)$/, m => `Tesserae vivarii: +${m[1]}`], [/^(.+) złapany i wraca do zoo\. Nakarm go dziś!$/, m => `${nm(m[1])} captus in vivarium redit. Ciba eum hodie!`],
+    [/^(.+) uciekł z głodu! Złap go w zoo w ciągu (\d+) dni\.$/, m => `${nm(m[1])} fame fugit! Cape eum in vivario intra ${m[2]} dies.`], [/^(.+) uciekł przez dziurę w płocie! Złap go w zoo w ciągu (\d+) dni\.$/, m => `${nm(m[1])} per foramen saepis fugit! Cape eum intra ${m[2]} dies.`],
+    [/^(.+) uciekł na dobre\. Możesz kupić nowego\.$/, m => `${nm(m[1])} in perpetuum fugit. Novum emere potes.`], [/^Nowe zwierzę w zoo: (.+)$/, m => `Novum animal in vivario: ${nm(m[1])}`],
+    [/^Mini zoo! Przesuń obrazek farmy w lewo\. Pierwsze zwierzę: (.+)$/, m => `Vivarium parvum! Imaginem villae sinistrorsum trahe. Primum animal: ${nm(m[1])}`],
     [/^potem co (.+?) daje (\d+)× (.+?) \((.+?) \/ szt\.\) · \+(\d+) XP$/, m => `deinde quaque ${m[1]} dat ${m[2]}× ${nm(m[3])} (${m[4]} / frustum) · +${m[5]} XP`],
     [/^(.+) · rośnie (.+)$/, m => `${nm(m[1])} · crescit ${m[2]}`],
     [/^sprzedaż (.+) · \+(\d+) XP za zbiór · masz (\d+)$/, m => `pretium ${m[1]} · +${m[2]} XP pro messe · habes ${m[3]}`],

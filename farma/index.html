@@ -107,6 +107,23 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 .saverow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .saverow .btn{min-height:50px;font-size:15px}
 .savetxt{width:100%;min-height:90px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:12px/1.35 ui-monospace,monospace;padding:8px;word-break:break-all}
+/* mini zoo */
+.vsw{display:flex;gap:6px;justify-content:center;align-items:center;margin:8px 0 0}
+.vsw button{flex:1 1 0;max-width:180px;min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 14px Nunito,system-ui,sans-serif;cursor:pointer;position:relative}
+.vsw button.on{background:var(--card);border-color:var(--wood2)}
+.vsw small{font-size:11px;opacity:.6;white-space:nowrap}
+.vsw .dot{position:absolute;top:4px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.zoo{background:#7a9a4a;border-color:#4f6e2a;box-shadow:0 6px 0 #4f6e2a}
+.zoo .zhd{background:var(--card);border-radius:12px;padding:8px 10px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.zoo .zhd b{flex:1 1 140px;font-size:16px}.zoo .zhd span{font-size:12.5px;opacity:.8;flex:1 1 100%}
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:7px}
+.zc{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:12.5px}
+.zc>svg{width:60px;height:60px}.zc b{font-size:14.5px}.zc .zs{opacity:.85;min-height:2.4em;line-height:1.3}.zc .btn{min-height:38px;width:100%;padding:0 8px}
+.zc .zf{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;font-weight:800}.zc .zf span{display:inline-flex;align-items:center;gap:1px}.zc .zf svg{width:20px;height:20px}
+.zc.lk{opacity:.6}.zc.lk>svg{filter:grayscale(1) brightness(.6)}.zc.esc{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}.zc.ok{border-color:var(--gold)}
+.zc .bad{color:var(--acc);font-weight:800}
+@keyframes slL{from{transform:translateX(40px);opacity:.3}}@keyframes slR{from{transform:translateX(-40px);opacity:.3}}
+.slL{animation:slL .25s ease-out}.slR{animation:slR .25s ease-out}
 @keyframes spin{to{transform:rotate(360deg)}}
 .blades{transform-box:fill-box;transform-origin:center;animation:spin 6s linear infinite}
 @media(prefers-reduced-motion:reduce){.t.ripe>svg,.blades{animation:none}}
@@ -116,8 +133,10 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 <div class="wrap">
   <h1>Na farmie Julii <button id="mus" class="mus" type="button" aria-label="Świąteczna muzyka" hidden>🎵</button><button id="odg" class="mus" type="button" aria-label="Odgłosy w tle" title="Odgłosy w tle">🔊</button></h1>
   <div class="scene" id="scene"></div>
+  <div class="vsw" id="vsw" hidden></div>
   <div class="hud" id="hud"></div>
-  <div class="box"><div class="field" id="field"></div></div>
+  <div class="box" id="fieldBox"><div class="field" id="field"></div></div>
+  <div class="box zoo" id="zoo" hidden></div>
   <div class="tools" id="tools"></div>
   <div class="seeds" id="seeds"></div>
   <button class="harvest" id="harvestAll">Zbierz wszystko, co dojrzało</button>
@@ -130,7 +149,7 @@ h2{font:600 21px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div id="mbody"></div></div>
-<script src="lingua.js?v=20261210c"></script>
+<script src="lingua.js?v=20261213c"></script>
 <script>
 {
 const now=()=>Date.now();
@@ -189,6 +208,23 @@ const ANI={
  swinia:{n:'Świnka',cost:1500,eat:'zi',t:900,prod:'trufla',home:'chlew'},
  psz:{n:'Rój pszczół',cost:1200,eat:'sl',t:1200,prod:'miod',home:'pasieka'}};
 const HOME={kurnik:{n:'Kurnik',cost:300,cap:4,a:'kura',lv:3},zagroda:{n:'Zagroda dla owiec',cost:600,cap:3,a:'owca',lv:6},obora:{n:'Obora',cost:1000,cap:2,a:'krowa',lv:9},chlew:{n:'Chlewik',cost:2500,cap:2,a:'swinia',lv:11},pasieka:{n:'Pasieka',cost:3000,cap:3,a:'psz',lv:13}};
+/* ---------- mini zoo: zwierzęta odblokowywane po kolei, jedno na poziom ---------- */
+const ZOO=[
+ {k:'szop',n:'Szop pracz',cost:2000,bil:300,food:{ku:1,ma:1},bio:'las'},
+ {k:'alpaka',n:'Alpaka',cost:2600,bil:340,food:{ps:4,ma:2},bio:'laka'},
+ {k:'los',n:'Łoś',cost:3300,bil:450,food:{ma:3,zi:2},bio:'las'},
+ {k:'kangur',n:'Kangur',cost:3800,bil:480,food:{ps:5,ku:1},bio:'piach'},
+ {k:'panda',n:'Panda',cost:5500,bil:800,food:{tr:2,ma:2},bio:'bambus'},
+ {k:'bobr',n:'Bóbr',cost:4600,bil:560,food:{zi:3,ma:1},bio:'woda'},
+ {k:'rys',n:'Ryś',cost:5200,bil:650,food:{jaj:3},bio:'las'},
+ {k:'strus',n:'Struś',cost:6200,bil:820,food:{ku:2,sl:1},bio:'piach'},
+ {k:'mis',n:'Niedźwiedź polarny',cost:8500,bil:1000,food:{mle:2,jaj:2},bio:'lod'},
+ {k:'wol',n:'Wół piżmowy',cost:7500,bil:880,food:{ps:5,zi:2,ku:1},bio:'snieg'},
+ {k:'rosomak',n:'Rosomak',cost:8000,bil:950,food:{jaj:2,tr:2},bio:'las'},
+ {k:'koala',n:'Koala',cost:9000,bil:1000,food:{rz:5,po:1},bio:'eukaliptus'},
+ {k:'irbis',n:'Pantera śnieżna',cost:12000,bil:1400,food:{jaj:3,mle:2},bio:'snieg'}];
+const ZK=Object.fromEntries(ZOO.map((z,i)=>[z.k,Object.assign(z,{i})]));
+const ZOO_FENCE={n:'Mocne ogrodzenie zoo',cost:4000}, ZOO_KEEP=3; // dni na złapanie uciekiniera
 const NAMES={kura:['Kwoka','Złotka','Pestka','Czubatka'],owca:['Beza','Chmurka','Kłębek'],krowa:['Mućka','Krasula'],swinia:['Chrumka','Różyczka'],psz:['Bzyk','Miodka','Żądełko']};
 const M={
  mlyn:{n:'Młyn',cost:400,lv:4,d:'Miele pszenicę na mąkę. Mąka przyda się w piecu i w pracowni słodkości.',r:[{out:'maka',in:{ps:3},t:120}]},
@@ -237,6 +273,7 @@ const need=l=>Math.round(150*Math.pow(l,1.6)); // 3× wolniej niż na początku
 function itemLv(k){if(C[k])return C[k].lv;for(const t in TREES)if(TREES[t].fruit===k)return TREES[t].lv;for(const a in ANI)if(ANI[a].prod===k)return HOME[ANI[a].home].lv;for(const m in M)if(M[m].r.some(r=>r.out===k))return M[m].lv;return 1}
 const recLv=(m,r)=>Math.max(M[m].lv,...Object.keys(r.in).map(itemLv));
 function unlocksAt(l){const u=[];
+ if(S.zoo){const i=l-S.zoo.from;if(i>=0&&i<ZOO.length)u.push([zooFace(ZOO[i].k),(i?'Nowe zwierzę w zoo: ':'Mini zoo! Przesuń obrazek farmy w lewo. Pierwsze zwierzę: ')+ZOO[i].n])}
  for(const k in C)if(C[k].lv===l)u.push([produce(k),(C[k].fl?'Nowy kwiat: ':'Nowa roślina: ')+C[k].n]);
  if(ORCH.lv===l)u.push([treeInner('jab',3,true),'Sad owocowy z pierwszym drzewkiem: '+Object.values(TREES).filter(t=>t.lv===l).map(t=>t.n.toLowerCase()).join(', ')]);if(ORCH.up.lv===l)u.push([treeInner('gru',3,true),'Większy sad (8 drzew)']);
  for(const k in TREES)if(TREES[k].lv===l&&l!==ORCH.lv)u.push([produce(TREES[k].fruit),'Nowe drzewko: '+TREES[k].n]);
@@ -425,6 +462,22 @@ function animalBody(k){switch(k){
 const houseIcon=`<path d="M6 20 20 8l14 12v16H6z" fill="#f4ead6"/><path d="M3 21 20 6l17 15" stroke="#b23a2a" stroke-width="4" fill="none"/><rect x="16" y="26" width="8" height="10" fill="#7a4a24"/><rect x="9" y="23" width="5" height="5" fill="#9fd3f0"/><rect x="26" y="23" width="5" height="5" fill="#9fd3f0"/>`;
 const deadInner=`<path d="M20 37V20c0-4-5-6-8-9M20 25c3-2 7-3 8-7" stroke="#8a7458" stroke-width="3" fill="none"/><path d="M12 11c-3 0-4 3-3 5M28 18c3 1 3 4 1 5" stroke="#a08a6a" stroke-width="2" fill="none"/><ellipse cx="20" cy="37" rx="9" ry="2" fill="rgba(0,0,0,.25)"/>`;
 const animalSvg=k=>svg(animalInner(k));
+const mir=p=>`${p}<g transform="translate(40 0) scale(-1 1)">${p}</g>`;
+function zooFace(k){const ey=(x,y,r=1.4,c='#111')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x+r*.35}" cy="${y-r*.4}" r="${r*.35}" fill="#fff"/>`;switch(k){
+ case'szop':return`${mir('<path d="M8 13l3-10 8 6z" fill="#8a8a8e"/><path d="M10 10l1.6-4.5 3.4 3z" fill="#3a3a3e"/>')}<ellipse cx="20" cy="21" rx="14" ry="12" fill="#a4a4a8"/><path d="M14 12.5q6-3 12 0" stroke="#ececee" stroke-width="3" fill="none"/><path d="M6 20q14-9 28 0q-3 5-8 3q-6-4-12 0q-5 2-8-3z" fill="#2a2a2e"/><ellipse cx="20" cy="27.5" rx="7.5" ry="5.5" fill="#f2f2f2"/><circle cx="14" cy="20" r="2.3" fill="#fff"/><circle cx="26" cy="20" r="2.3" fill="#fff"/>${ey(14,20,1.3)}${ey(26,20,1.3)}<ellipse cx="20" cy="25.5" rx="2.5" ry="1.7" fill="#111"/><path d="M18 29q2 1.5 4 0" stroke="#555" stroke-width=".8" fill="none"/>`;
+ case'alpaka':return`<rect x="14" y="24" width="12" height="16" rx="5" fill="#efe2c8"/>${mir('<path d="M13 10q-3-8 1-9q3 1 2 9z" fill="#e6d2ae"/>')}<ellipse cx="20" cy="18" rx="9" ry="10" fill="#f4ead6"/><circle cx="15.5" cy="9" r="4" fill="#fbf4e6"/><circle cx="20" cy="7.5" r="4.6" fill="#fdf8ee"/><circle cx="24.5" cy="9" r="4" fill="#fbf4e6"/><ellipse cx="20" cy="25" rx="6" ry="5" fill="#e6d2b0"/>${ey(15.5,17.5,1.6)}${ey(24.5,17.5,1.6)}<path d="M18.2 23.5l1.8 1.2 1.8-1.2M20 24.7v1.6q-1.5 1.2-3 .5M20 26.3q1.5 1.2 3 .5" stroke="#6a4a3a" stroke-width=".8" fill="none"/>`;
+ case'los':return`${mir('<path d="M15 11Q6 10 2 3q2 4 4.5 3Q5 2 6.5 0q1.4 4 3.4 4.2Q9.6 1 11.5 0q.4 4 1.6 5.2q2.4.8 3.4 4.6z" fill="#d9c08a" stroke="#a88a52" stroke-width=".5"/><path d="M12.5 13.5l-6-2.5 4.5 6z" fill="#6a4628"/>')}<path d="M13 11q7-3 14 0l1.5 14q0 10-8.5 12q-8.5-2-8.5-12z" fill="#5a3a22"/><ellipse cx="20" cy="30" rx="7.5" ry="6.5" fill="#4a2e1a"/><circle cx="17.3" cy="31" r="1.1" fill="#1a0f08"/><circle cx="22.7" cy="31" r="1.1" fill="#1a0f08"/>${ey(15.2,17.5,1.4)}${ey(24.8,17.5,1.4)}<path d="M18 36.5q2 4 4 0" fill="#4a2e1a"/>`;
+ case'kangur':return`${mir('<path d="M14 15q-6-11-2-14q4 2 5.5 13z" fill="#c88a52"/><path d="M14 12.5q-3.5-7.5-1.4-10.5q2.3 2 3 9.5z" fill="#f0c0a0"/>')}<ellipse cx="20" cy="20" rx="9" ry="8.5" fill="#d39a62"/><ellipse cx="20" cy="27" rx="6.5" ry="6.5" fill="#e3b484"/>${ey(16,19,1.5)}${ey(24,19,1.5)}<ellipse cx="20" cy="25" rx="2.5" ry="1.7" fill="#3a2414"/><path d="M18 28.5q2 1.6 4 0" stroke="#7a4a2a" stroke-width=".8" fill="none"/>`;
+ case'panda':return`${mir('<circle cx="9" cy="9" r="5.5" fill="#1d1d1f"/>')}<ellipse cx="20" cy="21" rx="15" ry="13.5" fill="#f7f7f4"/>${mir('<ellipse cx="13.5" cy="19.5" rx="3.8" ry="5.5" fill="#1d1d1f" transform="rotate(38 13.5 19.5)"/>')}<circle cx="14" cy="19" r="1.6" fill="#fff"/><circle cx="26" cy="19" r="1.6" fill="#fff"/><circle cx="14.3" cy="19.2" r=".9" fill="#111"/><circle cx="25.7" cy="19.2" r=".9" fill="#111"/><ellipse cx="20" cy="26" rx="3" ry="2" fill="#1d1d1f"/><path d="M17.5 29q2.5 2 5 0" stroke="#1d1d1f" stroke-width="1.1" fill="none"/>`;
+ case'bobr':return`${mir('<circle cx="9" cy="11" r="4" fill="#6a4426"/>')}<ellipse cx="20" cy="20" rx="14" ry="13" fill="#8a5a32"/><ellipse cx="20" cy="26" rx="8" ry="6" fill="#a87a52"/><rect x="17" y="28" width="6" height="6.5" rx="1.2" fill="#f2a23a" stroke="#b86a10" stroke-width=".6"/><path d="M20 28v6.5" stroke="#b86a10" stroke-width=".6"/><ellipse cx="20" cy="24" rx="3" ry="2" fill="#2a1608"/>${ey(14.5,18,1.4)}${ey(25.5,18,1.4)}<path d="M12 26H5.5M12 28l-5 2M28 26h6.5M28 28l5 2" stroke="#3a2414" stroke-width=".6"/>`;
+ case'rys':return`${mir('<path d="M9 14l3-11 6.5 7z" fill="#c8995e"/><path d="M12 3.5l-.7-4" stroke="#1d1d1f" stroke-width="1.6"/><path d="M10.5 11l1.8-5.5 3 3.5z" fill="#3a2a1a"/>')}<path d="M5 20q0 14 15 16q15-2 15-16q-3 10-15 10q-12 0-15-10z" fill="#ebdcc0"/><ellipse cx="20" cy="20" rx="12.5" ry="11" fill="#d4a46a"/><g fill="#7a5230"><circle cx="11" cy="22" r=".9"/><circle cx="13" cy="25" r=".8"/><circle cx="29" cy="22" r=".9"/><circle cx="27" cy="25" r=".8"/><circle cx="17" cy="12" r=".8"/><circle cx="23" cy="12" r=".8"/></g><ellipse cx="20" cy="25.5" rx="5.5" ry="4" fill="#f2e6d0"/><path d="M18 22.6h4l-2 2.1z" fill="#c26a6a"/><ellipse cx="15" cy="18" rx="2.2" ry="1.7" fill="#e8b23a"/><ellipse cx="25" cy="18" rx="2.2" ry="1.7" fill="#e8b23a"/><ellipse cx="15" cy="18" rx=".6" ry="1.4" fill="#111"/><ellipse cx="25" cy="18" rx=".6" ry="1.4" fill="#111"/>`;
+ case'strus':return`<ellipse cx="20" cy="40" rx="16" ry="7" fill="#1d1d1f"/><path d="M6 37q-4-5 1-7q2.5 3 3.5 7z M34 37q4-5-1-7q-2.5 3-3.5 7z" fill="#f4f4f0"/><path d="M18 35q-2-14 1-21h4q2.5 7 .5 21z" fill="#e8b8a0"/><ellipse cx="21" cy="11" rx="6.5" ry="5.5" fill="#d8a890"/><path d="M15.5 8q5.5-5.5 11 0" stroke="#8a7a70" stroke-width="1.6" fill="none"/><path d="M26.5 12q8 0 9 2q-4 1.2-9 0z" fill="#e0b070"/><circle cx="22.5" cy="10" r="2.5" fill="#fff"/><circle cx="23" cy="10" r="1.5" fill="#111"/><path d="M21 7.3l-.6-1.2M22.6 7l0-1.3M24.2 7.4l.6-1.1" stroke="#111" stroke-width=".5"/>`;
+ case'mis':return`${mir('<circle cx="10" cy="10" r="4.6" fill="#efeee8"/><circle cx="10" cy="10" r="2.2" fill="#cfcbc0"/>')}<ellipse cx="20" cy="19" rx="13" ry="12" fill="#f8f7f2" stroke="#d8d6cc" stroke-width=".6"/><ellipse cx="20" cy="27" rx="7.5" ry="6.5" fill="#eeede5"/><ellipse cx="20" cy="24.5" rx="2.9" ry="2.1" fill="#111"/>${ey(14.5,17,1.3)}${ey(25.5,17,1.3)}<path d="M20 26.6v2M17.6 30q2.4 1.6 4.8 0" stroke="#555" stroke-width=".8" fill="none"/>`;
+ case'wol':return`${mir('<path d="M20 9.5q-12-3.5-15.5 6q-1 6.5 3.4 6.5q-.2-6.4 5-6.4q4.4 0 7.1-2.1z" fill="#e2d2b0" stroke="#8a7a5a" stroke-width=".6"/>')}<path d="M9 16q11 4 22 0q2.5 14-3 23q-8 4-16 0q-5.5-9-3-23z" fill="#4a3220"/><path d="M14 18h12q1 10-6 16q-7-6-6-16z" fill="#5c4029"/><path d="M11 24l-1 9M13 26l-.5 9M29 24l1 9M27 26l.5 9" stroke="#3a2614" stroke-width=".8"/><ellipse cx="20" cy="31" rx="4.6" ry="3.6" fill="#c9b494"/><circle cx="18.5" cy="31" r=".7" fill="#3a2a1a"/><circle cx="21.5" cy="31" r=".7" fill="#3a2a1a"/>${ey(16,22,1.2)}${ey(24,22,1.2)}`;
+ case'rosomak':return`${mir('<circle cx="10" cy="11" r="3.6" fill="#3a2618"/>')}<ellipse cx="20" cy="21" rx="13.5" ry="12" fill="#3f2a1a"/><path d="M7 17q13-9 26 0q-2 2.2-4 1.2q-9-6-18 0q-2 1-4-1.2z" fill="#c49a62"/><ellipse cx="20" cy="27" rx="6.5" ry="4.8" fill="#6a4a32"/><ellipse cx="20" cy="25" rx="2.5" ry="1.7" fill="#111"/>${ey(15,20.5,1.3)}${ey(25,20.5,1.3)}<path d="M18 29q2 1.4 4 0" stroke="#2a1a10" stroke-width=".8" fill="none"/>`;
+ case'koala':return`${mir('<circle cx="7.5" cy="13" r="7" fill="#9a9aa0"/><circle cx="7.5" cy="13" r="4.4" fill="#f2f2f2"/>')}<ellipse cx="20" cy="22" rx="13" ry="12" fill="#a8a8ae"/><ellipse cx="20" cy="24" rx="3.7" ry="5" fill="#1d1d1f"/><ellipse cx="19" cy="22" rx="1" ry="1.6" fill="#555"/>${ey(13.5,19,1.4)}${ey(26.5,19,1.4)}<path d="M18 30.5q2 1.2 4 0" stroke="#555" stroke-width=".8" fill="none"/>`;
+ case'irbis':return`${mir('<path d="M8.5 13q-1-8 7-5.2z" fill="#d6d4ce"/><path d="M10 11.5q0-3.6 3.6-2.6z" fill="#a8a6a0"/>')}<ellipse cx="20" cy="21" rx="13" ry="11.5" fill="#e8e6e0"/><g fill="none" stroke="#55555a" stroke-width="1"><circle cx="12" cy="14" r="1.6"/><circle cx="28" cy="14" r="1.6"/><circle cx="9.5" cy="22" r="1.4"/><circle cx="30.5" cy="22" r="1.4"/></g><g fill="#55555a"><circle cx="17" cy="11.5" r=".8"/><circle cx="23" cy="11.5" r=".8"/><circle cx="20" cy="13" r=".7"/></g><ellipse cx="20" cy="26" rx="5.5" ry="4" fill="#f7f6f2"/><path d="M18 23.1h4l-2 2z" fill="#d08a8a"/><ellipse cx="15" cy="19" rx="2.2" ry="1.7" fill="#a8c8a0"/><ellipse cx="25" cy="19" rx="2.2" ry="1.7" fill="#a8c8a0"/><ellipse cx="15" cy="19" rx=".6" ry="1.4" fill="#111"/><ellipse cx="25" cy="19" rx=".6" ry="1.4" fill="#111"/>`;
+ }return''}
 const toolSvg=k=>svg(toolInner[k]);
 
 /* ---------- pejzaż ---------- */
@@ -606,11 +659,48 @@ function drawScene(){
   for(let x=x0;x<x1;x+=26){const xe=Math.min(x1,x+26),xm=(x+xe)/2;d+=`M${x} 93Q${xm} 99 ${xe} 93`;for(let k=1;k<4;k++){const t=k/4,bx=x+(xe-x)*t,by=93+6*2*t*(1-t)+.8;b+=`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="1.5" fill="${LC[n%5]}"><animate attributeName="opacity" values="1;.35;1" dur="1.3s" begin="${(n%6)*.2}s" repeatCount="indefinite"/></circle>`;n++}
    b+=`<rect x="${x-.6}" y="91" width="1.2" height="14" fill="#f4ead6"/><path d="M${x-2.4} 90.6l2.4 1.4 2.4-1.4v2.6l-2.4-1.2-2.4 1.2z" fill="#d62f3a"/>`}
   garland=`<path d="${d}" stroke="#2f6a35" stroke-width="1.1" fill="none"/>${b}`}
+ if(view==='zoo'){$('scene').innerHTML=`<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}${weatherFx(X)}
+ <path d="M0 90C70 70 150 74 240 88S350 78 400 72V140H0z" fill="${hill2}"/>${zooTrees()}<path d="M0 108C100 96 220 100 400 104V140H0z" fill="${hill}"/>${zooScene()}${precipFx(X)}</svg>`;return}
  $('scene').innerHTML=`<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="${sky}"/>${sun}${weatherFx(X)}
  <path d="M0 96C80 60 160 70 230 92S360 80 400 74V140H0z" fill="${hill2}"/>${sheds}${mill}
  <path d="M0 112C90 92 200 100 400 108V140H0z" fill="${hill}"/>${house}${garland}${ani}${farmerSvg()}${precipFx(X)}</svg>`;
 }
 
+/* ---------- mini zoo: obrazek i panel ---------- */
+let view='farm';
+const ZBIO={las:'#6a8a3a',laka:'#8abf4a',piach:'#e0c48a',bambus:'#7fae4a',woda:'#5aa0c8',lod:'#dfeef6',snieg:'#f2f6f8',eukaliptus:'#8aa86a'};
+function zooTrees(){let t='';for(const[x,s]of[[30,1],[90,.8],[175,1.1],[260,.9],[330,1.2],[385,.8]])t+=`<g transform="translate(${x} 92) scale(${s})"><rect x="-1.6" y="-8" width="3.2" height="10" fill="#6a4426"/><circle cy="-14" r="9" fill="#3f7a2f"/><circle cx="-5" cy="-10" r="6" fill="#4f8f36"/><circle cx="5" cy="-11" r="6.5" fill="#4a8432"/></g>`;return t}
+function zooScene(){const own=ZOO.filter(z=>S.zoo.an[z.k]),gate=`<g transform="translate(14 0)"><rect x="0" y="78" width="5" height="34" fill="#8c5a2e"/><rect x="58" y="78" width="5" height="34" fill="#8c5a2e"/><path d="M-3 80q34-24 69 0v7q-35-22-69 0z" fill="#d9a352" stroke="#7a4a1a" stroke-width="1.2"/><text x="31.5" y="78" text-anchor="middle" font-size="9.5" font-weight="900" fill="#7a2a08" font-family="Nunito,system-ui,sans-serif">MINI ZOO</text></g>`;
+ if(!own.length)return gate+`<text x="230" y="118" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" stroke="#3a5a1a" stroke-width="2.4" paint-order="stroke" font-family="Nunito,system-ui,sans-serif">Kup pierwsze zwierzę na dole ↓</text>`;
+ const per=Math.min(7,Math.max(4,Math.ceil(own.length/2))),sp=Math.min(44,310/per);let h=gate;
+ own.forEach((z,i)=>{const row=i<per?0:1,col=row?i-per:i,x=92+col*sp+(row?sp/2:0),y=row?118:100,a=S.zoo.an[z.k],w=sp-5;
+  h+=`<g transform="translate(${x} ${y})"><title>${z.n}</title><rect x="${-w/2}" y="-4" width="${w}" height="12" rx="2" fill="${ZBIO[z.bio]}" opacity=".9"/>`+
+   (a.esc?`<text x="0" y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#d9432b">?</text>`:`<g transform="translate(-11 -19) scale(.55)">${zooFace(z.k)}</g>`)+
+   `<path d="M${-w/2} 8V-2M${w/2} 8V-2M${-w/2} 1H${w/2}M${-w/2} 5H${w/2}" stroke="#f6f0e4" stroke-width="1.2"/></g>`});
+ return h}
+function zooFoodHtml(Z){return`<div class="zf">${Object.entries(Z.food).map(([f,n])=>`<span title="${iName(f)}" class="${have(f)>=n?'':'bad'}">${svg(produce(f))}×${n}</span>`).join('')}</div>`}
+function renderZoo(){const el=$('zoo');if(view!=='zoo'||!zooOpen()){el.innerHTML='';return}
+ const t=dayKey(),tk=zooTickets(),sum=tk.reduce((a,[k])=>a+ZK[k].bil,0),n=Object.keys(S.zoo.an).length;
+ let h=`<div class="zhd"><b>🦝 Mini zoo · ${n}/${ZOO.length}</b>${sum?`<button class="btn gold" data-zcoll>Zbierz bilety +${zl(sum)}</button>`:''}${S.zoo.fence?'':`<button class="btn sec" data-zfence ${S.money<ZOO_FENCE.cost?'disabled':''}>${ZOO_FENCE.n} ${zl(ZOO_FENCE.cost)}</button>`}
+  <span>Karm zwierzęta codziennie plonami z farmy — najedzone przyciągają gości, a bilety zbierasz raz dziennie. Zwierzę, które przez dzień nic nie zje, ucieknie w nocy${S.zoo.fence?'':' (bez mocnego ogrodzenia czasem ucieka nawet najedzone)'}. Uciekiniera możesz złapać w ciągu ${ZOO_KEEP} dni.</span></div><div class="zgrid">`;
+ for(const Z of ZOO){const a=S.zoo.an[Z.k],lv=zooLv(Z.k),lk=S.lv<lv;
+  if(lk){h+=`<div class="zc lk">${svg(zooFace(Z.k))}<b>${Z.n}</b><span class="zs">Zje: </span>${zooFoodHtml(Z)}${lockTag(lv)}</div>`;continue}
+  if(!a){h+=`<div class="zc">${svg(zooFace(Z.k))}<b>${Z.n}</b><span class="zs">Bilety: ${zl(Z.bil)} dziennie. Zje:</span>${zooFoodHtml(Z)}<button class="btn" data-zbuy="${Z.k}" ${S.money<Z.cost?'disabled':''}>Kup ${zl(Z.cost)}</button></div>`;continue}
+  if(a.esc){const c=zooCatchCost(Z.k);h+=`<div class="zc esc">${svg(zooFace(Z.k))}<b>${Z.n}</b><span class="zs bad">Uciekł! Zniknie na dobre za ${cd(a.esc+ZOO_KEEP*DAY)}</span><button class="btn" data-zcatch="${Z.k}" ${S.money<c?'disabled':''}>Złap ${zl(c)}</button></div>`;continue}
+  if(a.fed===t)h+=`<div class="zc ok">${svg(zooFace(Z.k))}<b>${Z.n}</b><span class="zs">Najedzony ✓ ${a.paid===t?'Bilety zebrane — jutro znowu.':'Goście czekają!'}</span>${a.paid===t?'':`<button class="btn gold" data-zcoll1="${Z.k}">Bilety +${zl(Z.bil)}</button>`}</div>`;
+  else{const can=Object.entries(Z.food).every(([f,q])=>have(f)>=q);h+=`<div class="zc">${svg(zooFace(Z.k))}<b>${Z.n}</b><span class="zs"><span class="bad">Głodny!</span> Bez jedzenia ucieknie w nocy.</span>${zooFoodHtml(Z)}<button class="btn" data-zfeed="${Z.k}" ${can?'':'disabled'}>Nakarm</button></div>`}}
+ el.innerHTML=h+'</div>'}
+function zooAlert(){if(!zooOpen())return false;const t=dayKey();return Object.values(S.zoo.an).some(a=>a.esc||a.fed!==t||a.paid!==t)}
+function renderVsw(){const el=$('vsw'),o=zooOpen();el.hidden=!o;if(!o){view='farm'}
+ else el.innerHTML=`<button data-view="farm" class="${view==='farm'?'on':''}">🌾 Farma</button><small>⇆ przesuń</small><button data-view="zoo" class="${view==='zoo'?'on':''}">🦝 Zoo${zooAlert()&&view!=='zoo'?'<i class="dot"></i>':''}</button>`;
+ const z=view==='zoo';$('fieldBox').hidden=z;$('tools').hidden=z;$('seeds').hidden=z;$('harvestAll').hidden=z;$('zoo').hidden=!z}
+let swiped=0;
+function setView(v){if(v===view||(v==='zoo'&&!zooOpen()))return;const dir=v==='zoo'?'slL':'slR';view=v;drawScene();renderVsw();renderZoo();if(v==='farm')renderField();
+ for(const id of['scene',v==='zoo'?'zoo':'fieldBox']){const e=$(id);e.classList.remove('slL','slR');void e.offsetWidth;e.classList.add(dir)}}
+{let sx=null,sy=0,st=0;for(const id of['scene','fieldBox','zoo','vsw']){const el=$(id);
+ el.addEventListener('touchstart',e=>{const q=e.touches[0];sx=q.clientX;sy=q.clientY;st=Date.now()},{passive:true});
+ el.addEventListener('touchend',e=>{if(sx==null)return;const q=e.changedTouches[0],dx=q.clientX-sx,dy=q.clientY-sy;sx=null;
+  if(Math.abs(dx)>55&&Math.abs(dy)<Math.abs(dx)*.6&&Date.now()-st<900&&zooOpen()){swiped=Date.now();setView(dx<0?'zoo':'farm')}},{passive:true})}}
 /* ---------- widoki ---------- */
 const cd=end=>`<span class="cd" data-end="${end}">${fmt((end-now())/1000)}</span>`;
 const pb=(a,b)=>`<div class="pbar"><i class="pb" data-s="${a}" data-e="${b}" style="width:${Math.min(100,(now()-a)/(b-a)*100)}%"></i></div>`;
@@ -705,7 +795,7 @@ function renderPanel(){
  }
  $('panel').innerHTML=h;
 }
-function render(){syncLots();drawScene();renderHud();renderField();renderTools();renderPanel();save();showLevelUp()}
+function render(){syncLots();renderVsw();drawScene();renderHud();renderField();renderTools();renderZoo();renderPanel();save();showLevelUp();setTimeout(zooNews,1200)}
 
 /* ---------- logika ---------- */
 const WHO=['Pani Halina','Pan Zdzisiek','Babcia Jadzia','Sołtys Marek','Kasia z piekarni'];
@@ -730,6 +820,34 @@ function dailyOrders(){const R=rngOf(strHash(dayKey()+'|'+S.lv+'|farma')),pick=a
    if(!k)continue;used.add(k);items.push({k,q:C[k]?cropQ(k,tr.m):prodQ(tr.m)})}
   const val=items.reduce((acc,it)=>acc+iSell(it.k)*it.q,0),full=Math.round(val*tr.mult/5)*5,rew=Math.max(5,Math.round(full/2/5)*5); // zadania: połowa pieniędzy, podwójne XP
   return{who:who[ti],lab:tr.lab,items,rew,xp:2*Math.max(5,Math.round(full/15)),until:nextMidnight(),done:false}})}
+/* ---------- mini zoo: dni, karmienie, bilety, ucieczki ---------- */
+const zooLv=k=>S.zoo.from+ZK[k].i, zooOpen=()=>!!S.zoo&&S.lv>=S.zoo.from;
+const keyDate=k=>{const[y,m,d]=String(k).split('-').map(Number);return new Date(y,m-1,d)};
+const nextKey=k=>{const d=keyDate(k);d.setDate(d.getDate()+1);return dayKey(d.getTime())};
+const zHash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return((h>>>0)%10000)/10000};
+const zooCatchCost=k=>Math.round(ZK[k].cost*.3/10)*10;
+function fixZoo(){if(!S.zoo||typeof S.zoo!=='object')S.zoo={from:(S.lv|0)+1,an:{},day:dayKey(),fence:0,news:[]};const z=S.zoo;
+ if(typeof z.from!=='number')z.from=(S.lv|0)+1;if(!z.an||typeof z.an!=='object')z.an={};if(!z.day)z.day=dayKey();if(!Array.isArray(z.news))z.news=[];
+ for(const k in z.an)if(!ZK[k]||!z.an[k])delete z.an[k]}
+// zamyka minione dni: zwierzę, które danego dnia nie jadło, ucieka w nocy; bez mocnego ogrodzenia czasem ucieka mimo to
+function zooDays(){const z=S.zoo,today=dayKey();if(z.day===today)return false;let d=z.day,g=0;
+ while(d!==today&&g++<400){const nx=nextKey(d);
+  for(const k in z.an){const a=z.an[k];if(a.esc||keyDate(a.since)>keyDate(d))continue;
+   const hungry=a.fed!==d,luck=!z.fence&&zHash(d+k)<.04;
+   if(hungry||luck){a.esc=keyDate(nx).getTime();a.why=hungry?'glod':'los';z.news.push({k,t:'esc',why:a.why})}}
+  d=nx}
+ z.day=today;
+ for(const k in z.an){const a=z.an[k];if(a.esc&&now()-a.esc>ZOO_KEEP*DAY){delete z.an[k];z.news.push({k,t:'lost'})}}
+ return true}
+function zooNews(){const z=S.zoo;if(!z||!z.news.length||document.querySelector('.modal.show'))return;const n=z.news.splice(0);save();
+ modal(`<h2>Wieści z zoo</h2>${n.map(e=>`<div class="unl">${svg(zooFace(e.k))}<span>${e.t==='lost'?`${ZK[e.k].n} uciekł na dobre. Możesz kupić nowego.`:`${ZK[e.k].n} uciekł${e.why==='glod'?' z głodu':' przez dziurę w płocie'}! Złap go w zoo w ciągu ${ZOO_KEEP} dni.`}</span></div>`).join('')}<p></p><button class="btn" data-close>Rozumiem</button>`)}
+const zooTickets=()=>{const t=dayKey();return Object.entries(S.zoo.an).filter(([k,a])=>!a.esc&&a.fed===t&&a.paid!==t)};
+function zooBuy(k){const Z=ZK[k];if(S.zoo.an[k]||S.lv<zooLv(k)||S.money<Z.cost)return;S.money-=Z.cost;S.zoo.an[k]={since:dayKey(),fed:null,paid:null,esc:0};const x=xp(25+Z.i*5);toast(`${Z.n} zamieszkał w zoo! +${x} XP`)}
+function zooFeed(k){const Z=ZK[k],a=S.zoo.an[k],t=dayKey();if(!a||a.esc||a.fed===t)return;
+ if(!Object.entries(Z.food).every(([f,n])=>have(f)>=n))return toast('Brakuje jedzenia — wyhoduj je na farmie');
+ for(const[f,n]of Object.entries(Z.food))S.inv[f]-=n;a.fed=t;const x=xp(12+Z.i*3);toast(`${Z.n}: mniam! Goście już kupują bilety. +${x} XP`)}
+function zooCollect(list){let sum=0;const t=dayKey();for(const[k,a]of list){if(a.esc||a.fed!==t||a.paid===t)continue;a.paid=t;sum+=ZK[k].bil}if(!sum)return;earn(sum);toast(`Bilety z zoo: +${zl(sum)}`)}
+function zooCatch(k){const a=S.zoo.an[k],c=zooCatchCost(k);if(!a||!a.esc||S.money<c)return;S.money-=c;a.esc=0;a.since=dayKey();a.fed=null;toast(`${ZK[k].n} złapany i wraca do zoo. Nakarm go dziś!`)}
 function ensureOrders(){const dk=dayKey();
  if(S.ordDay===dk&&Array.isArray(S.orders)&&S.orders.length===3&&S.orders.every(o=>o&&Array.isArray(o.items)))return false;
  S.orders=dailyOrders();S.ordDay=dk;return true}
@@ -764,6 +882,10 @@ function collect(i){const a=S.an[i];if(!aniReady(a))return 0;add(ANI[a.k].prod,1
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.view)return setView(d.view);
+ if(d.zbuy){zooBuy(d.zbuy);return render()}if(d.zfeed){zooFeed(d.zfeed);return render()}if(d.zcatch){zooCatch(d.zcatch);return render()}
+ if(d.zcoll!==undefined){zooCollect(zooTickets());return render()}if(d.zcoll1){zooCollect([[d.zcoll1,S.zoo.an[d.zcoll1]]]);return render()}
+ if(d.zfence!==undefined){if(S.money>=ZOO_FENCE.cost&&!S.zoo.fence){S.money-=ZOO_FENCE.cost;S.zoo.fence=1;toast('Zoo ma teraz mocne ogrodzenie')}return render()}
  if(d.savegame!==undefined)return saveModal();
  if(d.loadgame!==undefined)return loadModal();
  if(d.savefile!==undefined)return saveFile();
@@ -784,7 +906,7 @@ document.addEventListener('click',e=>{
  if(d.pick!==undefined){if(!treeReady(S.orch.t[+d.pick])||!spend(1))return;pickTree(+d.pick);return render()}
  if(d.pickall!==undefined){let n=0,c=0;for(let i=0;i<S.orch.t.length;i++){if(!treeReady(S.orch.t[i]))continue;if(!spend(1))break;n+=pickTree(i,true);c++}if(c)toast(`Zebrano ${n} owoców z ${c} ${c===1?'drzewa':'drzew'}`);return render()}
  if(d.cut!==undefined){const i=+d.cut;if(cutArm!==i){cutArm=i;return renderPanel()}cutArm=-1;const x=S.orch.t[i];if(x){S.orch.t[i]=null;toast(`Wycięto: ${TREES[x.k].n.toLowerCase()}`)}return render()}
- if(d.close!==undefined){$('modal').classList.remove('show');return showLevelUp()}
+ if(d.close!==undefined){$('modal').classList.remove('show');showLevelUp();return setTimeout(zooNews,250)}
  if(d.buy||d.buy5){const k=d.buy||d.buy5,n=d.buy5?6:1;if(S.lv<C[k].lv||S.money<C[k].cost*n)return;S.money-=C[k].cost*n;S.seeds[k]=(S.seeds[k]||0)+n;seed=k;toast(`Kupiono: ${C[k].n} ×${n}`);return render()}
  if(d.up){const u=UPG.find(x=>x.k===d.up);if(!u||S.lv<u.lv||S.money<u.c)return;S.money-=u.c;u.go();xp(10);
   toast('Ulepszenie kupione · +10 XP');return render()}
@@ -842,7 +964,7 @@ function tryLoad(t){const d=parseSave(t);
  $('loadBtns').innerHTML='<button class="btn gold" data-doload>Tak, wczytaj ten zapis</button><button class="btn sec" data-close>Anuluj</button>'}
 function applyState(d){S=d;
  S.lv=S.lv||1;S.xp=S.xp||0;S.stats=S.stats||{harv:0,earned:0};S.homes=S.homes||{};S.mach=S.mach||{};S.orders=Array.isArray(S.orders)?S.orders:[];
- S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});fixOrch();fixWard();fixDeco();
+ S.tiles.forEach(t=>{if(t.c&&!t.pt)t.pt=Date.now()});S.an.forEach(a=>{if(!a.fed)a.fed=a.at||Date.now()});fixOrch();fixWard();fixDeco();fixZoo();zooDays();
  ensureOrders();
  S.enAt=S.enAt||now();S.last=now();clockCheck();decay();render();sig=stateSig()}
 function doLoad(){if(!pendingSave)return;const d=pendingSave;pendingSave=null;$('modal').classList.remove('show');tab='sklep';applyState(d);toast('Wczytano zapis farmy ✔')}
@@ -851,7 +973,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){save();import('./farma3d.js?v=20261213b').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){if(Date.now()-swiped<700)return;save();import('./farma3d.js?v=20261213c').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,ZOO,zooOpen:zooOpen(),today:dayKey(),setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */
@@ -911,17 +1033,17 @@ $('harvestAll').onclick=()=>{let n=0,x=0;S.tiles.forEach((t,i)=>{if(ripe(t)){con
 
 /* ---------- zegar gry ---------- */
 let sig='';
-function stateSig(){return S.tiles.slice(0,S.rows*6).map(t=>t.dead?'d':warn(t)?'w':ripe(t)?1:t.c&&t.at?Math.min(2,Math.floor((now()-t.at)/(C[t.c].t*1000)*3)):0).join('')+'|'+S.an.map(aniReady).join()+'|'+Object.keys(S.mach).map(jobDone).join()+'|'+getEn()+'|'+new Date().getHours()+'|'+soonLots().length+'|'+(()=>{const X=skyNow();return X.phase+X.wk})()}
+function stateSig(){return S.tiles.slice(0,S.rows*6).map(t=>t.dead?'d':warn(t)?'w':ripe(t)?1:t.c&&t.at?Math.min(2,Math.floor((now()-t.at)/(C[t.c].t*1000)*3)):0).join('')+'|'+S.an.map(aniReady).join()+'|'+Object.keys(S.mach).map(jobDone).join()+'|'+getEn()+'|'+new Date().getHours()+'|'+soonLots().length+'|'+(S.zoo?JSON.stringify(S.zoo.an)+S.lv:'')+'|'+(()=>{const X=skyNow();return X.phase+X.wk})()}
 function tick(){
- clockCheck();if(decay())sig='x';warnSoon();
+ clockCheck();if(decay())sig='x';warnSoon();if(zooDays())sig='x';
  const ch=ensureOrders();
  const s=stateSig();
- if(s!==sig||ch){const old=sig;sig=s;if(old){const y=scrollY;drawScene();renderHud();renderField();renderPanel();save();scrollTo(0,y)}}
+ if(s!==sig||ch){const old=sig;sig=s;if(old){const y=scrollY;renderVsw();drawScene();renderHud();renderField();renderZoo();renderPanel();save();scrollTo(0,y);zooNews()}}
  const n=now();
  document.querySelectorAll('.cd').forEach(el=>el.textContent=fmt((+el.dataset.end-n)/1000));
  document.querySelectorAll('.pb').forEach(el=>{const a=+el.dataset.s,b=+el.dataset.e;el.style.width=Math.min(100,(n-a)/(b-a)*100)+'%'});
 }
-clockCheck();ensureOrders();
+fixZoo();zooDays();clockCheck();ensureOrders();
 decay();render();sig=stateSig();setInterval(tick,1000);loadWx();setInterval(()=>loadWx(),15*60000);setInterval(save,10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();loadWx()}else save()});
 /* zapis w chmurze (konto.js) */
