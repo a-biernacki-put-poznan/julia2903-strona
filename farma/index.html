@@ -558,11 +558,12 @@ const OUT2D={ogrodniczki:{top:'#f59ab0',stripes:1,sleeve:'short',bottom:'overall
  czarna:{top:'#24222a',sleeve:'long',bottom:'jeans',shoe:'#f4f2ee'},
  zimowa:{top:'#c8282e',sleeve:'long',bottom:'jeans',shoe:'#6d4022',scarf:1,puffy:1},
  pilkarka:{top:'#1b2f73',stripesV:'#9b1d3a',sleeve:'short',bottom:'shorts',shoe:'#1a1a1e',socks:'#1b2f73',num:1},
- cesarz:{top:'#f6f1e4',sleeve:'short',bottom:'dress',shoe:'#c89a6a',sandal:1,toga:1,laurel:1}};
+ cesarz:{top:'#f6f1e4',sleeve:'short',bottom:'dress',shoe:'#c89a6a',sandal:1,toga:1,laurel:1},
+ opiekun:{top:'#6f8440',sleeve:'short',bottom:'jeans',pants:'#4f6230',pantsD:'#435426',shoe:'#5a3a1e',ranger:1}}; // strój opiekuna zoo (tylko w zoo)
 function farmerFig(ok){const H='#d98a4e',Hl='#f0b27a',Hd='#b5683a',SK='#f7d4bf',DN='#3f6fb0',DNd='#2f5690',O=OUT2D[ok]||OUT2D.ogrodniczki,T=O.top;
  const stripes=O.stripes?[-23.6,-22.2,-20.8,-19.4,-18].map(y=>`<path d="M-5.4 ${y}h10.8" stroke="#d93a55" stroke-width=".7"/>`).join(''):'';
  const dots=O.dots?[[-3.5,-23],[1.5,-21.5],[3.8,-24],[-1.5,-19.5],[3,-18.5],[-4,-14],[0,-12.5],[4,-13.5],[-2,-10.5],[2.5,-10]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".75" fill="${O.dots}"/>`).join(''):'';
- const legC=O.bottom==='overalls'||O.bottom==='jeans'?[DN,DNd]:[SK,SK],legH=O.bottom==='dress'?-9:O.bottom==='skirt'?-11:-11.5;
+ const legC=O.pants?[O.pants,O.pantsD]:O.bottom==='overalls'||O.bottom==='jeans'?[DN,DNd]:[SK,SK],legH=O.bottom==='dress'?-9:O.bottom==='skirt'?-11:-11.5;
  const sock=x=>O.socks?`<rect x="${x}" y="-6" width="3.6" height="5" rx="1" fill="${O.socks}"/>`:'';
  const shoe=x=>O.sandal?`<ellipse cx="${x}" cy="-.8" rx="2.5" ry="1.1" fill="${O.shoe}"/>`:`<ellipse cx="${x}" cy="-1" rx="2.7" ry="1.6" fill="${O.shoe}"/>`;
  const sleeveC=O.sleeve==='long'?T:O.sleeve==='none'?SK:T,armC=O.sleeve==='long'?T:SK;
@@ -575,19 +576,21 @@ function farmerFig(ok){const H='#d98a4e',Hl='#f0b27a',Hd='#b5683a',SK='#f7d4bf',
  if(O.bottom==='overalls')bottom=`<rect x="-5.5" y="-17.2" width="11" height="6.8" rx="1.8" fill="${DN}"/>
  <rect x="-3.8" y="-23.6" width="7.6" height="7.2" rx="1" fill="${DN}"/><rect x="-2" y="-21.9" width="4" height="2.6" rx=".5" fill="none" stroke="${DNd}" stroke-width=".5"/>
  <path d="M-3.3-23.4L-4.8-25.3M3.3-23.4L4.8-25.3" stroke="${DN}" stroke-width="1.4" stroke-linecap="round"/><circle cx="-3" cy="-22.9" r=".55" fill="#e8c35a"/><circle cx="3" cy="-22.9" r=".55" fill="#e8c35a"/>`;
- else if(O.bottom==='jeans')bottom=`<rect x="-5.5" y="-16" width="11" height="5.6" rx="1.8" fill="${DN}"/><rect x="-5.5" y="-16.4" width="11" height="1.1" fill="#5a3a22"/>`;
+ else if(O.bottom==='jeans')bottom=`<rect x="-5.5" y="-16" width="11" height="5.6" rx="1.8" fill="${O.pants||DN}"/><rect x="-5.5" y="-16.4" width="11" height="1.1" fill="#5a3a22"/>`;
  else if(O.bottom==='shorts')bottom=`<path d="M-5.5-16.4h11l.4 5.6H.6L0-13.4l-.6 2.6H-5.9z" fill="#1d2f5a"/>`+(O.num?`<text x="0" y="-18.6" font-size="4.6" font-weight="900" text-anchor="middle" fill="#fff" font-family="Arial">10</text><rect x="-5.6" y="-25" width="11.2" height="1" fill="#f2c21a"/>`:'');
  else if(O.bottom==='skirt')bottom=`<path d="M-5.2-16.6h10.4l2.2 6.4H-7.4z" fill="${O.skirt}"/>`;
  else bottom=`<path d="M-5.2-16.6h10.4l3.4 8.6H-8.6z" fill="${T}"/>`+(O.dots?[[-5,-10],[-1,-9.2],[3.5,-10.2],[0,-13.5],[-3.5,-14],[4,-14.6]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".75" fill="${O.dots}"/>`).join(''):'');
  const toga=O.toga?`<path d="M-4.6-25.2 5.4-15.6 5.6-12.8-5.6-22.4z" fill="#9a2a86"/><rect x="-5.4" y="-17" width="10.8" height="1.2" fill="#d9a520"/><path d="M-8.6-8.2h17.2" stroke="#d9a520" stroke-width="1"/>`:'';
  const laurel=O.laurel?`<path d="M-5.6-32.4Q0-37.4 5.6-32.4" stroke="#d9a520" stroke-width="1.3" fill="none"/>${[-4.6,-3,-1.2,1.2,3,4.6].map((x,i)=>`<ellipse cx="${x}" cy="${-33.6-(Math.abs(x)<2?1.3:Math.abs(x)<4?.6:-.4)}" rx="1.1" ry=".55" fill="#e8b830" transform="rotate(${x*8} ${x} -33.6)"/>`).join('')}`:'';
+ const ranger=O.ranger?`<rect x="-4.4" y="-23.4" width="3" height="2.6" rx=".4" fill="#5c7034"/><rect x="1.4" y="-23.4" width="3" height="2.6" rx=".4" fill="#5c7034"/><path d="M-4.4-23.4h3M1.4-23.4h3" stroke="#4a5a28" stroke-width=".6"/><circle cx="2.9" cy="-21.2" r=".9" fill="#e8c35a" stroke="#a8831a" stroke-width=".3"/><path d="M-1.6-25.2 0-22.8 1.6-25.2" fill="#d9b37a"/>`:'';
+ const hat=O.ranger?`<ellipse cx="0" cy="-34.2" rx="9" ry="2" fill="#8a6a3a"/><path d="M-4.6-34.4Q-5-39.6 0-39.8Q5-39.6 4.6-34.4z" fill="#a07c46"/><path d="M-1.6-39.6 0-38.2 1.6-39.6" stroke="#7a5a2a" stroke-width=".6" fill="none"/><path d="M-4.7-35.6h9.4" stroke="#4f3a1a" stroke-width="1.1"/>`:'';
  const scarf=O.scarf?`<rect x="-3.6" y="-27" width="7.2" height="2.6" rx="1.3" fill="#efe6d4"/><rect x="1.4" y="-25" width="2.2" height="5" rx="1" fill="#efe6d4"/>`:'';
  return`<ellipse cx="0" cy="0" rx="7" ry="1.6" fill="#000" opacity=".22"/><g class="fb">
  <g class="lg" data-s="-1"><rect x="-4.4" y="${legH}" width="3.6" height="${-legH-1}" rx="1.4" fill="${legC[0]}"/>${sock(-4.4)}${shoe(-2.6)}</g>
  <g class="lg" data-s="1"><rect x=".8" y="${legH}" width="3.6" height="${-legH-1}" rx="1.4" fill="${legC[1]}"/>${sock(.8)}${shoe(2.6)}</g>
  <path d="M-6.3-30C-8.4-24-7.2-19.5-8.6-15.4Q-6.4-13.6-4.4-15.8L-4.6-28z M6.3-30C8.4-24 7.2-19.5 8.6-15.4Q6.4-13.6 4.4-15.8L4.6-28z" fill="${Hd}"/>
  ${arm(-8,-6.75,1)}${arm(5.5,6.75,-1)}
- ${torso}${O.bottom==='dress'||O.bottom==='skirt'?'':''}${bottom}${dots}${toga}
+ ${torso}${O.bottom==='dress'||O.bottom==='skirt'?'':''}${bottom}${dots}${toga}${ranger}
  <rect x="-1.3" y="-26.6" width="2.6" height="2.2" fill="${SK}"/>${scarf}
  <circle cx="0" cy="-30.6" r="6.1" fill="${H}"/>
  <circle cx="0" cy="-29.8" r="4.9" fill="${SK}"/>
@@ -598,7 +601,7 @@ function farmerFig(ok){const H='#d98a4e',Hl='#f0b27a',Hd='#b5683a',SK='#f7d4bf',
  <path d="M-2-27.8Q0-25.6 2-27.8z" fill="#fff" stroke="#b8505a" stroke-width=".5" stroke-linejoin="round"/>
  <circle cx="-3" cy="-28.3" r=".9" fill="#ff8fa3" opacity=".45"/><circle cx="3" cy="-28.3" r=".9" fill="#ff8fa3" opacity=".45"/>
  <g fill="#c98a63"><circle cx="-2.5" cy="-29" r=".22"/><circle cx="-1.8" cy="-28.6" r=".18"/><circle cx="-3.1" cy="-29.4" r=".18"/><circle cx="2.5" cy="-29" r=".22"/><circle cx="1.8" cy="-28.6" r=".18"/><circle cx="3.1" cy="-29.4" r=".18"/><circle cx="0" cy="-28.9" r=".16"/></g>
- ${laurel}${xmasNow()&&!O.laurel?santaHat(-.6,-34.4,1.05,-8):''}</g>`}
+ ${laurel}${hat}${xmasNow()&&!O.laurel&&!O.ranger?santaHat(-.6,-34.4,1.05,-8):''}</g>`}
 function farmerSvg(){return`<g id="farmer">${farmerFig(S.outfit)}</g>`}
 const FW={x:70,dir:1,wait:1.5,last:0,ph:0,min:28,max:330};
 function farmerTick(ts){requestAnimationFrame(farmerTick);const dt=Math.min(.1,(ts-(FW.last||ts))/1000);FW.last=ts;if(document.hidden)return;
@@ -667,13 +670,14 @@ let view='farm';
 const ZBIO={las:'#6a8a3a',laka:'#8abf4a',piach:'#e0c48a',bambus:'#7fae4a',woda:'#5aa0c8',lod:'#dfeef6',snieg:'#f2f6f8',eukaliptus:'#8aa86a'};
 function zooTrees(){let t='';for(const[x,s]of[[30,1],[90,.8],[175,1.1],[260,.9],[330,1.2],[385,.8]])t+=`<g transform="translate(${x} 92) scale(${s})"><rect x="-1.6" y="-8" width="3.2" height="10" fill="#6a4426"/><circle cy="-14" r="9" fill="#3f7a2f"/><circle cx="-5" cy="-10" r="6" fill="#4f8f36"/><circle cx="5" cy="-11" r="6.5" fill="#4a8432"/></g>`;return t}
 function zooScene(){const own=ZOO.filter(z=>S.zoo.an[z.k]),gate=`<g transform="translate(14 0)"><rect x="0" y="78" width="5" height="34" fill="#8c5a2e"/><rect x="58" y="78" width="5" height="34" fill="#8c5a2e"/><path d="M-3 80q34-24 69 0v7q-35-22-69 0z" fill="#d9a352" stroke="#7a4a1a" stroke-width="1.2"/><text x="31.5" y="78" text-anchor="middle" font-size="9.5" font-weight="900" fill="#7a2a08" font-family="Nunito,system-ui,sans-serif">MINI ZOO</text></g>`;
- if(!own.length)return gate+`<text x="230" y="118" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" stroke="#3a5a1a" stroke-width="2.4" paint-order="stroke" font-family="Nunito,system-ui,sans-serif">Kup pierwsze zwierzę na dole ↓</text>`;
- const per=Math.min(7,Math.max(4,Math.ceil(own.length/2))),sp=Math.min(44,310/per);let h=gate;
- own.forEach((z,i)=>{const row=i<per?0:1,col=row?i-per:i,x=92+col*sp+(row?sp/2:0),y=row?118:100,a=S.zoo.an[z.k],w=sp-5;
+ const keeper=`<g transform="translate(84 117) scale(1.12)">${farmerFig('opiekun')}</g>`;
+ if(!own.length)return gate+keeper+`<text x="230" y="118" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" stroke="#3a5a1a" stroke-width="2.4" paint-order="stroke" font-family="Nunito,system-ui,sans-serif">Kup pierwsze zwierzę na dole ↓</text>`;
+ const per=Math.min(7,Math.max(4,Math.ceil(own.length/2))),sp=Math.min(42,282/per);let h=gate;
+ own.forEach((z,i)=>{const row=i<per?0:1,col=row?i-per:i,x=114+col*sp+(row?sp/2:0),y=row?118:100,a=S.zoo.an[z.k],w=sp-5;
   h+=`<g transform="translate(${x} ${y})"><title>${z.n}</title><rect x="${-w/2}" y="-4" width="${w}" height="12" rx="2" fill="${ZBIO[z.bio]}" opacity=".9"/>`+
    (a.esc?`<text x="0" y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#d9432b">?</text>`:`<g transform="translate(-11 -19) scale(.55)">${zooFace(z.k)}</g>`)+
    `<path d="M${-w/2} 8V-2M${w/2} 8V-2M${-w/2} 1H${w/2}M${-w/2} 5H${w/2}" stroke="#f6f0e4" stroke-width="1.2"/></g>`});
- return h}
+ return h+keeper}
 function zooFoodHtml(Z){return`<div class="zf">${Object.entries(Z.food).map(([f,n])=>`<span title="${iName(f)}" class="${have(f)>=n?'':'bad'}">${svg(produce(f))}×${n}</span>`).join('')}</div>`}
 function renderZoo(){const el=$('zoo');if(view!=='zoo'||!zooOpen()){el.innerHTML='';return}
  const t=dayKey(),tk=zooTickets(),sum=tk.reduce((a,[k])=>a+ZK[k].bil,0),n=Object.keys(S.zoo.an).length;
@@ -968,7 +972,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){if(Date.now()-swiped<700)return;save();import('./farma3d.js?v=20261213d').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,ZOO,zooOpen:zooOpen(),today:dayKey(),setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){if(Date.now()-swiped<700)return;save();import('./farma3d.js?v=20261213e').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,ZOO,zooOpen:zooOpen(),today:dayKey(),setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */

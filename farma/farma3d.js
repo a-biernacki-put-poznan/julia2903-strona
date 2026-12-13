@@ -2,12 +2,12 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261213d';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213d';
-import * as TX from './gfx/tex.js?v=20261213d';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213d';
-import { makeZooAnimal, disposeZoo } from './gfx/zoo.js?v=20261213d';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213d';
+import { makePost } from './gfx/post.js?v=20261213e';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213e';
+import * as TX from './gfx/tex.js?v=20261213e';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213e';
+import { makeZooAnimal, disposeZoo } from './gfx/zoo.js?v=20261213e';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213e';
 
 let active = null;
 
@@ -20,7 +20,9 @@ function build(G) {
   const { S, C, ANI, HOME, M, HOUSE, produce, iName } = G, TREES = G.TREES || {}, PR = G.PR || {};
   const ZOO = G.ZOO || [], zooOn = !!(G.zooOpen && S.zoo), ZX = 30; // mini zoo na wschód od farmy, za bramą w płocie
   const now = Date.now();
-  const P = G.pogoda || { phase: (h => h < 6 || h >= 21 ? 'night' : h < 8 || h >= 18 ? 'twilight' : 'day')(new Date().getHours()), wk: 'clear', cloud: 0, wind: 0 };
+  const DAY_UNTIL = 1797182400000; // wyjątkowo: widok dzienny do 13.12.2026, 17:20 UTC (godzina)
+  const P0 = G.pogoda || { phase: (h => h < 6 || h >= 21 ? 'night' : h < 8 || h >= 18 ? 'twilight' : 'day')(new Date().getHours()), wk: 'clear', cloud: 0, wind: 0 };
+  const P = Date.now() < DAY_UNTIL ? Object.assign({}, P0, { phase: 'day' }) : P0;
   const night = P.phase === 'night', dusk = P.phase === 'twilight', wk = P.wk || 'clear';
   const grey = ['cloudy', 'fog', 'drizzle', 'rain', 'snow', 'storm'].includes(wk), wet = ['drizzle', 'rain', 'storm'].includes(wk);
 

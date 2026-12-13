@@ -1,7 +1,7 @@
 // Zwierzęta mini zoo w 3D: bryły obrotowe z sierścią (mapy normalnych), nogi na zawiasach do chodu.
 // Każde zwierzę patrzy w +x, stoi na y = 0. makeZooAnimal(k) → { group, legs, head, tail, gait }
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261213d';
+import * as TX from './tex.js?v=20261213e';
 
 const V2 = (r, t) => new THREE.Vector2(r, t);
 const mats = new Map();
