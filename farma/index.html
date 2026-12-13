@@ -205,9 +205,9 @@ const ANI={
 const HOME={kurnik:{n:'Kurnik',cost:300,cap:4,a:'kura',lv:3},zagroda:{n:'Zagroda dla owiec',cost:600,cap:3,a:'owca',lv:6},obora:{n:'Obora',cost:1000,cap:2,a:'krowa',lv:9},chlew:{n:'Chlewik',cost:2500,cap:2,a:'swinia',lv:11},pasieka:{n:'Pasieka',cost:3000,cap:3,a:'psz',lv:13}};
 /* ---------- mini zoo: zwierzęta odblokowywane po kolei, jedno na poziom ---------- */
 const ZOO=[
- {k:'szop',n:'Szop pracz',cost:2000,bil:300,food:{ku:1,ma:1},bio:'las'},
+ {k:'szop',n:'Raccoon',cost:2000,bil:300,food:{ku:1,ma:1},bio:'las'},
  {k:'alpaka',n:'Alpaka',cost:2600,bil:340,food:{ps:4,ma:2},bio:'laka'},
- {k:'los',n:'Łoś',cost:3300,bil:450,food:{ma:3,zi:2},bio:'las'},
+ {k:'los',n:'Moose',cost:3300,bil:450,food:{ma:3,zi:2},bio:'las'},
  {k:'kangur',n:'Kangur',cost:3800,bil:480,food:{ps:5,ku:1},bio:'piach'},
  {k:'panda',n:'Panda',cost:5500,bil:800,food:{tr:2,ma:2},bio:'bambus'},
  {k:'bobr',n:'Bóbr',cost:4600,bil:560,food:{zi:3,ma:1},bio:'woda'},
@@ -548,8 +548,8 @@ const DECO_SVG={
  koloseum:`<path d="M2 14c0-6 36-6 36 0v22H2z" fill="#dcc9a2"/><path d="M28 9c6 1 10 3 10 5v8h-6z" fill="#cfba90"/>${[0,1,2].map(r=>[4,10,16,22,28].map(x=>`<path d="M${x} ${34-r*8}v-4a2.5 2.5 0 0 1 5 0v4z" fill="#8a7458"/>`).join('')).join('')}<path d="M2 18h36M2 26h36" stroke="#c4ad82" stroke-width="1"/>`,
  altana:`<path d="M20 3 3 16h34z\" fill="#3f6b4a"/><circle cx="20" cy="3" r="1.6" fill="#e8c040"/><path d="M7 16v18M15 16v18M25 16v18M33 16v18" stroke="#f2ece0" stroke-width="2.4"/><path d="M5 27h30" stroke="#f2ece0" stroke-width="1.6"/><rect x="3" y="34" width="34" height="3" fill="#b9a585"/>`};
 function fixDeco(){if(!S.deco||typeof S.deco!=='object')S.deco={};for(const k in S.deco)if(!DECO[k])delete S.deco[k]}fixDeco();
-const OUTFIT_COST={ogrodniczki:0,kwiaty:1500,letnia:2000,zolta:2500,czarna:3000,zimowa:5000,pilkarka:4000,cesarz:20000};
-const OUTFITS={ogrodniczki:'Ogrodniczki',kwiaty:'Sukienka w kwiaty',letnia:'Letnia sukienka',zolta:'Żółta bluzka i spódniczka',czarna:'Czarna bluzka i dżinsy',zimowa:'Kurtka zimowa',pilkarka:'Strój piłkarski',cesarz:'Strój cesarza rzymskiego'};
+const OUTFIT_COST={ogrodniczki:0,kwiaty:1500,letnia:2000,zolta:2500,czarna:3000,zimowa:5000,pilkarka:4000,opiekun:3500,cesarz:20000};
+const OUTFITS={ogrodniczki:'Ogrodniczki',kwiaty:'Sukienka w kwiaty',letnia:'Letnia sukienka',zolta:'Żółta bluzka i spódniczka',czarna:'Czarna bluzka i dżinsy',zimowa:'Kurtka zimowa',pilkarka:'Strój piłkarski',opiekun:'Strój leśniczego',cesarz:'Strój cesarza rzymskiego'};
 /* wygląd farmerki 2D dla każdego stroju: kolor góry, rękawy, dół, buty */
 const OUT2D={ogrodniczki:{top:'#f59ab0',stripes:1,sleeve:'short',bottom:'overalls',shoe:'#6d4022'},
  kwiaty:{top:'#f47a6e',dots:'#fde3dc',sleeve:'none',bottom:'dress',shoe:'#c89a6a',sandal:1},
@@ -972,7 +972,7 @@ $('loadFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 
 /* ---------- widok 3D ---------- */
 $('scene').setAttribute('role','button');$('scene').setAttribute('tabindex','0');$('scene').setAttribute('aria-label','Zobacz farmę w 3D');
-function open3d(){if(Date.now()-swiped<700)return;save();import('./farma3d.js?v=20261213e').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,ZOO,zooOpen:zooOpen(),today:dayKey(),setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
+function open3d(){if(Date.now()-swiped<700)return;save();import('./farma3d.js?v=20261213i').then(m=>m.open({S,C,ANI,HOME,M,HOUSE,TREES,PR,outfit:S.outfit||'ogrodniczki',owned:[...S.ward],DECO,ZOO,zooOpen:zooOpen(),today:dayKey(),setOutfit:k=>{S.outfit=k;save();drawScene();if(tab==='sklep')renderPanel()},produce,iName,pogoda:skyNow(),moonPhase,moonPath,xmas:xmasNow()})).catch(()=>toast('Nie udało się otworzyć widoku 3D'))}
 $('scene').addEventListener('click',open3d);$('scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open3d()}});
 
 /* ---------- świąteczna muzyka w tle (pozytywka; kolędy z domeny publicznej) ---------- */

@@ -3,7 +3,7 @@
 // ciało z gładkich brył obrotowych, ogrodniczki, kalosze i animacja chodu/oddechu.
 // Postać jest narysowana od zera — nie używa żadnych zdjęć.
 import * as THREE from '../../lib/three/three.module.min.js';
-import * as TX from './tex.js?v=20261213e';
+import * as TX from './tex.js?v=20261213i';
 
 const V = THREE.Vector3;
 const SKIN = '#f4c0ac', HAIR = ['#b85d2c', '#cf7840', '#a24e24', '#dc8a4e', '#9a4520'];
@@ -215,12 +215,13 @@ export const OUTFITS = {
   czarna: { n: 'Czarna bluzka i dżinsy', top: 'long', topT: 'ribbed', bottom: 'jeans', shoes: 'sneakers' },
   zimowa: { n: 'Kurtka zimowa', top: 'jacket', topT: 'puffer', bottom: 'jeans', shoes: 'boots', scarf: true },
   pilkarka: { n: 'Strój piłkarski', top: 'tee', topT: 'football', bottom: 'shorts', shoes: 'cleats', socks: '#1b2f73' },
+  opiekun: { n: 'Strój leśniczego', top: 'tee', topT: 'ranger', bottom: 'jeans', pants: '#61763a', shoes: 'boots', ranger: true },
   cesarz: { n: 'Strój cesarza rzymskiego', top: 'tee', topT: 'tunic', bottom: 'dress', hem: .5, shoes: 'sandals', toga: true, laurel: true }
 };
 const texCache = new Map();
 function clothTex(key) {
   if (key === 'stripes') return stripeTexture();
-  if (key === 'football' || key === 'tunic') { // koszulka z numerem 10 i imieniem na plecach / tunika ze złotym brzegiem
+  if (key === 'football' || key === 'tunic' || key === 'ranger') { // koszulka z numerem 10 i imieniem na plecach / tunika ze złotym brzegiem
     const c2 = document.createElement('canvas'); c2.width = c2.height = 512; const q = c2.getContext('2d');
     if (key === 'football') {
       q.fillStyle = '#1b2f73'; q.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 64) { q.fillStyle = '#9b1d3a'; q.fillRect(x, 0, 32, 512); } // pasy bordowo-granatowe
@@ -229,6 +230,12 @@ function clothTex(key) {
       q.fillStyle = '#ffffff'; q.font = '900 128px Nunito,Arial,sans-serif'; q.textAlign = 'center'; q.fillText('10', 256, 318); // nad spodenkami
       q.font = '900 52px Nunito,Arial,sans-serif'; q.fillText('JULIA', 256, 186);
       q.font = '900 46px Nunito,Arial,sans-serif'; q.fillStyle = '#f2c21a'; q.fillText('10', 34, 250); q.restore();
+    } else if (key === 'ranger') { // koszula leśniczego: khaki-zielona, listwa z guzikami, dwie kieszenie z patkami, złota odznaka
+      q.fillStyle = '#6f8440'; q.fillRect(0, 0, 512, 512); for (let i = 0; i < 2600; i++) { q.fillStyle = Math.random() < .5 ? 'rgba(255,255,230,.05)' : 'rgba(0,0,0,.06)'; q.fillRect(Math.random() * 512, Math.random() * 512, 3, 1); }
+      for (const x of [0, 506]) { q.fillStyle = '#5f7436'; q.fillRect(x, 0, 6, 512); } for (let y = 40; y < 470; y += 60) for (const x of [7]) { q.fillStyle = '#d9c9a0'; q.beginPath(); q.arc(x, y, 4, 0, 6.3); q.fill(); }
+      for (const x of [28, 438]) { q.fillStyle = '#62783a'; q.fillRect(x, 160, 46, 52); q.fillStyle = '#566a30'; q.fillRect(x - 2, 152, 50, 16); q.strokeStyle = '#3f4f22'; q.lineWidth = 2; q.strokeRect(x, 160, 46, 52); }
+      q.fillStyle = '#e8c35a'; q.beginPath(); q.arc(461, 120, 13, 0, 6.3); q.fill(); q.strokeStyle = '#a8831a'; q.lineWidth = 3; q.stroke();
+      q.fillStyle = '#4f6230'; q.fillRect(0, 0, 512, 12);
     } else {
       q.fillStyle = '#f6f1e4'; q.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 18) { q.fillStyle = 'rgba(180,160,120,.12)'; q.fillRect(x, 0, 6, 512); }
       q.fillStyle = '#d9a520'; q.fillRect(0, 0, 512, 16); q.fillRect(0, 492, 512, 20);
@@ -329,10 +336,10 @@ function buildHand(s, skinM, mesh, M) {
 }
 
 // --- prawdziwa twarz ze skanu 3D (KIRI Engine): kształt + kolor wypalone we współrzędnych sferycznych głowy ---
-const SCAN_CROP = [388,248,1269,758]; // x, y, szer., wys. wycinka koloru na teksturze 2048×1024
+const SCAN_CROP = [388,248,1170,758]; // x, y, szer., wys. wycinka koloru na teksturze 2048×1024
 let scanP = null, SCAN = null;
 export function loadScan(base = './gfx/') {
-  if (!scanP) scanP = Promise.all(['scan_shape.png?v=8', 'scan_face.jpg?v=8', 'scan_mask.png?v=8'].map(n => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = new URL(base + n, location.href).href; })))
+  if (!scanP) scanP = Promise.all(['scan_shape.png?v=12', 'scan_face.jpg?v=12', 'scan_mask.png?v=12'].map(n => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = new URL(base + n, location.href).href; })))
     .then(([sh, col, mk]) => { const c = document.createElement('canvas'); c.width = sh.width; c.height = sh.height; const g = c.getContext('2d'); g.drawImage(sh, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
       const n = c.width * c.height, R = new Float32Array(n), Wt = new Float32Array(n); for (let i = 0; i < n; i++) { R[i] = ((d[i * 4] << 8) | d[i * 4 + 1]) / 65535 * .25; Wt[i] = d[i * 4 + 2] / 255; }
       SCAN = { w: c.width, h: c.height, R, Wt, col, mk }; return SCAN; }).catch(() => null);
@@ -364,8 +371,8 @@ export function makeFarmer(opt = {}) {
   if (useScan) { faceM.sheen = .12; faceM.roughness = .62; }
   const O = OUTFITS[opt.outfit] || OUTFITS.ogrodniczki;
   const tex = (key, rx, ry) => { const t = clothTex(key); t.repeat.set(rx, ry); return t; };
-  const dn = TX.denim(); const denimM = M({ map: dn.map, normalMap: dn.normalMap, roughness: .9, side: THREE.DoubleSide });
-  const topM = O.topT === 'denim' ? denimM : M({ map: tex(O.topT, O.topT === 'stripes' ? 6 : O.topT === 'football' || O.topT === 'tunic' ? 1 : 4, O.topT === 'stripes' ? 5 : O.topT === 'puffer' ? 1.4 : O.topT === 'football' || O.topT === 'tunic' ? 1 : 3), roughness: O.topT === 'puffer' ? .45 : .85, side: THREE.DoubleSide });
+  const dn = TX.denim(); const denimM = O.pants ? M({ color: O.pants, normalMap: dn.normalMap, normalScale: new THREE.Vector2(.5, .5), roughness: .88, side: THREE.DoubleSide }) : M({ map: dn.map, normalMap: dn.normalMap, roughness: .9, side: THREE.DoubleSide });
+  const topM = O.topT === 'denim' ? denimM : M({ map: tex(O.topT, O.topT === 'stripes' ? 6 : O.topT === 'football' || O.topT === 'tunic' || O.topT === 'ranger' ? 1 : 4, O.topT === 'stripes' ? 5 : O.topT === 'puffer' ? 1.4 : O.topT === 'football' || O.topT === 'tunic' || O.topT === 'ranger' ? 1 : 3), roughness: O.topT === 'puffer' ? .45 : .85, side: THREE.DoubleSide });
   const skirtM = O.bottom === 'dress' ? topM : O.skirtT === 'denim' ? denimM : topM;
   const shirtM = topM;
   const bootM = M({ color: '#6d4022', roughness: .45 }), soleM = M({ color: '#3a2618', roughness: .8 }), goldM = M({ color: '#e5c15a', roughness: .3, metalness: .8 });
@@ -503,6 +510,13 @@ export function makeFarmer(opt = {}) {
     up.rotation.z = -.25;
     const lo = mesh(new THREE.SphereGeometry(rl * .98, 24, 8, 0, Math.PI * 2, Math.PI - 1.0, 1.0), skinM); lo.rotation.z = .22; lo.castShadow = false; eg.add(lo);
     lids.push(up);
+  }
+  if (O.ranger) { // kapelusz leśniczego: szerokie rondo, główka z wgnieceniami, ciemna wstążka
+    const fm = M({ color: '#a07c46', roughness: .85 }), hg = new THREE.Group(); hg.position.set(-.008, .07, 0); hg.rotation.z = .1; head.add(hg);
+    const brim = mesh(new THREE.CylinderGeometry(.215, .215, .012, 40), fm); brim.scale.set(1.05, 1, 1); hg.add(brim);
+    const cg = new THREE.CylinderGeometry(.085, .118, .1, 28, 3); { const P = cg.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), a = Math.atan2(P.getZ(i), P.getX(i)); if (y > .02) { const k = 1 - .12 * Math.max(0, Math.cos(a * 4)) * (y / .05); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } } cg.computeVertexNormals(); }
+    hg.add(mesh(cg, fm, 0, .056, 0)); const top = mesh(new THREE.SphereGeometry(.085, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), fm, 0, .104, 0); top.scale.y = .35; hg.add(top);
+    hg.add(mesh(new THREE.CylinderGeometry(.119, .121, .022, 28, 1, true), M({ color: '#4f3a1a', roughness: .6 }), 0, .018, 0));
   }
   if (O.laurel) { // złoty wieniec laurowy
     const lg = M({ color: '#d9a520', metalness: .6, roughness: .35 }), wr = new THREE.Group(); wr.position.set(-.01, .055, 0); wr.rotation.z = .12; head.add(wr);

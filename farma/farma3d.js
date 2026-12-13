@@ -2,12 +2,12 @@
 // Buduje scenę z aktualnego stanu gry (pole, dom, młyn, maszyny, zwierzęta) w Three.js.
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
-import { makePost } from './gfx/post.js?v=20261213e';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213e';
-import * as TX from './gfx/tex.js?v=20261213e';
-import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213e';
-import { makeZooAnimal, disposeZoo } from './gfx/zoo.js?v=20261213e';
-import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213e';
+import { makePost } from './gfx/post.js?v=20261213i';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213i';
+import * as TX from './gfx/tex.js?v=20261213i';
+import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213i';
+import { makeZooAnimal, disposeZoo } from './gfx/zoo.js?v=20261213i';
+import { DECO_MAKERS, disposeDeco } from './gfx/deco.js?v=20261213i';
 
 let active = null;
 
@@ -731,13 +731,17 @@ gl_FragColor=vec4(c,1.);}`
   {
     const f = new THREE.Group(); f.userData.label = 'Farmerka'; farmerRoot = f;
     const build = k => { if (farmer) { f.remove(farmer.group); farmer.group.traverse(o => o.geometry?.dispose()); farmer.dispose(); }
-      farmer = makeFarmer({ low: LOW, outfit: k }); if (G.xmas && k !== 'cesarz') hat(farmer.head, -.025, .098, 0, .66, -.18); farmer.group.position.y = .038; f.add(farmer.group); ov.__farmerObj = farmer; if (danceCtl?.on) farmer.dance(danceCtl.k); }; // stopy nad żwirem ścieżki
+      farmer = makeFarmer({ low: LOW, outfit: k }); if (G.xmas && k !== 'cesarz' && k !== 'opiekun') hat(farmer.head, -.025, .098, 0, .66, -.18); farmer.group.position.y = .038; f.add(farmer.group); ov.__farmerObj = farmer; if (danceCtl?.on) farmer.dance(danceCtl.k); }; // stopy nad żwirem ścieżki
     build(G.outfit || 'ogrodniczki'); setOutfit3d = build; ov.__setOutfit = build;
     loadScan().then(sc => { if (sc && !disposed) build(G.outfit || 'ogrodniczki'); }); // prawdziwa twarz ze skanu, gdy się wczyta
     scene.add(f); pickables.push(f); ov.__farmer = f;
     // spacer między ciekawymi miejscami farmy
     const SPOTS = [[6.3, 18], [6.3, 8], [6.3, -2], [4.5, -6.8], [-3, -6.8], [-9, -6.8], [-2.5, 5.5], [-6.5, 0], [9.5, 2], [9.5, 9], [12.5, 13.5], [6.3, -9.5]];
-    let cur = 1, tgt = 2, wait = 1, ph = 0, greetT = 0; f.position.set(SPOTS[cur][0], 0, SPOTS[cur][1]);
+    const nS = SPOTS.length, nZ = zooOn ? Object.keys(S.zoo.an).length : 0, ZS = [];
+    if (zooOn) { ZS.push([18, -6.8], [ZX - 1.5, -6.8]); const far = ZX + 4.5 + Math.floor(Math.max(0, Math.max(...ZOO.map((Z, i) => S.zoo.an[Z.k] ? i : 0))) / 2) * 9.6; for (let x = ZX + 4.5; x <= far + .1; x += 9.6) ZS.push([x + 1, -7.6], [x - 1.2, -6]); }
+    const ALL = SPOTS.concat(ZS), hub = [[6.3, -6.8], [14, -6.8]]; // między farmą a zoo idzie główną drogą
+    let cur = 1, tgt = 2, wait = 1, ph = 0, greetT = 0, route = [ALL[2]]; f.position.set(SPOTS[cur][0], 0, SPOTS[cur][1]);
+    const plan = () => { const zf = cur >= nS, zt = tgt >= nS; route = zf === zt ? [ALL[tgt]] : zf ? [hub[1], hub[0], ALL[tgt]] : [hub[0], hub[1], ALL[tgt]]; };
     // przywitanie: zatrzymuje się, odwraca do kamery, macha prawą ręką i mówi jednym z nagranych głosów
     const VOICES = [2.1, 1.5, 1.0, 1.15, .95]; let lastV = -1, voice = null;
     greet = () => { let i; do i = Math.floor(Math.random() * VOICES.length); while (i === lastV); lastV = i;
@@ -748,15 +752,16 @@ gl_FragColor=vec4(c,1.);}`
     danceCtl = { on: false, k: -1, t: 0,
       start() { this.on = true; this.k = (this.k + 1) % farmer.DANCES.length; this.t = 0; return farmer.dance(this.k); },
       stop() { this.on = false; farmer.stopDance(); wait = 1; } };
-    animated.push(dt => {
+    ov.__walkGo = i => { tgt = i; plan(); wait = 0; return { nS, n: ALL.length, route: JSON.stringify(route) }; };
+    animated.push(ov.__walk = dt => {
       let walking = false;
       if (danceCtl.on) { danceCtl.t += dt; wait = Math.max(wait, .5); if (danceCtl.t > 10) { danceCtl.t = 0; danceCtl.k = (danceCtl.k + 1) % farmer.DANCES.length; danceCtl.onName?.(farmer.dance(danceCtl.k)); }
         const want = Math.atan2(-(camera.position.z - f.position.z), camera.position.x - f.position.x); let dr = want - f.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); f.rotation.y += dr * Math.min(1, dt * 3); }
       if (greetT > 0) { greetT -= dt; const want = Math.atan2(-(camera.position.z - f.position.z), camera.position.x - f.position.x); let dr = want - f.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); f.rotation.y += dr * Math.min(1, dt * 5); }
       if (wait > 0) wait -= dt;
       else {
-        const [tx, tz] = SPOTS[tgt], dx = tx - f.position.x, dz = tz - f.position.z, d = Math.hypot(dx, dz);
-        if (d < .08) { cur = tgt; do tgt = Math.floor(Math.random() * SPOTS.length); while (tgt === cur); wait = 1.5 + Math.random() * 3.5; }
+        const [tx, tz] = route[0], dx = tx - f.position.x, dz = tz - f.position.z, d = Math.hypot(dx, dz);
+        if (d < .08) { route.shift(); if (!route.length) { cur = tgt; do tgt = Math.floor(Math.random() * ALL.length); while (tgt === cur); plan(); wait = 1.5 + Math.random() * 3.5; } }
         else {
           walking = true; const want = Math.atan2(-dz, dx); let dr = want - f.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); f.rotation.y += dr * Math.min(1, dt * 6);
           const st = Math.min(d, 1.5 * dt); f.position.x += dx / d * st; f.position.z += dz / d * st; ph += dt * 8;
