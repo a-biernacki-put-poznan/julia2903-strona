@@ -432,8 +432,9 @@ function update(dt){
     else if (g.state === 'think'){ if (g.t > 1.6 + g.size*.2){ g.state = 'order'; g.t = 0; if (!S.seen) toastHint('Dotknij stolika z „!”, żeby kelnerka przyjęła zamówienie'); } }
     else if (g.state === 'order'){ g.pat -= dt/70*dk; }
     else if (g.state === 'food'){ g.pat -= dt/110*dk; }
-    else if (g.state === 'eat'){ if (g.t > 3.6){ g.state = 'pay'; g.t = 0; const t = tables[g.table]; const base = FOODS[g.food].p * g.size * TIERS[t.tier].mult; g.coins = Math.round(base + base*.5*Math.max(0,g.pat)*(1+.08*S.plants+.05*(S.garland||0))*(g.members.some(m => m.acc === 'cesarz') ? 2 : 1)); if (!S.seen) toastHint('Dotknij monet na stoliku, żeby je zebrać'); } }
-    if (g.pat <= 0 && ['wait','order','food'].includes(g.state)){ g.state = 'leave'; g.mood = 'angry'; fx.push({type:'puff', x:g.x, y:g.y-20, t:0}); if (g.table == null) { g.tx = ARCH[0]; g.ty = ARCH[1]+10; g.stump = -1; } else leaveFrom(g); if (selected === g) selected = null; sfx('bad'); }
+    if (!g.low3 && g.pat <= .6 && g.pat > 0 && ['wait','order','food'].includes(g.state)){ g.low3 = true; clip('ch1'); }
+    else if (g.state === 'eat'){ if (g.t > 3.6){ g.state = 'pay'; g.t = 0; if (g.pat > .8) clip('ch3'); const t = tables[g.table]; const base = FOODS[g.food].p * g.size * TIERS[t.tier].mult; g.coins = Math.round(base + base*.5*Math.max(0,g.pat)*(1+.08*S.plants+.05*(S.garland||0))*(g.members.some(m => m.acc === 'cesarz') ? 2 : 1)); if (!S.seen) toastHint('Dotknij monet na stoliku, żeby je zebrać'); } }
+    if (g.pat <= 0 && ['wait','order','food'].includes(g.state)){ g.state = 'leave'; g.mood = 'angry'; fx.push({type:'puff', x:g.x, y:g.y-20, t:0}); if (g.table == null) { g.tx = ARCH[0]; g.ty = ARCH[1]+10; g.stump = -1; } else leaveFrom(g); if (selected === g) selected = null; clip('ch2'); }
   });
   groups = groups.filter(g => !g.gone);
   // kuchnia – wiele dań naraz, wydawane na wolne miejsca lady
@@ -545,7 +546,7 @@ function overlay(html){ ovBox.innerHTML = html; ov.hidden = false; }
 function closeOv(){ ov.hidden = true; }
 function endDay(){
   mode = 'end'; const ok = coinsToday >= goal;
-  if (ok){ S.best = Math.max(S.best, S.lvl); S.lvl++; }
+  if (ok){ S.best = Math.max(S.best, S.lvl); S.lvl++; clip('sukces'); }
   save();
   const nf = FOODS.find(f => f.lv === S.lvl);
   overlay('<h2>' + (ok ? 'Dzień udany! 🎉' : 'Trochę zabrakło…') + '</h2>' +
@@ -623,6 +624,8 @@ function sfx(k){ if (!S.snd) return; unlockAudio();
   if (k==='bad'){ tone(220,.25,'sawtooth',.06); tone(180,.3,'sawtooth',.05,.12); }
   if (k==='buy'){ [523,659,784,1046].forEach((f,i) => tone(f,.15,'triangle',.08,i*.07)); }
   if (k==='win'){ [523,659,784,1046,1318].forEach((f,i) => tone(f,.22,'triangle',.09,i*.1)); } }
+const CLIPS = {};
+function clip(k){ if (!S.snd) return; try { let a = CLIPS[k]; if (!a) a = CLIPS[k] = new Audio('snd/' + k + '.mp3'); a.currentTime = 0; a.play().catch(()=>{}); } catch(e){} }
 function sndUi(){ $('bSnd').textContent = S.snd ? '🔊' : '🔈'; }
 $('bSnd').onclick = () => { S.snd = S.snd ? 0 : 1; save(); sndUi(); if (S.snd) { unlockAudio(); sfx('tap'); } };
 sndUi();
@@ -641,7 +644,7 @@ window.KONTO_GRA = {id:'chomiki',
 };
 
 resize(); menu(); requestAnimationFrame(loop);
-window.__ch = {get S(){return S}, get groups(){return groups}, get tables(){return tables}, get dishes(){return dishes}, get waiters(){return waiters}, get mode(){return mode}, enterShop, startDay, update:dt=>update(dt), render};
+window.__ch = {get S(){return S}, clip:k=>clip(k), get groups(){return groups}, get tables(){return tables}, get dishes(){return dishes}, get waiters(){return waiters}, get mode(){return mode}, enterShop, startDay, update:dt=>update(dt), render};
 })();
 </script>
 <script type="module" src="../konto.js"></script>
