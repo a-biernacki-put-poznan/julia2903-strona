@@ -435,7 +435,7 @@ function dropAt(x, y, ch){
 function respawn(p){
   const [x,y] = START[p.slot];
   if (G.grid[idx(x,y)] === 'x' || G.grid[idx(x,y)] === 'k') G.grid[idx(x,y)] = '.';
-  p.remote = 0; p.rej = (p.rej || 0) + 1;
+  p.remote = 0; p.nbuf = []; p.rej = (p.rej || 0) + 1;
   Object.assign(p, {x, y, alive:true, inv:2.5, mount:null, shield:0, deathT:0, moving:0, crown:0, dir:'d'});
   p.ai = {path:[], t:0, wait:.25};
   ev('spawn', x, y, p.slot);
@@ -448,15 +448,34 @@ function endTimed(){
   ev('end');
 }
 // Pozycja zgłoszona przez telefon gościa: przyjmujemy, jeśli jest możliwa (bez ścian, bez teleportów).
-function acceptPos(p, x, y){
-  const cx = Math.round(x), cy = Math.round(y), c = G.grid[idx(cx, cy)];
+function acceptPos(p, x, y, c){
+  const cx = Math.round(x), cy = Math.round(y), cell = G.grid[idx(cx, cy)];
   const far = Math.hypot(x - p.x, y - p.y) > eff(p)*1.2 + 1.2;
-  const wall = c === undefined || c === '#' || c === 'x' || c === 'k';
+  const wall = cell === undefined || cell === '#' || cell === 'x' || cell === 'k';
   const bombHere = G.bombs.some(b => b.x === cx && b.y === cy && !(Math.abs(b.x - p.x) < .98 && Math.abs(b.y - p.y) < .98));
   p.remote = performance.now();
   if (far || wall || bombHere){ p.rej = (p.rej || 0) + 1; return; }
   p.moving = (Math.abs(x - p.x) + Math.abs(y - p.y)) > .001 ? 1 : 0;
   p.x = x; p.y = y;
+  // bufor do płynnego rysowania u gospodarza (czas wg zegara gościa)
+  if (typeof c === 'number'){
+    const now = performance.now(), off = now - c;
+    if (p.nclk == null || off < p.nclk) p.nclk = off; else p.nclk += (off - p.nclk) * .002;
+    p.njit = Math.max((p.njit || 100) * .997, off - p.nclk);
+    const B = p.nbuf || (p.nbuf = []);
+    if (!B.length || c > B[B.length-1].t){ B.push({t:c, x, y}); if (B.length > 30) B.shift(); }
+  }
+}
+function drawPos(p){
+  const B = p.nbuf;
+  if (p.bot || !p.remote || performance.now() - p.remote > 1500 || !B || B.length < 2) return [p.x, p.y];
+  const rt = performance.now() - p.nclk - Math.max(90, Math.min(500, p.njit + 100));
+  let a = B[0], b = B[B.length-1];
+  if (rt >= b.t) return [b.x, b.y];
+  for (let i=B.length-1;i>0;i--) if (B[i-1].t <= rt){ a = B[i-1]; b = B[i]; break; }
+  if (Math.hypot(b.x - a.x, b.y - a.y) > 1.6) return [b.x, b.y];
+  const k = b.t > a.t ? Math.max(0, Math.min(1, (rt - a.t)/(b.t - a.t))) : 1;
+  return [a.x + (b.x - a.x)*k, a.y + (b.y - a.y)*k];
 }
 function placeBomb(p){
   let x = Math.round(p.x), y = Math.round(p.y);
@@ -658,7 +677,7 @@ function botThink(p, dt){
 // view = {grid, players:[{x,y,dir,alive,...}], bombs, flames, burn, phase, t, time, sd, scores, winner, champ, names, act}
 function hostView(){
   return { mode:G.mode, theme:G.theme, pts:G.pts, paint:G.paint, grid:G.grid, bombs:G.bombs, flames:G.flames, burn:G.burn, phase:G.phase, t:G.t, time:G.time, sd:G.sd, scores:G.scores, winner:G.winner, champ:G.champ, round:G.round,
-    players: G.players.map(p => ({x:p.x, y:p.y, dir:p.dir, alive:p.alive, active:p.active, shield:p.shield, inv:p.inv, moving:p.moving, deathT:p.deathT, bombs:p.bombs, range:p.range, speed:eff(p), name:p.name, col:p.col, face:p.face, mount:p.mount, bot:p.bot, crown:p.crown, resp:p.resp, gun:p.gun, ammo:p.ammo, kills:p.kills, wear:p.wear || ''})) };
+    players: G.players.map(p => { const [dx, dy] = drawPos(p); return {x:dx, y:dy, dir:p.dir, alive:p.alive, active:p.active, shield:p.shield, inv:p.inv, moving:p.moving, deathT:p.deathT, bombs:p.bombs, range:p.range, speed:eff(p), name:p.name, col:p.col, face:p.face, mount:p.mount, bot:p.bot, crown:p.crown, resp:p.resp, gun:p.gun, ammo:p.ammo, kills:p.kills, wear:p.wear || ''}; }) };
 }
 // Stan wysyłany przez sieć. Rzeczy rzadko zmienne (imiona, kolory, stroje, plansza, malowanie)
 // idą tylko gdy się zmienią albo co ~1 s, żeby paczki były małe i szybkie.
@@ -943,13 +962,42 @@ function netClose(){
     setTimeout(() => { try { c.end(); } catch(e){} }, 150);
   }
   if (NET.pres) clearInterval(NET.pres);
+  NET.conns.forEach(closeRtc); closeRtc(NET); NET.iceQ = [];
   NET.cli = null; NET.conns = []; NET.byId = {}; NET.host = null; NET.connected = false; NET.pres = null;
 }
-function broadcast(m){ if (role === 'host' && NET.cli) pub('/down', m); }
+// ---- połączenie bezpośrednie (WebRTC); serwer MQTT służy do zestawienia i jako zapas
+const ICE = {iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+const dcOpen = dc => dc && dc.readyState === 'open';
+function hostRtc(conn){
+  if (!window.RTCPeerConnection || conn.pc) return;
+  try {
+    const pc = new RTCPeerConnection(ICE); conn.pc = pc; conn.iceQ = [];
+    const dc = pc.createDataChannel('g', {ordered:true});
+    dc.onopen = () => { conn.dc = dc; };
+    dc.onclose = () => { if (conn.dc === dc) conn.dc = null; };
+    dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } m.from = conn.cid; conn.emit('data', m); };
+    pc.onicecandidate = e => { if (e.candidate) conn.send({t:'ice', c:e.candidate}); };
+    pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => conn.send({t:'sdp', d:pc.localDescription})).catch(() => {});
+  } catch(e){}
+}
+function rtcSignal(pc, m, q){
+  if (m.t === 'ice'){ if (pc && pc.remoteDescription) pc.addIceCandidate(m.c).catch(() => {}); else q.push(m.c); }
+}
+function closeRtc(o){ try { o.dc && o.dc.close(); } catch(e){} try { o.pc && o.pc.close(); } catch(e){} o.dc = null; o.pc = null; }
+function broadcast(m){
+  if (role !== 'host' || !NET.cli) return;
+  if (m.t === 's'){
+    const txt = JSON.stringify(m); let viaServer = false;
+    NET.conns.forEach(c => { if (dcOpen(c.dc)) { try { c.dc.send(txt); } catch(e){ viaServer = true; } } else viaServer = true; });
+    if (viaServer) pub('/down', m);
+    return;
+  }
+  pub('/down', m);
+}
 let inLast = 0;
 function sendInput(){ if (role === 'client' && NET.host){ try { const mm = {t:'in', d:input.d, b:input.bseq, bx:input.bx, by:input.by, f:input.fseq, c:Math.round(performance.now())};
     if (pred && view && view.phase === 'play'){ mm.x = Math.round(pred.x*100)/100; mm.y = Math.round(pred.y*100)/100; }
-    NET.host.send(mm); } catch(e){} inLast = performance.now(); } }
+    if (dcOpen(NET.dc)) NET.dc.send(JSON.stringify(mm)); else NET.host.send(mm); } catch(e){} inLast = performance.now(); } }
 setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (input.d ? 90 : view && view.phase !== 'match' ? 200 : 2000)) sendInput(); }, 50);
 
 async function createRoom(){
@@ -977,12 +1025,28 @@ async function createRoom(){
     let conn = NET.byId[m.from];
     if (!conn){ if (m.t !== 'hello') return; conn = makeConn(m.from); NET.byId[m.from] = conn; hostConn(conn); }
     if (m.t === 'leave'){ conn.open = false; conn.emit('close'); return; }
+    if (m.t === 'sdp'){ if (conn.pc) conn.pc.setRemoteDescription(m.d).then(() => { (conn.iceQ || []).forEach(c => conn.pc && conn.pc.addIceCandidate(c).catch(() => {})); conn.iceQ = []; }).catch(() => {}); return; }
+    if (m.t === 'ice'){ rtcSignal(conn.pc, m, conn.iceQ || (conn.iceQ = [])); return; }
     conn.emit('data', m);
   });
   const presence = () => pub('/host', {id:NET.id, t:Date.now(), n:myName}, true);
   presence(); NET.pres = setInterval(presence, 4000);
   c.on('connect', () => { if (c === NET.cli){ c.subscribe(TOPIC + code + '/up', {qos:1}); presence(); } });
   lobby.code = code; showLobby();
+}
+function guestRtc(m){
+  if (!window.RTCPeerConnection) return;
+  closeRtc(NET); NET.iceQ = NET.iceQ || [];
+  try {
+    const pc = new RTCPeerConnection(ICE); NET.pc = pc;
+    pc.ondatachannel = e => { const dc = e.channel; dc.onopen = () => { NET.dc = dc; }; dc.onclose = () => { if (NET.dc === dc) NET.dc = null; };
+      dc.onmessage = ev => { let mm; try { mm = JSON.parse(ev.data); } catch(_){ return; } lastSnap = performance.now(); clientMsg(mm); }; };
+    pc.onicecandidate = e => { if (e.candidate && NET.host) NET.host.send({t:'ice', c:e.candidate}); };
+    pc.setRemoteDescription(m.d).then(() => pc.createAnswer()).then(a => pc.setLocalDescription(a)).then(() => {
+      if (NET.host) NET.host.send({t:'sdp', d:pc.localDescription});
+      (NET.iceQ || []).forEach(c => pc.addIceCandidate(c).catch(() => {})); NET.iceQ = [];
+    }).catch(() => {});
+  } catch(e){}
 }
 function hostConn(conn){
   conn._seen = performance.now();
@@ -997,6 +1061,7 @@ function hostConn(conn){
       lobby.slots[slot] = {name: String(m.name||'Gracz').slice(0,14), human:true, conn, col: pickCol(+m.col, slot), wear: wearStr(parseWear(m.wear))};
       conn._slot = slot; NET.conns.push(conn);
       conn.send({t:'welcome', slot});
+      if (conn.cid) setTimeout(() => hostRtc(conn), 300);
       sfx('join'); lobbyChanged();
     } else if (m.t === 'col' && conn._slot != null && lobby.slots[conn._slot] && !G){
       if (colFree(+m.c, conn._slot)){ lobby.slots[conn._slot].col = +m.c; lobbyChanged(); }
@@ -1004,7 +1069,7 @@ function hostConn(conn){
       const p = G.players[conn._slot]; if (!p || p.bot) return;
       p.inp.d = DIRS[m.d] ? m.d : null;
       if (m.c) p.inp.ping = m.c;
-      if (typeof m.x === 'number' && typeof m.y === 'number' && p.alive && G.phase === 'play') acceptPos(p, m.x, m.y);
+      if (typeof m.x === 'number' && typeof m.y === 'number' && p.alive && G.phase === 'play') acceptPos(p, m.x, m.y, m.c);
       if (m.b > p.inp.lastB){ p.inp.lastB = m.b; if (G.phase === 'play'){ p.want = true; p.wantAt = typeof m.bx === 'number' ? [m.bx, m.by] : null; } }
       if (m.f > p.inp.lastF){ p.inp.lastF = m.f; if (G.phase === 'play'){ if (p.inp.d) p.dir = p.inp.d; p.fire = true; } }
     }
@@ -1013,6 +1078,7 @@ function hostConn(conn){
   conn.on('error', () => dropConn(conn));
 }
 function dropConn(conn){
+  closeRtc(conn);
   if (conn.cid && NET.byId[conn.cid] === conn) delete NET.byId[conn.cid];
   if (!NET.conns.includes(conn)) return;
   NET.conns = NET.conns.filter(c => c !== conn);
@@ -1068,6 +1134,9 @@ async function joinRoom(code){
     let m; try { m = JSON.parse(txt); } catch(e){ return; }
     if (!m || (m.to && m.to !== NET.id)) return;
     if (m.t === 'bye'){ if (role === 'client'){ NET.connected = false; netClose(); role = null; view = null; menu(m.to ? 'Rozłączono z pokojem.' : 'Gospodarz zakończył grę.'); } return; }
+    if (m.t === 'sdp'){ guestRtc(m); return; }
+    if (m.t === 'ice'){ rtcSignal(NET.pc, m, NET.iceQ || (NET.iceQ = [])); return; }
+    if (m.t === 's' && dcOpen(NET.dc)) return;   // stan przychodzi już bezpośrednio
     clientMsg(m);
   });
   NET.host = { send(m){ pub('/up', Object.assign({}, m, {from:NET.id})); } };
@@ -1326,7 +1395,7 @@ function updHud(){
   const c = $('clock');
   if (!v){ c.textContent = '—'; c.className = ''; return; }
   const s = Math.max(0, Math.ceil(v.time));
-  c.textContent = v.sd ? '!!' : Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+  c.textContent = (v.sd ? '!!' : Math.floor(s/60) + ':' + String(s%60).padStart(2,'0')) + (role === 'client' ? (dcOpen(NET.dc) ? ' ⚡' : ' ☁') : role === 'host' && NET.conns.length ? (NET.conns.every(k => dcOpen(k.dc)) ? ' ⚡' : ' ☁') : '');
   c.className = v.sd ? 'sd' : '';
 }
 
