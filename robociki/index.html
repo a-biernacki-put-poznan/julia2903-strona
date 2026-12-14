@@ -1001,6 +1001,14 @@ const ICE = {iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.goo
 const dcOpen = dc => dc && dc.readyState === 'open';
 // diagnostyka: jakie adresy zebrała każda strona i w jakim stanie jest połączenie
 function candType(c){ const s2 = (c && (c.candidate || c)) + ''; const m = s2.match(/ typ (\w+)/); const t = m ? m[1] : '?'; return t === 'host' && /\.local /.test(s2) ? 'host(mdns)' : t; }
+function gathered(pc, ms){
+  return new Promise(res => {
+    if (pc.iceGatheringState === 'complete') return res();
+    const t = setTimeout(res, ms || 3000);
+    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete'){ clearTimeout(t); res(); } });
+  });
+}
+function sdpTypes(sdp){ const out = []; String(sdp || '').split('\n').forEach(l => { if (l.indexOf('a=candidate') === 0){ const t = candType(l); if (!out.includes(t)) out.push(t); } }); return out; }
 function watchPc(pc, info, onFail){
   info.state = 'łączenie'; info.lt = info.lt || []; info.rt = info.rt || [];
   pc.oniceconnectionstatechange = () => { info.state = pc.iceConnectionState; if (pc.iceConnectionState === 'failed' && onFail) onFail(); };
@@ -1010,18 +1018,21 @@ function watchPc(pc, info, onFail){
 function hostRtc(conn){
   if (!window.RTCPeerConnection || conn.pc) return;
   try {
-    const pc = new RTCPeerConnection(ICE); conn.pc = pc; conn.iceQ = [];
-    conn.rtc = conn.rtc || {tries:0}; conn.rtc.tries++; conn.rtc.lt = []; conn.rtc.rt = [];
+    const pc = new RTCPeerConnection(ICE); conn.pc = pc;
+    conn.rtc = conn.rtc || {tries:0}; conn.rtc.tries++; conn.rtc.lt = []; conn.rtc.rt = []; conn.rtc.note = '';
+    const gen = conn.gen = (conn.gen || 0) + 1;
     const dc = pc.createDataChannel('g', {ordered:true});
     dc.onopen = () => { conn.dc = dc; conn.rtc.state = 'connected'; };
     dc.onclose = () => { if (conn.dc === dc) conn.dc = null; };
     dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } m.from = conn.cid; conn.emit('data', m); };
-    pc.onicecandidate = e => { if (e.candidate) conn.send({t:'ice', c:e.candidate}); };
     watchPc(pc, conn.rtc, () => { if (conn.rtc.tries < 3) setTimeout(() => { if (conn.pc === pc && !dcOpen(conn.dc)){ closeRtc(conn); hostRtc(conn); } }, 800); });
-    // jeśli po 12 s nadal nic – spróbuj jeszcze raz
-    setTimeout(() => { if (conn.pc === pc && !dcOpen(conn.dc) && conn.rtc.tries < 3){ closeRtc(conn); hostRtc(conn); } }, 12000);
-    pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => conn.send({t:'sdp', d:pc.localDescription})).catch(() => {});
-  } catch(e){}
+    setTimeout(() => { if (conn.pc === pc && !dcOpen(conn.dc) && conn.rtc.tries < 3){ if (!conn.rtc.rt.length) conn.rtc.note = 'brak odpowiedzi drugiej strony'; closeRtc(conn); hostRtc(conn); } }, 12000);
+    pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => gathered(pc)).then(() => {
+      if (conn.pc !== pc) return;
+      conn.rtc.lt = sdpTypes(pc.localDescription.sdp);
+      conn.send({t:'sdp', d:{type:pc.localDescription.type, sdp:pc.localDescription.sdp}, g:gen});
+    }).catch(e => { conn.rtc.note = 'błąd: ' + (e && e.name || e); });
+  } catch(e){ if (conn.rtc) conn.rtc.note = 'błąd: ' + (e && e.name || e); }
 }
 function rtcSignal(pc, m, q, info){
   if (m.t === 'ice' && info){ info.rt = info.rt || []; const t = candType(m.c); if (!info.rt.includes(t)) info.rt.push(t); }
@@ -1069,7 +1080,10 @@ async function createRoom(){
     let conn = NET.byId[m.from];
     if (!conn){ if (m.t !== 'hello') return; conn = makeConn(m.from); NET.byId[m.from] = conn; hostConn(conn); }
     if (m.t === 'leave'){ conn.open = false; conn.emit('close'); return; }
-    if (m.t === 'sdp'){ if (conn.pc) conn.pc.setRemoteDescription(m.d).then(() => { (conn.iceQ || []).forEach(c => conn.pc && conn.pc.addIceCandidate(c).catch(() => {})); conn.iceQ = []; }).catch(() => {}); return; }
+    if (m.t === 'sdp'){
+      if (conn.pc && m.g === conn.gen){ conn.rtc.rt = sdpTypes(m.d && m.d.sdp); conn.pc.setRemoteDescription(m.d).catch(e => { conn.rtc.note = 'błąd odpowiedzi: ' + (e && e.name || e); }); }
+      return; }
+    if (m.t === 'rtcerr'){ if (conn.rtc) conn.rtc.note = 'telefon gościa: ' + String(m.e).slice(0, 80); return; }
     if (m.t === 'ice'){ rtcSignal(conn.pc, m, conn.iceQ || (conn.iceQ = []), conn.rtc); return; }
     conn.emit('data', m);
   });
@@ -1079,20 +1093,20 @@ async function createRoom(){
   lobby.code = code; showLobby();
 }
 function guestRtc(m){
-  if (!window.RTCPeerConnection) return;
-  closeRtc(NET); NET.iceQ = NET.iceQ || [];
+  NET.rtc = NET.rtc || {tries:0}; NET.rtc.tries++; NET.rtc.rt = sdpTypes(m.d && m.d.sdp); NET.rtc.lt = []; NET.rtc.note = '';
+  if (!window.RTCPeerConnection){ NET.rtc.note = 'przeglądarka bez WebRTC'; if (NET.host) NET.host.send({t:'rtcerr', e:'przeglądarka nie obsługuje połączeń bezpośrednich'}); return; }
+  closeRtc(NET);
   try {
     const pc = new RTCPeerConnection(ICE); NET.pc = pc;
-    NET.rtc = NET.rtc || {tries:0}; NET.rtc.tries++; NET.rtc.lt = []; NET.rtc.rt = [];
     pc.ondatachannel = e => { const dc = e.channel; dc.onopen = () => { NET.dc = dc; NET.rtc.state = 'connected'; }; dc.onclose = () => { if (NET.dc === dc) NET.dc = null; };
       dc.onmessage = ev => { let mm; try { mm = JSON.parse(ev.data); } catch(_){ return; } lastSnap = performance.now(); clientMsg(mm); }; };
-    pc.onicecandidate = e => { if (e.candidate && NET.host) NET.host.send({t:'ice', c:e.candidate}); };
     watchPc(pc, NET.rtc);
-    pc.setRemoteDescription(m.d).then(() => pc.createAnswer()).then(a => pc.setLocalDescription(a)).then(() => {
-      if (NET.host) NET.host.send({t:'sdp', d:pc.localDescription});
-      (NET.iceQ || []).forEach(c => pc.addIceCandidate(c).catch(() => {})); NET.iceQ = [];
-    }).catch(() => {});
-  } catch(e){}
+    pc.setRemoteDescription(m.d).then(() => pc.createAnswer()).then(a => pc.setLocalDescription(a)).then(() => gathered(pc)).then(() => {
+      if (NET.pc !== pc) return;
+      NET.rtc.lt = sdpTypes(pc.localDescription.sdp);
+      if (NET.host) NET.host.send({t:'sdp', d:{type:pc.localDescription.type, sdp:pc.localDescription.sdp}, g:m.g});
+    }).catch(e => { NET.rtc.note = 'błąd: ' + (e && e.name || e); if (NET.host) NET.host.send({t:'rtcerr', e:(e && (e.name + ' ' + e.message)) || String(e)}); });
+  } catch(e){ NET.rtc.note = 'błąd: ' + (e && e.name || e); if (NET.host) NET.host.send({t:'rtcerr', e:(e && (e.name + ' ' + e.message)) || String(e)}); }
 }
 function hostConn(conn){
   conn._seen = performance.now();
@@ -1425,7 +1439,7 @@ function rtcLine(name, r, open){
   if (!window.RTCPeerConnection) return '<p><b>' + esc(name) + ':</b> ta przeglądarka nie obsługuje połączeń bezpośrednich</p>';
   if (!r) return '<p><b>' + esc(name) + ':</b> jeszcze nie próbowano</p>';
   const lt = (r.lt || []).join(', ') || 'brak', rt = (r.rt || []).join(', ') || 'brak';
-  return '<p style="text-align:left"><b>' + esc(name) + ':</b> ' + (open ? 'połączone ⚡' : ST_PL[r.state] || r.state || '?') + ' (próba ' + (r.tries || 1) + ')<br><small>Twoje adresy: ' + lt + '<br>Adresy drugiej strony: ' + rt + '</small></p>';
+  return '<p style="text-align:left"><b>' + esc(name) + ':</b> ' + (open ? 'połączone ⚡' : ST_PL[r.state] || r.state || '?') + ' (próba ' + (r.tries || 1) + ')<br><small>Twoje adresy: ' + lt + '<br>Adresy drugiej strony: ' + rt + (r.note ? '<br>Uwaga: ' + esc(r.note) : '') + '</small></p>';
 }
 function showNetInfo(){
   if (!role || role === 'solo' || curScreen) return;
