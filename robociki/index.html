@@ -943,7 +943,9 @@ if (!touchy) document.body.classList.add('nopad');
 
 /* ================= sieć ================= */
 // Połączenie przez publiczny serwer MQTT (WebSocket) – działa w każdej sieci, także na danych komórkowych.
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+// Darmowe publiczne serwery MQTT – gospodarz wybiera ten, który odpowiada najszybciej
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const BROKER_N = ['EMQX', 'HiveMQ', 'Eclipse', 'Mosquitto'];
 const TOPIC = 'jb2903/robociki/v2/';
 const NET = { cli:null, conns:[], byId:{}, host:null, connected:false, id:'', code:'', pres:null };
 const rid = () => Math.random().toString(36).slice(2, 10);
@@ -962,14 +964,36 @@ function mqConnect(url){
   return new Promise((res, rej) => {
     let c; try { const MQ = window.mqtt && (window.mqtt.connect ? window.mqtt : window.mqtt.default); c = MQ.connect(url, {clientId:'rb_' + rid(), clean:true, connectTimeout:7000, reconnectPeriod:2000, keepalive:15}); } catch(e){ return rej(e); }
     let done = false;
-    c.on('error', () => {});
-    c.once('connect', () => { done = true; res(c); });
+    c.on('error', () => { if (!done){ done = true; try { c.end(true); } catch(e){} rej(new Error('error')); } });
+    c.once('connect', () => { if (done) return; done = true; res(c); });
     setTimeout(() => { if (!done){ try { c.end(true); } catch(e){} rej(new Error('timeout')); } }, 8000);
   });
 }
-async function connectAll(){
-  const rs = await Promise.allSettled(BROKERS.map(mqConnect));
-  return rs.map((r,i) => r.status === 'fulfilled' ? {url:BROKERS[i], c:r.value} : null).filter(Boolean);
+// łączy się ze wszystkimi naraz; nie czeka na maruderów dłużej niż 2,5 s po pierwszym sukcesie
+function connectAll(wait){
+  return new Promise(resolve => {
+    const out = [], n = BROKERS.length; let left = n, finished = false, cut = null;
+    const finish = () => { if (finished) return; finished = true; clearTimeout(cut); resolve(out.slice().sort((a,b) => a.i - b.i)); };
+    BROKERS.forEach((u,i) => mqConnect(u).then(c => {
+      if (finished){ try { c.end(true); } catch(e){} return; }
+      out.push({url:u, n:BROKER_N[i], c, i});
+      if (!cut) cut = setTimeout(finish, wait || 2500);
+    }).catch(() => {}).finally(() => { if (--left === 0) finish(); }));
+  });
+}
+// czas odpowiedzi serwera: wiadomość do samego siebie (mediana z 3 prób)
+function mqPing(c, tries){
+  return new Promise(res => {
+    const t = TOPIC + 'ping/' + rid(), out = []; let n = 0, sent = 0, timer = null;
+    const done = () => { c.removeListener('message', h); try { c.unsubscribe(t); } catch(e){} out.sort((a,b) => a-b); res(out.length ? out[out.length >> 1] : 9999); };
+    const next = () => { if (n >= (tries || 3)) return done(); sent = performance.now(); n++; try { c.publish(t, 'p', {qos:0}); } catch(e){ return done(); } clearTimeout(timer); timer = setTimeout(next, 1500); };
+    const h = (topic) => { if (topic !== t) return; out.push(performance.now() - sent); clearTimeout(timer); setTimeout(next, 30); };
+    c.on('message', h);
+    let started = false; const go = () => { if (!started){ started = true; next(); } };
+    try { c.subscribe(t, {qos:0}, go); } catch(e){ return res(9999); }
+    setTimeout(go, 400);
+    setTimeout(() => { if (n < 99){ n = 99; clearTimeout(timer); done(); } }, 3500);   // najdłużej 3,5 s
+  });
 }
 function scanHosts(c, filter, ms){
   return new Promise(res => {
@@ -996,6 +1020,7 @@ function netClose(){
   }
   if (NET.pres) clearInterval(NET.pres);
   NET.conns.forEach(closeRtc); closeRtc(NET); NET.iceQ = []; NET.rtc = null;
+  NET.broker = null;
   NET.cli = null; NET.conns = []; NET.byId = {}; NET.host = null; NET.connected = false; NET.pres = null;
 }
 // ---- połączenie bezpośrednie (WebRTC); serwer MQTT służy do zestawienia i jako zapas
@@ -1091,8 +1116,12 @@ async function createRoom(){
   const busy = new Set(); scans.forEach(f => Object.keys(f).forEach(k => busy.add(k)));
   const free = '123456789'.split('').filter(d => !busy.has(d));
   if (!free.length){ cl.forEach(x => x.c.end(true)); return failMenu('Wszystkie pokoje (1–9) są teraz zajęte. Spróbuj za chwilę.'); }
-  const code = rnd(free), c = cl[0].c;
-  cl.slice(1).forEach(x => x.c.end(true));
+  // wybierz najszybszy serwer
+  const pings = await Promise.all(cl.map(x => mqPing(x.c, 3)));
+  let bi = 0; pings.forEach((v,i) => { if (v < pings[bi]) bi = i; });
+  const code = rnd(free), c = cl[bi].c;
+  NET.broker = {n:cl[bi].n, rtt:Math.round(pings[bi]), all:cl.map((x,i) => x.n + ' ' + (pings[i] >= 9999 ? '—' : Math.round(pings[i]) + ' ms')).join(', ')};
+  cl.forEach((x,i) => { if (i !== bi) x.c.end(true); });
   if (role !== 'host'){ c.end(true); return; }
   NET.cli = c; NET.id = 'h' + rid(); NET.code = code; NET.connected = true;
   c.subscribe(TOPIC + code + '/up', {qos:1});
@@ -1203,7 +1232,7 @@ async function joinRoom(code){
   role = 'client'; lobby.code = code; mySlot = -1; view = null; G = null;
   showWait('Szukam pokoju ' + code + '…');
   try { await loadMqtt(); } catch(e){ role = null; return showJoin(e.message); }
-  const cl = await connectAll();
+  const cl = await connectAll(6000);
   if (role !== 'client'){ cl.forEach(x => x.c.end(true)); return; }
   if (!cl.length){ role = null; return showJoin('Nie udało się połączyć z serwerem gry. Sprawdź internet i spróbuj ponownie.'); }
   const scans = await Promise.all(cl.map(x => scanHosts(x.c, code, 2200)));
@@ -1211,6 +1240,8 @@ async function joinRoom(code){
   if (k < 0 || role !== 'client'){ cl.forEach(x => x.c.end(true)); if (role === 'client'){ role = null; showJoin('Nie ma teraz pokoju ' + code + '. Sprawdź cyfrę u osoby, która stworzyła pokój.'); } return; }
   cl.forEach((x,i) => { if (i !== k) x.c.end(true); });
   const c = cl[k].c, hostId = scans[k][code].id;
+  NET.broker = {n:cl[k].n, rtt:null};
+  mqPing(c, 3).then(v => { if (NET.broker) NET.broker.rtt = Math.round(v); });
   NET.cli = c; NET.id = 'c' + rid(); NET.code = code;
   c.subscribe([TOPIC + code + '/down', TOPIC + code + '/host'], {qos:1});
   c.on('message', (topic, payload) => {
@@ -1479,6 +1510,7 @@ function showNetInfo(){
   let h = '<h2>Połączenie</h2>';
   if (role === 'client') h += rtcLine('Z gospodarzem', NET.rtc, dcOpen(NET.dc));
   else NET.conns.forEach(c => { const nm = lobby.slots[c._slot] ? lobby.slots[c._slot].name : 'Gość'; h += rtcLine(nm, c.rtc, dcOpen(c.dc)); });
+  if (NET.broker) h += '<p style="text-align:left"><b>Serwer ☁:</b> ' + esc(NET.broker.n) + (NET.broker.rtt != null ? ' – odpowiedź ' + NET.broker.rtt + ' ms' : '') + (NET.broker.all ? '<br><small>Zmierzone: ' + esc(NET.broker.all) + '</small>' : '') + '</p>';
   h += '<p class="help">⚡ = bezpośrednio między urządzeniami (najpłynniej). ☁ = przez serwer pośredniczący.<br>„host” i „host(mdns)” to adresy w Twojej sieci, „srflx” to adres w internecie, „relay” to serwer przekazujący. Jeśli obie strony mają adresy, a połączenie się nie udaje, router zwykle blokuje połączenia między urządzeniami (np. Wi‑Fi dla gości albo „izolacja klientów”).</p><button class="btn gr" id="niOk">Zamknij</button>';
   open(h, 'netinfo'); $('niOk').onclick = () => closeOv();
 }
