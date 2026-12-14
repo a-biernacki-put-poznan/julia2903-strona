@@ -69,6 +69,7 @@ input.code{letter-spacing:.3em;text-transform:uppercase;font-size:24px}
 .chk{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:#c6d3ee;margin:6px 0}
 .chk input{width:20px;height:20px}
 .seg{display:flex;gap:6px;justify-content:center;margin:6px 0}
+#lTurn button small{font-size:10.5px;color:#8394b6;font-weight:700}
 #stabs{gap:4px}#stabs button{padding:8px 2px;font-size:12.5px}
 .seg button{flex:1;min-width:0;border:2px solid #3d4d6c;background:#0f1622;color:#c6d3ee;border-radius:10px;padding:8px;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer}
 .seg button.on{border-color:var(--acc);color:#fff;background:#1d3550}
@@ -1004,6 +1005,10 @@ const ICE = {iceServers:[
   {urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478','stun:stun.relay.metered.ca:80']},
   {urls:['turn:eu-central.relay.metered.ca:80','turn:eu-central.relay.metered.ca:80?transport=tcp','turn:eu-central.relay.metered.ca:443','turns:eu-central.relay.metered.ca:443?transport=tcp'], username:TURN_U, credential:TURN_P}
 ]};
+// wybór gospodarza: szybki serwer przekazujący (z limitem) czy tylko bezpośrednio + zwykły serwer
+let useTurn = ls.get('robo-turn', '1') === '1';
+const ICE_NOTURN = {iceServers:[ICE.iceServers[0]]};
+const iceCfg = t => t ? ICE : ICE_NOTURN;
 // czy wybrana droga idzie przez serwer przekazujący
 function checkRelay(pc, info){
   if (!pc || !pc.getStats) return;
@@ -1036,7 +1041,7 @@ function watchPc(pc, info, onFail){
 function hostRtc(conn){
   if (!window.RTCPeerConnection || conn.pc) return;
   try {
-    const pc = new RTCPeerConnection(ICE); conn.pc = pc;
+    const pc = new RTCPeerConnection(iceCfg(useTurn)); conn.pc = pc;
     conn.rtc = conn.rtc || {tries:0}; conn.rtc.tries++; conn.rtc.lt = []; conn.rtc.rt = []; conn.rtc.note = '';
     const gen = conn.gen = (conn.gen || 0) + 1;
     const dc = pc.createDataChannel('g', {ordered:true});
@@ -1048,7 +1053,7 @@ function hostRtc(conn){
     pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => gathered(pc)).then(() => {
       if (conn.pc !== pc) return;
       conn.rtc.lt = sdpTypes(pc.localDescription.sdp);
-      conn.send({t:'sdp', d:{type:pc.localDescription.type, sdp:pc.localDescription.sdp}, g:gen});
+      conn.send({t:'sdp', d:{type:pc.localDescription.type, sdp:pc.localDescription.sdp}, g:gen, tr:useTurn ? 1 : 0});
     }).catch(e => { conn.rtc.note = 'błąd: ' + (e && e.name || e); });
   } catch(e){ if (conn.rtc) conn.rtc.note = 'błąd: ' + (e && e.name || e); }
 }
@@ -1115,7 +1120,7 @@ function guestRtc(m){
   if (!window.RTCPeerConnection){ NET.rtc.note = 'przeglądarka bez WebRTC'; if (NET.host) NET.host.send({t:'rtcerr', e:'przeglądarka nie obsługuje połączeń bezpośrednich'}); return; }
   closeRtc(NET);
   try {
-    const pc = new RTCPeerConnection(ICE); NET.pc = pc;
+    const pc = new RTCPeerConnection(iceCfg(!!m.tr)); NET.pc = pc;
     pc.ondatachannel = e => { const dc = e.channel; dc.onopen = () => { NET.dc = dc; NET.rtc.state = 'connected'; setTimeout(() => checkRelay(pc, NET.rtc), 500); setTimeout(() => checkRelay(pc, NET.rtc), 4000); }; dc.onclose = () => { if (NET.dc === dc) NET.dc = null; };
       dc.onmessage = ev => { let mm; try { mm = JSON.parse(ev.data); } catch(_){ return; } lastSnap = performance.now(); clientMsg(mm); }; };
     watchPc(pc, NET.rtc);
@@ -1383,6 +1388,8 @@ function showLobby(status){
   if (host) h += pickers(true); else if (lobby.mode){ selMode = lobby.mode; selMap = lobby.map; selLvl = lobby.lvl || 2; h += pickers(false); }
   if (host){
     h += '<label class="chk"><input type="checkbox" id="lBots"' + (lobby.bots ? ' checked' : '') + '> Wolne miejsca zajmą roboty komputera</label>';
+    h += '<div class="lbl">Połączenie przez internet</div><div class="seg" id="lTurn"><button data-t="1"' + (useTurn ? ' class="on"' : '') + '>⚡ Szybki serwer<br><small>limit 500 MB/mies.</small></button><button data-t="0"' + (!useTurn ? ' class="on"' : '') + '>☁ Zwykły serwer<br><small>bez limitu, wolniej</small></button></div>' +
+      '<p class="help" style="margin-top:2px">Gra zawsze najpierw próbuje połączyć urządzenia bezpośrednio (bez limitu). Wybór dotyczy sytuacji, gdy sieć na to nie pozwala.</p>';
     const n = lobby.slots.filter(Boolean).length + (lobby.bots ? lobby.slots.filter(s => !s).length : 0);
     h += '<button class="btn g" id="lStart"' + (n < 2 || !lobby.code ? ' disabled' : '') + '>Start ▶</button>';
     h += '<p class="help">Gospodarz prowadzi grę – nie wychodź z tej karty w trakcie meczu.</p>';
@@ -1405,6 +1412,14 @@ function showLobby(status){
   bindPickers(() => { lobby.mode = selMode; lobby.map = selMap; broadcast(lobbyMsg()); });
   if (host){
     $('lBots').onchange = e => { lobby.bots = e.target.checked; lobbyChanged(); };
+    $('lTurn').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const v = b.dataset.t === '1'; if (v === useTurn) return;
+      useTurn = v; ls.set('robo-turn', v ? '1' : '0');
+      [...$('lTurn').children].forEach(x => x.classList.toggle('on', x === b)); sfx('pick');
+      // zestaw połączenia z gośćmi od nowa z nowym ustawieniem
+      NET.conns.forEach(c => { closeRtc(c); if (c.rtc) c.rtc.tries = 0; hostRtc(c); });
+    };
     $('lStart').onclick = () => hostStart();
     const sh = $('lShare');
     if (sh) sh.onclick = async () => {
