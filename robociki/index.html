@@ -393,7 +393,8 @@ function tick(dt){
   G.players.forEach(p => {
     if (!p.alive || p.inv > 0) return;
     const x = Math.round(p.x), y = Math.round(p.y);
-    const f = G.flames.find(f => f.x===x && f.y===y && f.t > .08);
+    // własny laser i miotacz ognia nie ranią strzelającego (bomby – tak)
+    const f = G.flames.find(f => f.x===x && f.y===y && f.t > .08 && !(f.gun && f.owner === p.slot));
     if (f){
       if (p.shield){ p.shield = 0; p.inv = 2; ev('shield', x, y); }
       else if (p.mount){ p.mount = null; p.inv = 2.2; ev('unmount', x, y); }
@@ -559,7 +560,7 @@ function shoot(p){
     const c = G.grid[idx(x,y)];
     if (c === '#') break;
     const o = las ? (dx ? 'Lh' : 'Lv') : (i === maxN ? (dx ? (dx>0?'R':'L') : (dy>0?'D':'U')) : (dx ? 'h' : 'v'));
-    G.flames.push({x, y, o: c === 'x' && !las ? 'x' : o, t: las ? .4 : .5, owner:own, col:p.col});
+    G.flames.push({x, y, o: c === 'x' && !las ? 'x' : o, t: las ? .4 : .5, owner:own, col:p.col, gun:1});
     if (G.mode === 'malowanie') G.paint[idx(x,y)] = own;
     if (c === 'x'){ breakCrate(x, y); if (!las) break; continue; }
     if (c === 'k'){ if (!las) break; continue; }
