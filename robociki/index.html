@@ -324,7 +324,7 @@ function startRound(){
   G.grid = makeGrid(G.theme); G.bombs = []; G.flames = []; G.burn = []; G.phase = 'count'; G.t = 3; G.time = MODES[G.mode].time;
   G.pts = [0,0,0,0]; G.paint = new Int8Array(COLS*ROWS).fill(-1); G.coinT = 2;
   if (G.mode === 'korona'){ const cx0 = 6, cy0 = 5; [[0,0]].concat(N4).forEach(([dx,dy]) => { if (G.grid[idx(cx0+dx,cy0+dy)] === 'x') G.grid[idx(cx0+dx,cy0+dy)] = '.'; }); G.grid[idx(cx0,cy0)] = 'W'; } G.sd = 0; G.sdT = 0; G.winner = -1;
-  G.players.forEach((p,i) => { Object.assign(p, {x:START[i][0], y:START[i][1], dir:'d', alive:p.active, bombs:1, range:2, speed:3.4, shield:0, inv:0, moving:0, deathT:0, want:false, fire:false, gun:null, ammo:0, gunCd:0, mount:null, crown:0, resp:0, face:i%2 ? -1 : 1}); p.inp.d = null; p.ai = {path:[],t:0,wait:.4+Math.random()*.5}; });
+  G.players.forEach((p,i) => { p.remote = 0; Object.assign(p, {x:START[i][0], y:START[i][1], dir:'d', alive:p.active, bombs:1, range:2, speed:3.4, shield:0, inv:0, moving:0, deathT:0, want:false, fire:false, gun:null, ammo:0, gunCd:0, mount:null, crown:0, resp:0, face:i%2 ? -1 : 1}); p.inp.d = null; p.ai = {path:[],t:0,wait:.4+Math.random()*.5}; });
   ev('start');
 }
 function ev(k, x, y, s){ G.ev.push(k + (x!=null ? ','+x+','+y : '') + (s!=null ? ','+s : '')); }
@@ -360,7 +360,10 @@ function tick(dt){
     if (p.inv > 0) p.inv -= dt;
     const d = p.inp.d;
     p.moving = 0;
-    if (d){ p.dir = d; if (d === 'l') p.face = -1; if (d === 'r') p.face = 1; const ox = p.x, oy = p.y; move(G, p, d, eff(p)*dt); p.moving = (ox!==p.x||oy!==p.y) ? 1 : 0; }
+    const remote = !p.bot && p.remote && performance.now() - p.remote < 1500;
+    if (d){ p.dir = d; if (d === 'l') p.face = -1; if (d === 'r') p.face = 1; }
+    if (remote){ if (!d) p.moving = 0; }
+    else if (d){ const ox = p.x, oy = p.y; move(G, p, d, eff(p)*dt); p.moving = (ox!==p.x||oy!==p.y) ? 1 : 0; }
     if (p.want){ p.want = false; placeBomb(p); }
     if (p.gunCd > 0) p.gunCd -= dt;
     if (p.fire){ p.fire = false; shoot(p); }
@@ -432,6 +435,7 @@ function dropAt(x, y, ch){
 function respawn(p){
   const [x,y] = START[p.slot];
   if (G.grid[idx(x,y)] === 'x' || G.grid[idx(x,y)] === 'k') G.grid[idx(x,y)] = '.';
+  p.remote = 0; p.rej = (p.rej || 0) + 1;
   Object.assign(p, {x, y, alive:true, inv:2.5, mount:null, shield:0, deathT:0, moving:0, crown:0, dir:'d'});
   p.ai = {path:[], t:0, wait:.25};
   ev('spawn', x, y, p.slot);
@@ -442,6 +446,17 @@ function endTimed(){
   const tops = G.players.filter((p,i) => p.active && Math.floor(G.pts[i]) === Math.floor(best));
   G.winner = tops.length === 1 ? tops[0].slot : -1;
   ev('end');
+}
+// Pozycja zgłoszona przez telefon gościa: przyjmujemy, jeśli jest możliwa (bez ścian, bez teleportów).
+function acceptPos(p, x, y){
+  const cx = Math.round(x), cy = Math.round(y), c = G.grid[idx(cx, cy)];
+  const far = Math.hypot(x - p.x, y - p.y) > eff(p)*1.2 + 1.2;
+  const wall = c === undefined || c === '#' || c === 'x' || c === 'k';
+  const bombHere = G.bombs.some(b => b.x === cx && b.y === cy && !(Math.abs(b.x - p.x) < .98 && Math.abs(b.y - p.y) < .98));
+  p.remote = performance.now();
+  if (far || wall || bombHere){ p.rej = (p.rej || 0) + 1; return; }
+  p.moving = (Math.abs(x - p.x) + Math.abs(y - p.y)) > .001 ? 1 : 0;
+  p.x = x; p.y = y;
 }
 function placeBomb(p){
   const x = Math.round(p.x), y = Math.round(p.y);
@@ -646,15 +661,22 @@ function hostView(){
 }
 // Stan wysyłany przez sieć. Rzeczy rzadko zmienne (imiona, kolory, stroje, plansza, malowanie)
 // idą tylko gdy się zmienią albo co ~1 s, żeby paczki były małe i szybkie.
-const NETS = { n:0, g:'', pa:'', meta:'' };
+const NETS = { n:0, g:'', pa:'', meta:'', fid:0, fsent:0, kid:0, ksent:0, last:0 };
 function snapshot(full){
   const r = v => Math.round(v*100)/100;
   NETS.n++;
   const every = full || NETS.n % 15 === 0;
+  if (G.evq && G.evq.length){ G.ev = G.evq.concat(G.ev); G.evq = []; }
   const m = { t:'s', ts:Math.round(performance.now()), ph:G.phase, tt:r(G.t), tm:r(G.time), sd:G.sd, sc:G.scores, w:G.winner, ch:G.champ, rd:G.round, pt:G.pts.map(v => Math.floor(v)),
     pk: G.players.map(p => p.inp.ping || 0),
-    P: G.players.map(p => [r(p.x), r(p.y), DLIST.indexOf(p.dir), p.alive?1:0, p.shield, p.inv>0?1:0, p.moving, r(p.deathT), p.bombs, p.range, r(eff(p)), p.face, p.mount||'', p.crown?1:0, r(p.resp), p.gun||'', p.ammo, p.kills]),
-    B: G.bombs.map(b => [b.x, b.y, r(b.t), b.owner]), F: G.flames.map(f => [f.x, f.y, f.o, r(f.t), f.col == null ? -1 : f.col]), K: G.burn.map(b => [b.x, b.y, r(b.t)]), ev: G.ev };
+    rj: G.players.map(p => p.rej || 0),
+    P: G.players.map(p => [Math.round(p.x*50)/50, Math.round(p.y*50)/50, DLIST.indexOf(p.dir), p.alive?1:0, p.shield, p.inv>0?1:0, p.moving, r(p.deathT), p.bombs, p.range, r(eff(p)), p.face, p.mount||'', p.crown?1:0, r(p.resp), p.gun||'', p.ammo, p.kills]),
+    B: G.bombs.map(b => [b.x, b.y, Math.round(b.t*10)/10, b.owner]), ev: G.ev };
+  G.flames.forEach(f => { if (!f.nid) f.nid = ++NETS.fid; }); G.burn.forEach(b => { if (!b.nid) b.nid = ++NETS.kid; });
+  const nf = G.flames.filter(f => full || f.nid > NETS.fsent), nk = G.burn.filter(b => full || b.nid > NETS.ksent);
+  if (nf.length) m.F = nf.map(f => [f.x, f.y, f.o, Math.round(f.t*10)/10, f.col == null ? -1 : f.col]);
+  if (nk.length) m.K = nk.map(b => [b.x, b.y, Math.round(b.t*10)/10]);
+  NETS.fsent = NETS.fid; NETS.ksent = NETS.kid;
   const g = G.grid.join('');
   if (every || g !== NETS.g){ m.g = g; NETS.g = g; }
   const pa = G.mode === 'malowanie' ? Array.from(G.paint, v => v < 0 ? '.' : v).join('') : '';
@@ -664,7 +686,7 @@ function snapshot(full){
   return m;
 }
 // ---- klient: bufor do płynnej interpolacji innych graczy
-const CL = { meta:null, grid:null, paint:null, buf:[], clk:null, jit:120, rtt:200, lastPk:0, srvPrev:null, still:0, ghosts:[] };
+const CL = { flames:[], burn:[], meta:null, grid:null, paint:null, buf:[], clk:null, jit:120, rtt:200, lastPk:0, srvPrev:null, still:0, ghosts:[] };
 const INTERP = 110;
 function applySnap(m){
   const prev = view, now = performance.now();
@@ -679,12 +701,16 @@ function applySnap(m){
   CL.jit = Math.max(CL.jit * .997, off - CL.clk);
   if (CL.buf.length && m.ts < CL.buf[CL.buf.length-1].ts - 2000) CL.buf = [];
   if (!CL.buf.length || m.ts > CL.buf[CL.buf.length-1].ts){ CL.buf.push({ts:m.ts, P:m.P.map(a => [a[0], a[1], a[3]])}); if (CL.buf.length > 24) CL.buf.shift(); }
+  if (m.rj) CL.rej = m.rj[mySlot];
   // ping
   const pk = m.pk && m.pk[mySlot];
   if (pk && pk !== CL.lastPk){ CL.lastPk = pk; const smp = now - pk; if (smp > 0 && smp < 3000) CL.rtt = CL.rtt*.8 + smp*.2; }
+  if (prev && prev.round !== m.rd){ CL.flames = []; CL.burn = []; }
+  if (m.F) m.F.forEach(a => CL.flames.push({x:a[0], y:a[1], o:a[2], t:a[3], col: a[4] < 0 ? null : a[4]}));
+  if (m.K) m.K.forEach(a => CL.burn.push({x:a[0], y:a[1], t:a[2]}));
   const [md, th, pm] = CL.meta;
   const v = { mode:md, theme:th, pts:m.pt, paint:CL.paint, grid:CL.grid.slice(), phase:m.ph, t:m.tt, time:m.tm, sd:m.sd, scores:m.sc, winner:m.w, champ:m.ch, round:m.rd,
-    sbombs: m.B.map(a => ({x:a[0], y:a[1], t:a[2], owner:a[3]})), flames: m.F.map(a => ({x:a[0], y:a[1], o:a[2], t:a[3], col: a[4] < 0 ? null : a[4]})), burn: m.K.map(a => ({x:a[0], y:a[1], t:a[2]})),
+    sbombs: m.B.map(a => ({x:a[0], y:a[1], t:a[2], owner:a[3]})), flames: CL.flames, burn: CL.burn,
     players: m.P.map((a,i) => {
       const o = prev && prev.players[i], mt = pm[i] || ['',1,0,'',0];
       return { sx:a[0], sy:a[1], x: o ? o.x : a[0], y: o ? o.y : a[1],
@@ -703,7 +729,7 @@ function applySnap(m){
 }
 function interpOthers(){
   const B = CL.buf; if (!B.length || CL.clk == null) return;
-  const rt = performance.now() - CL.clk - Math.max(70, Math.min(450, CL.jit + 40));
+  const rt = performance.now() - CL.clk - Math.max(150, Math.min(550, CL.jit + 130));
   let a = B[0], b = B[B.length-1];
   for (let i=B.length-1;i>0;i--) if (B[i-1].ts <= rt){ a = B[i-1]; b = B[i]; break; }
   const k = b.ts > a.ts ? Math.max(0, Math.min(1, (rt - a.ts)/(b.ts - a.ts))) : 1;
@@ -726,7 +752,9 @@ function simLoop(){
   const evs = G.ev;
   if (role === 'host'){
     sendT -= dt;
-    if (sendT <= 0 || evs.length){ sendT = .05; broadcast(snapshot()); }
+    const nowS = performance.now();
+    if (sendT <= 0 || (evs.length && nowS - NETS.last > 50)){ sendT = .1; NETS.last = nowS; broadcast(snapshot()); }
+    else if (evs.length){ (G.evq = G.evq || []).push(...evs); }
   }
   evs.forEach(playEv); G.ev = [];
 }
@@ -740,19 +768,12 @@ function clientPredict(dt){
   if (!view) return;
   const me = view.players[mySlot]; if (!me) return;
   if (!me.alive || view.phase !== 'play'){ pred = null; return; }
-  if (!pred) pred = {x:me.sx, y:me.sy};
+  if (!pred){ pred = {x:me.sx, y:me.sy}; CL.rejSeen = CL.rej; }
   const d = input.d;
   if (d){ const P = {x:pred.x, y:pred.y}; move(view, P, d, me.speed*dt); pred.x = P.x; pred.y = P.y; me.dir = d; me.moving = 1; if (d === 'l') me.face = -1; if (d === 'r') me.face = 1; }
-  const ex = me.sx - pred.x, ey = me.sy - pred.y, e = Math.hypot(ex,ey);
-  // serwer widzi mnie z opóźnieniem – dopuszczalny odstęp zależy od pingu i szybkości
-  const lag = me.speed * (CL.rtt/1000 + .08);
-  if (e > lag + 1.2){ pred.x = me.sx; pred.y = me.sy; }
-  else if (d){
-    // korekta tylko w poprzek ruchu, delikatnie
-    const [dx, dy] = DIRS[d], k = Math.min(1, dt*3);
-    if (dx && Math.abs(ey) > .35) pred.y += ey*k;
-    if (dy && Math.abs(ex) > .35) pred.x += ex*k;
-  } else if (CL.still >= 2){ const k = Math.min(1, dt*7); pred.x += ex*k; pred.y += ey*k; }
+  // Telefon gościa decyduje o pozycji własnego robota. Cofamy go tylko, gdy gospodarz
+  // odrzucił ruch (np. przez bombę, której tu jeszcze nie widać) albo robot się odrodził.
+  if (CL.rejSeen !== CL.rej){ CL.rejSeen = CL.rej; pred.x = me.sx; pred.y = me.sy; }
   me.x = pred.x; me.y = pred.y;
 }
 function render(now){
@@ -761,6 +782,8 @@ function render(now){
     clientPredict(dt);
     interpOthers();
     view.bombs.forEach(b => b.t -= dt);
+    CL.flames.forEach(f => f.t -= dt); CL.flames = CL.flames.filter(f => f.t > 0); view.flames = CL.flames;
+    CL.burn.forEach(b => b.t -= dt); CL.burn = CL.burn.filter(b => b.t > 0); view.burn = CL.burn;
   } else if (G) view = hostView();
   draw(dt);
   updHud(); bombTimer();
@@ -900,8 +923,10 @@ function netClose(){
 }
 function broadcast(m){ if (role === 'host' && NET.cli) pub('/down', m); }
 let inLast = 0;
-function sendInput(){ if (role === 'client' && NET.host){ try { NET.host.send({t:'in', d:input.d, b:input.bseq, f:input.fseq, c:Math.round(performance.now())}); } catch(e){} inLast = performance.now(); } }
-setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (view && view.phase !== 'match' ? 150 : 2000)) sendInput(); }, 150);
+function sendInput(){ if (role === 'client' && NET.host){ try { const mm = {t:'in', d:input.d, b:input.bseq, f:input.fseq, c:Math.round(performance.now())};
+    if (pred && view && view.phase === 'play'){ mm.x = Math.round(pred.x*100)/100; mm.y = Math.round(pred.y*100)/100; }
+    NET.host.send(mm); } catch(e){} inLast = performance.now(); } }
+setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (input.d ? 90 : view && view.phase !== 'match' ? 200 : 2000)) sendInput(); }, 50);
 
 async function createRoom(){
   netClose();
@@ -955,6 +980,7 @@ function hostConn(conn){
       const p = G.players[conn._slot]; if (!p || p.bot) return;
       p.inp.d = DIRS[m.d] ? m.d : null;
       if (m.c) p.inp.ping = m.c;
+      if (typeof m.x === 'number' && typeof m.y === 'number' && p.alive && G.phase === 'play') acceptPos(p, m.x, m.y);
       if (m.b > p.inp.lastB){ p.inp.lastB = m.b; if (G.phase === 'play') p.want = true; }
       if (m.f > p.inp.lastF){ p.inp.lastF = m.f; if (G.phase === 'play'){ if (p.inp.d) p.dir = p.inp.d; p.fire = true; } }
     }
@@ -977,7 +1003,11 @@ let lastSnap = 0;
 setInterval(() => {
   const now = performance.now();
   if (role === 'host') NET.conns.slice().forEach(c => { if (now - c._seen > 6000) { try { c.close(); } catch(e){} dropConn(c); } });
-  if (role === 'client' && NET.connected && view && view.phase !== 'match' && now - lastSnap > 7000){ netClose(); role = null; view = null; menu('Utracono połączenie z gospodarzem.'); }
+  if (role === 'client' && NET.connected && view && view.phase !== 'match'){
+    const gap = now - lastSnap;
+    if (gap > 20000){ netClose(); role = null; view = null; menu('Utracono połączenie z gospodarzem.'); }
+    else if (gap > 2500 && !curScreen) toast('Słabe połączenie… czekam na gospodarza');
+  }
 }, 1000);
 function lobbyMsg(){ return {t:'lobby', mode:selMode, map:selMap, lvl:selLvl, code:lobby.code, bots:lobby.bots, slots:lobby.slots.map(s => s && {name:s.name, bot:!!s.bot, col:s.col, wear:s.wear||''})}; }
 function colFree(c, slot){ return c >= 0 && c < 8 && !lobby.slots.some((s,i) => s && i !== slot && s.col === c); }
@@ -989,7 +1019,7 @@ async function joinRoom(code){
   code = String(code || '').replace(/\D/g, '').slice(0, 1);
   if (!/^[1-9]$/.test(code)) return showJoin('Kod pokoju to jedna cyfra od 1 do 9.');
   netClose();
-  CL.meta = null; CL.grid = null; CL.buf = []; CL.clk = null; CL.jit = 120; CL.ghosts = [];
+  CL.meta = null; CL.grid = null; CL.buf = []; CL.clk = null; CL.jit = 120; CL.ghosts = []; CL.flames = []; CL.burn = [];
   role = 'client'; lobby.code = code; mySlot = -1; view = null; G = null;
   showWait('Szukam pokoju ' + code + '…');
   try { await loadMqtt(); } catch(e){ role = null; return showJoin(e.message); }
