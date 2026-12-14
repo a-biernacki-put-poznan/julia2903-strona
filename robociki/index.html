@@ -823,7 +823,8 @@ function simLoop(){
     sendT -= dt;
     const nowS = performance.now();
     const direct = NET.conns.length && NET.conns.every(k => dcOpen(k.dc));
-    if (sendT <= 0 || (evs.length && nowS - NETS.last > 35)){ sendT = direct ? .033 : .1; NETS.last = nowS; broadcast(snapshot()); }
+    const relayed = NET.conns.some(k => k.rtc && k.rtc.relay);
+    if (sendT <= 0 || (evs.length && nowS - NETS.last > 35)){ sendT = direct ? (relayed ? .066 : .033) : .1; NETS.last = nowS; broadcast(snapshot()); }
     else if (evs.length){ (G.evq = G.evq || []).push(...evs); }
   }
   evs.forEach(playEv); G.ev = [];
@@ -997,7 +998,24 @@ function netClose(){
   NET.cli = null; NET.conns = []; NET.byId = {}; NET.host = null; NET.connected = false; NET.pres = null;
 }
 // ---- połączenie bezpośrednie (WebRTC); serwer MQTT służy do zestawienia i jako zapas
-const ICE = {iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+// STUN + serwer przekazujący (TURN, Metered – darmowy plan, 500 MB/mies., po limicie po prostu przestaje działać)
+const TURN_U = 'be6bdce7dc4c9c9017e8dae3', TURN_P = 'cHLX75E/tejNguKC';
+const ICE = {iceServers:[
+  {urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478','stun:stun.relay.metered.ca:80']},
+  {urls:['turn:eu-central.relay.metered.ca:80','turn:eu-central.relay.metered.ca:80?transport=tcp','turn:eu-central.relay.metered.ca:443','turns:eu-central.relay.metered.ca:443?transport=tcp'], username:TURN_U, credential:TURN_P}
+]};
+// czy wybrana droga idzie przez serwer przekazujący
+function checkRelay(pc, info){
+  if (!pc || !pc.getStats) return;
+  pc.getStats().then(st => {
+    let pair = null; const c = {};
+    st.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); if (r.type === 'local-candidate' || r.type === 'remote-candidate') c[r.id] = r; });
+    if (!pair) st.forEach(r => { if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) pair = r; });
+    if (!pair) return;
+    const lc = c[pair.localCandidateId], rc = c[pair.remoteCandidateId];
+    info.relay = !!((lc && lc.candidateType === 'relay') || (rc && rc.candidateType === 'relay'));
+  }).catch(() => {});
+}
 const dcOpen = dc => dc && dc.readyState === 'open';
 // diagnostyka: jakie adresy zebrała każda strona i w jakim stanie jest połączenie
 function candType(c){ const s2 = (c && (c.candidate || c)) + ''; const m = s2.match(/ typ (\w+)/); const t = m ? m[1] : '?'; return t === 'host' && /\.local /.test(s2) ? 'host(mdns)' : t; }
@@ -1022,7 +1040,7 @@ function hostRtc(conn){
     conn.rtc = conn.rtc || {tries:0}; conn.rtc.tries++; conn.rtc.lt = []; conn.rtc.rt = []; conn.rtc.note = '';
     const gen = conn.gen = (conn.gen || 0) + 1;
     const dc = pc.createDataChannel('g', {ordered:true});
-    dc.onopen = () => { conn.dc = dc; conn.rtc.state = 'connected'; };
+    dc.onopen = () => { conn.dc = dc; conn.rtc.state = 'connected'; setTimeout(() => checkRelay(pc, conn.rtc), 500); setTimeout(() => checkRelay(pc, conn.rtc), 4000); };
     dc.onclose = () => { if (conn.dc === dc) conn.dc = null; };
     dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } m.from = conn.cid; conn.emit('data', m); };
     watchPc(pc, conn.rtc, () => { if (conn.rtc.tries < 3) setTimeout(() => { if (conn.pc === pc && !dcOpen(conn.dc)){ closeRtc(conn); hostRtc(conn); } }, 800); });
@@ -1053,7 +1071,7 @@ let inLast = 0;
 function sendInput(){ if (role === 'client' && NET.host){ try { const mm = {t:'in', d:input.d, b:input.bseq, bx:input.bx, by:input.by, f:input.fseq, c:Math.round(performance.now())};
     if (pred && view && view.phase === 'play'){ mm.x = Math.round(pred.x*100)/100; mm.y = Math.round(pred.y*100)/100; }
     if (dcOpen(NET.dc)) NET.dc.send(JSON.stringify(mm)); else NET.host.send(mm); } catch(e){} inLast = performance.now(); } }
-setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (input.d ? (dcOpen(NET.dc) ? 33 : 50) : view && view.phase !== 'match' ? 200 : 2000)) sendInput(); }, 16);
+setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (input.d ? (dcOpen(NET.dc) ? (NET.rtc && NET.rtc.relay ? 50 : 33) : 50) : view && view.phase !== 'match' ? 200 : 2000)) sendInput(); }, 16);
 
 async function createRoom(){
   netClose();
@@ -1098,7 +1116,7 @@ function guestRtc(m){
   closeRtc(NET);
   try {
     const pc = new RTCPeerConnection(ICE); NET.pc = pc;
-    pc.ondatachannel = e => { const dc = e.channel; dc.onopen = () => { NET.dc = dc; NET.rtc.state = 'connected'; }; dc.onclose = () => { if (NET.dc === dc) NET.dc = null; };
+    pc.ondatachannel = e => { const dc = e.channel; dc.onopen = () => { NET.dc = dc; NET.rtc.state = 'connected'; setTimeout(() => checkRelay(pc, NET.rtc), 500); setTimeout(() => checkRelay(pc, NET.rtc), 4000); }; dc.onclose = () => { if (NET.dc === dc) NET.dc = null; };
       dc.onmessage = ev => { let mm; try { mm = JSON.parse(ev.data); } catch(_){ return; } lastSnap = performance.now(); clientMsg(mm); }; };
     watchPc(pc, NET.rtc);
     pc.setRemoteDescription(m.d).then(() => pc.createAnswer()).then(a => pc.setLocalDescription(a)).then(() => gathered(pc)).then(() => {
@@ -1439,14 +1457,14 @@ function rtcLine(name, r, open){
   if (!window.RTCPeerConnection) return '<p><b>' + esc(name) + ':</b> ta przeglądarka nie obsługuje połączeń bezpośrednich</p>';
   if (!r) return '<p><b>' + esc(name) + ':</b> jeszcze nie próbowano</p>';
   const lt = (r.lt || []).join(', ') || 'brak', rt = (r.rt || []).join(', ') || 'brak';
-  return '<p style="text-align:left"><b>' + esc(name) + ':</b> ' + (open ? 'połączone ⚡' : ST_PL[r.state] || r.state || '?') + ' (próba ' + (r.tries || 1) + ')<br><small>Twoje adresy: ' + lt + '<br>Adresy drugiej strony: ' + rt + (r.note ? '<br>Uwaga: ' + esc(r.note) : '') + '</small></p>';
+  return '<p style="text-align:left"><b>' + esc(name) + ':</b> ' + (open ? (r.relay ? 'połączone ⚡ przez serwer przekazujący' : 'połączone ⚡ bezpośrednio') : ST_PL[r.state] || r.state || '?') + ' (próba ' + (r.tries || 1) + ')<br><small>Twoje adresy: ' + lt + '<br>Adresy drugiej strony: ' + rt + (r.note ? '<br>Uwaga: ' + esc(r.note) : '') + '</small></p>';
 }
 function showNetInfo(){
   if (!role || role === 'solo' || curScreen) return;
   let h = '<h2>Połączenie</h2>';
   if (role === 'client') h += rtcLine('Z gospodarzem', NET.rtc, dcOpen(NET.dc));
   else NET.conns.forEach(c => { const nm = lobby.slots[c._slot] ? lobby.slots[c._slot].name : 'Gość'; h += rtcLine(nm, c.rtc, dcOpen(c.dc)); });
-  h += '<p class="help">⚡ = bezpośrednio między urządzeniami (najpłynniej). ☁ = przez serwer pośredniczący.<br>„host” i „host(mdns)” to adresy w Twojej sieci, „srflx” to adres w internecie. Jeśli obie strony mają adresy, a połączenie się nie udaje, router zwykle blokuje połączenia między urządzeniami (np. Wi‑Fi dla gości albo „izolacja klientów”).</p><button class="btn gr" id="niOk">Zamknij</button>';
+  h += '<p class="help">⚡ = bezpośrednio między urządzeniami (najpłynniej). ☁ = przez serwer pośredniczący.<br>„host” i „host(mdns)” to adresy w Twojej sieci, „srflx” to adres w internecie, „relay” to serwer przekazujący. Jeśli obie strony mają adresy, a połączenie się nie udaje, router zwykle blokuje połączenia między urządzeniami (np. Wi‑Fi dla gości albo „izolacja klientów”).</p><button class="btn gr" id="niOk">Zamknij</button>';
   open(h, 'netinfo'); $('niOk').onclick = () => closeOv();
 }
 $('clock').onclick = showNetInfo; $('clock').style.cursor = 'pointer';
