@@ -473,7 +473,7 @@ function netEst(st, off, t){
   st.lastT = t;
   const q = st.samp.slice().sort((a,b) => a-b), g = (st.gaps || [100]).slice().sort((a,b) => a-b);
   st.jit = q[Math.floor(q.length*.8)] || 0; st.gap = g[g.length >> 1] || 100;
-  st.delay = Math.max(30, Math.min(400, st.jit + st.gap*.5 + 10));
+  st.delay = Math.max(45, Math.min(400, st.jit + st.gap*.62 + 15));
 }
 // interpolacja z krótką ekstrapolacją (gdy brakuje świeższej paczki, robot jedzie dalej max 120 ms)
 function sampleBuf(B, rt, getT, getXY){
@@ -482,7 +482,7 @@ function sampleBuf(B, rt, getT, getXY){
     if (n < 2) return getXY(last);
     const prv = B[n-2], dt = getT(last) - getT(prv), [x1,y1] = getXY(last), [x0,y0] = getXY(prv);
     if (dt <= 0 || Math.hypot(x1-x0, y1-y0) > 1.6) return [x1, y1];
-    const e = Math.min(120, rt - getT(last)) / dt;
+    const e = Math.min(70, rt - getT(last)) / dt;
     return [x1 + (x1-x0)*e, y1 + (y1-y0)*e];
   }
   let a = B[0], b = last;
@@ -491,6 +491,18 @@ function sampleBuf(B, rt, getT, getXY){
   if (Math.hypot(bx-ax, by-ay) > 1.6) return [bx, by];
   const k = getT(b) > getT(a) ? Math.max(0, Math.min(1, (rt - getT(a))/(getT(b) - getT(a)))) : 1;
   return [ax + (bx-ax)*k, ay + (by-ay)*k];
+}
+// Miękkie wygładzenie wyświetlanej pozycji innych graczy (bez skoków przy poprawkach)
+const SHOW = [];
+function smoothShow(players, dt, skip){
+  players.forEach((p,i) => {
+    if (i === skip) return;
+    const s = SHOW[i];
+    if (!s || !p.alive || Math.hypot(p.x - s.x, p.y - s.y) > 1.5){ SHOW[i] = {x:p.x, y:p.y}; return; }
+    const k = Math.min(1, dt*30);
+    s.x += (p.x - s.x)*k; s.y += (p.y - s.y)*k;
+    p.x = s.x; p.y = s.y;
+  });
 }
 function drawPos(p){
   const B = p.nbuf, st = p.nst;
@@ -839,11 +851,11 @@ function render(now){
   const dt = Math.min(.1, (now - (render.l||now))/1000); render.l = now;
   if (role === 'client' && view){
     clientPredict(dt);
-    interpOthers();
+    interpOthers(); smoothShow(view.players, dt, mySlot);
     view.bombs.forEach(b => b.t -= dt);
     CL.flames.forEach(f => f.t -= dt); CL.flames = CL.flames.filter(f => f.t > 0); view.flames = CL.flames;
     CL.burn.forEach(b => b.t -= dt); CL.burn = CL.burn.filter(b => b.t > 0); view.burn = CL.burn;
-  } else if (G) view = hostView();
+  } else if (G){ view = hostView(); if (role === 'host') smoothShow(view.players, dt, mySlot); }
   draw(dt);
   updHud(); bombTimer();
   requestAnimationFrame(render);
@@ -1103,9 +1115,16 @@ function dropConn(conn){
   NET.conns = NET.conns.filter(c => c !== conn);
   const s = conn._slot; if (s == null) return;
   const nm = lobby.slots[s] && lobby.slots[s].name;
-  if (G && G.phase !== 'match'){ const p = G.players[s]; p.bot = true; p.conn = null; p.name = nm + ' 🤖'; lobby.slots[s] = {name:nm + ' 🤖', bot:true}; }
-  else lobby.slots[s] = null;
-  toast((nm || 'Gracz') + ' rozłączył(a) się');
+  if (G && G.phase !== 'match'){
+    const p = G.players[s];
+    if (p.crown){ p.crown = 0; dropAt(Math.round(p.x), Math.round(p.y), 'W'); }
+    Object.assign(p, {active:false, alive:false, deathT:99, bot:false, conn:null, remote:0, mount:null, gun:null});
+    p.inp.d = null;
+    const left = G.players.filter(q => q.active);
+    if (left.length <= 1 && G.phase !== 'match'){ G.phase = 'match'; G.champ = left.length ? left[0].slot : -1; if (G.champ >= 0 && !MODES[G.mode].resp) G.scores[G.champ] = Math.max(G.scores[G.champ], WIN); ev('champ', null, null, G.champ); onMatchEnd(); }
+  }
+  lobby.slots[s] = null;
+  toast((nm || 'Gracz') + ' opuścił(a) grę');
   lobbyChanged();
 }
 let lastSnap = 0;
