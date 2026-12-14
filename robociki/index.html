@@ -69,8 +69,6 @@ input.code{letter-spacing:.3em;text-transform:uppercase;font-size:24px}
 .chk{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:#c6d3ee;margin:6px 0}
 .chk input{width:20px;height:20px}
 .seg{display:flex;gap:6px;justify-content:center;margin:6px 0}
-.tuse{margin:6px 0 0}.tuse small{display:block;color:#9fb1d4;font-size:11.5px;margin-top:3px;font-weight:700}
-.tbar{height:8px;border-radius:5px;background:#0f1622;border:1px solid #33415c;overflow:hidden}.tbar i{display:block;height:100%}
 #lTurn button small{font-size:10.5px;color:#8394b6;font-weight:700}
 #stabs{gap:4px}#stabs button{padding:8px 2px;font-size:12.5px}
 .seg button{flex:1;min-width:0;border:2px solid #3d4d6c;background:#0f1622;color:#c6d3ee;border-radius:10px;padding:8px;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer}
@@ -1011,33 +1009,6 @@ const ICE = {iceServers:[
 let useTurn = ls.get('robo-turn', '1') === '1';
 const ICE_NOTURN = {iceServers:[ICE.iceServers[0]]};
 const iceCfg = t => t ? ICE : ICE_NOTURN;
-// Szacunek zużycia limitu serwera przekazującego (liczony na tym urządzeniu, miesięcznie)
-const TURN_LIMIT_MB = 500;
-function turnUse(){ const m = new Date().toISOString().slice(0,7); let d; try { d = JSON.parse(ls.get('robo-turn-use', '')); } catch(e){} if (!d || d.m !== m) d = {m, b:0}; return d; }
-function turnAdd(bytes){ if (!(bytes > 0)) return; const d = turnUse(); d.b += bytes; ls.set('robo-turn-use', JSON.stringify(d)); }
-function turnMB(){ return turnUse().b / 1048576; }
-function turnBar(){
-  const mb = turnMB(), pct = Math.min(100, mb / TURN_LIMIT_MB * 100);
-  return '<div class="tuse"><div class="tbar"><i style="width:' + pct.toFixed(1) + '%;background:' + (pct > 85 ? '#ff6a5a' : pct > 60 ? '#ffd23f' : '#5fd36a') + '"></i></div><small>Zużyto ok. ' + (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB z ' + TURN_LIMIT_MB + ' MB w tym miesiącu (szacunek z tego urządzenia)</small></div>';
-}
-// co kilka sekund dolicz ruch, który przeszedł przez przekaźnik
-setInterval(() => {
-  if (role !== 'host') return;
-  NET.conns.forEach(c => {
-    if (!c.pc || !dcOpen(c.dc) || !c.pc.getStats) return;
-    c.pc.getStats().then(st => {
-      let pair = null; const cand = {};
-      st.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); if (r.type === 'local-candidate' || r.type === 'remote-candidate') cand[r.id] = r; });
-      if (!pair) return;
-      const lr = cand[pair.localCandidateId] && cand[pair.localCandidateId].candidateType === 'relay';
-      const rr = cand[pair.remoteCandidateId] && cand[pair.remoteCandidateId].candidateType === 'relay';
-      const tot = (pair.bytesSent || 0) + (pair.bytesReceived || 0);
-      const prev = c.turnSeen && c.turnSeen.pc === c.pc ? c.turnSeen.b : 0;
-      c.turnSeen = {pc:c.pc, b:tot};
-      if (lr || rr) turnAdd((tot - prev) * ((lr ? 1 : 0) + (rr ? 1 : 0)) * 1.3);   // +30% na nagłówki
-    }).catch(() => {});
-  });
-}, 5000);
 // czy wybrana droga idzie przez serwer przekazujący
 function checkRelay(pc, info){
   if (!pc || !pc.getStats) return;
@@ -1418,7 +1389,7 @@ function showLobby(status){
   if (host){
     h += '<label class="chk"><input type="checkbox" id="lBots"' + (lobby.bots ? ' checked' : '') + '> Wolne miejsca zajmą roboty komputera</label>';
     h += '<div class="lbl">Połączenie przez internet</div><div class="seg" id="lTurn"><button data-t="1"' + (useTurn ? ' class="on"' : '') + '>⚡ Szybki serwer<br><small>limit 500 MB/mies.</small></button><button data-t="0"' + (!useTurn ? ' class="on"' : '') + '>☁ Zwykły serwer<br><small>bez limitu, wolniej</small></button></div>' +
-      turnBar() + '<p class="help" style="margin-top:2px">Gra zawsze najpierw próbuje połączyć urządzenia bezpośrednio (bez limitu). Wybór dotyczy sytuacji, gdy sieć na to nie pozwala. Dokładne zużycie zobaczysz w panelu Metered.</p>';
+      '<p class="help" style="margin-top:2px">Gra zawsze najpierw próbuje połączyć urządzenia bezpośrednio (bez limitu). Wybór dotyczy sytuacji, gdy sieć na to nie pozwala.</p>';
     const n = lobby.slots.filter(Boolean).length + (lobby.bots ? lobby.slots.filter(s => !s).length : 0);
     h += '<button class="btn g" id="lStart"' + (n < 2 || !lobby.code ? ' disabled' : '') + '>Start ▶</button>';
     h += '<p class="help">Gospodarz prowadzi grę – nie wychodź z tej karty w trakcie meczu.</p>';
@@ -1508,7 +1479,6 @@ function showNetInfo(){
   let h = '<h2>Połączenie</h2>';
   if (role === 'client') h += rtcLine('Z gospodarzem', NET.rtc, dcOpen(NET.dc));
   else NET.conns.forEach(c => { const nm = lobby.slots[c._slot] ? lobby.slots[c._slot].name : 'Gość'; h += rtcLine(nm, c.rtc, dcOpen(c.dc)); });
-  if (role === 'host') h += turnBar();
   h += '<p class="help">⚡ = bezpośrednio między urządzeniami (najpłynniej). ☁ = przez serwer pośredniczący.<br>„host” i „host(mdns)” to adresy w Twojej sieci, „srflx” to adres w internecie, „relay” to serwer przekazujący. Jeśli obie strony mają adresy, a połączenie się nie udaje, router zwykle blokuje połączenia między urządzeniami (np. Wi‑Fi dla gości albo „izolacja klientów”).</p><button class="btn gr" id="niOk">Zamknij</button>';
   open(h, 'netinfo'); $('niOk').onclick = () => closeOv();
 }
