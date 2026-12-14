@@ -993,25 +993,38 @@ function netClose(){
     setTimeout(() => { try { c.end(); } catch(e){} }, 150);
   }
   if (NET.pres) clearInterval(NET.pres);
-  NET.conns.forEach(closeRtc); closeRtc(NET); NET.iceQ = [];
+  NET.conns.forEach(closeRtc); closeRtc(NET); NET.iceQ = []; NET.rtc = null;
   NET.cli = null; NET.conns = []; NET.byId = {}; NET.host = null; NET.connected = false; NET.pres = null;
 }
 // ---- połączenie bezpośrednie (WebRTC); serwer MQTT służy do zestawienia i jako zapas
 const ICE = {iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const dcOpen = dc => dc && dc.readyState === 'open';
+// diagnostyka: jakie adresy zebrała każda strona i w jakim stanie jest połączenie
+function candType(c){ const s2 = (c && (c.candidate || c)) + ''; const m = s2.match(/ typ (\w+)/); const t = m ? m[1] : '?'; return t === 'host' && /\.local /.test(s2) ? 'host(mdns)' : t; }
+function watchPc(pc, info, onFail){
+  info.state = 'łączenie'; info.lt = info.lt || []; info.rt = info.rt || [];
+  pc.oniceconnectionstatechange = () => { info.state = pc.iceConnectionState; if (pc.iceConnectionState === 'failed' && onFail) onFail(); };
+  const old = pc.onicecandidate;
+  pc.onicecandidate = e => { if (e.candidate){ const t = candType(e.candidate); if (!info.lt.includes(t)) info.lt.push(t); } old && old(e); };
+}
 function hostRtc(conn){
   if (!window.RTCPeerConnection || conn.pc) return;
   try {
     const pc = new RTCPeerConnection(ICE); conn.pc = pc; conn.iceQ = [];
+    conn.rtc = conn.rtc || {tries:0}; conn.rtc.tries++; conn.rtc.lt = []; conn.rtc.rt = [];
     const dc = pc.createDataChannel('g', {ordered:true});
-    dc.onopen = () => { conn.dc = dc; };
+    dc.onopen = () => { conn.dc = dc; conn.rtc.state = 'connected'; };
     dc.onclose = () => { if (conn.dc === dc) conn.dc = null; };
     dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } m.from = conn.cid; conn.emit('data', m); };
     pc.onicecandidate = e => { if (e.candidate) conn.send({t:'ice', c:e.candidate}); };
+    watchPc(pc, conn.rtc, () => { if (conn.rtc.tries < 3) setTimeout(() => { if (conn.pc === pc && !dcOpen(conn.dc)){ closeRtc(conn); hostRtc(conn); } }, 800); });
+    // jeśli po 12 s nadal nic – spróbuj jeszcze raz
+    setTimeout(() => { if (conn.pc === pc && !dcOpen(conn.dc) && conn.rtc.tries < 3){ closeRtc(conn); hostRtc(conn); } }, 12000);
     pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => conn.send({t:'sdp', d:pc.localDescription})).catch(() => {});
   } catch(e){}
 }
-function rtcSignal(pc, m, q){
+function rtcSignal(pc, m, q, info){
+  if (m.t === 'ice' && info){ info.rt = info.rt || []; const t = candType(m.c); if (!info.rt.includes(t)) info.rt.push(t); }
   if (m.t === 'ice'){ if (pc && pc.remoteDescription) pc.addIceCandidate(m.c).catch(() => {}); else q.push(m.c); }
 }
 function closeRtc(o){ try { o.dc && o.dc.close(); } catch(e){} try { o.pc && o.pc.close(); } catch(e){} o.dc = null; o.pc = null; }
@@ -1057,7 +1070,7 @@ async function createRoom(){
     if (!conn){ if (m.t !== 'hello') return; conn = makeConn(m.from); NET.byId[m.from] = conn; hostConn(conn); }
     if (m.t === 'leave'){ conn.open = false; conn.emit('close'); return; }
     if (m.t === 'sdp'){ if (conn.pc) conn.pc.setRemoteDescription(m.d).then(() => { (conn.iceQ || []).forEach(c => conn.pc && conn.pc.addIceCandidate(c).catch(() => {})); conn.iceQ = []; }).catch(() => {}); return; }
-    if (m.t === 'ice'){ rtcSignal(conn.pc, m, conn.iceQ || (conn.iceQ = [])); return; }
+    if (m.t === 'ice'){ rtcSignal(conn.pc, m, conn.iceQ || (conn.iceQ = []), conn.rtc); return; }
     conn.emit('data', m);
   });
   const presence = () => pub('/host', {id:NET.id, t:Date.now(), n:myName}, true);
@@ -1070,9 +1083,11 @@ function guestRtc(m){
   closeRtc(NET); NET.iceQ = NET.iceQ || [];
   try {
     const pc = new RTCPeerConnection(ICE); NET.pc = pc;
-    pc.ondatachannel = e => { const dc = e.channel; dc.onopen = () => { NET.dc = dc; }; dc.onclose = () => { if (NET.dc === dc) NET.dc = null; };
+    NET.rtc = NET.rtc || {tries:0}; NET.rtc.tries++; NET.rtc.lt = []; NET.rtc.rt = [];
+    pc.ondatachannel = e => { const dc = e.channel; dc.onopen = () => { NET.dc = dc; NET.rtc.state = 'connected'; }; dc.onclose = () => { if (NET.dc === dc) NET.dc = null; };
       dc.onmessage = ev => { let mm; try { mm = JSON.parse(ev.data); } catch(_){ return; } lastSnap = performance.now(); clientMsg(mm); }; };
     pc.onicecandidate = e => { if (e.candidate && NET.host) NET.host.send({t:'ice', c:e.candidate}); };
+    watchPc(pc, NET.rtc);
     pc.setRemoteDescription(m.d).then(() => pc.createAnswer()).then(a => pc.setLocalDescription(a)).then(() => {
       if (NET.host) NET.host.send({t:'sdp', d:pc.localDescription});
       (NET.iceQ || []).forEach(c => pc.addIceCandidate(c).catch(() => {})); NET.iceQ = [];
@@ -1173,7 +1188,7 @@ async function joinRoom(code){
     if (!m || (m.to && m.to !== NET.id)) return;
     if (m.t === 'bye'){ if (role === 'client'){ NET.connected = false; netClose(); role = null; view = null; menu(m.to ? 'Rozłączono z pokojem.' : 'Gospodarz zakończył grę.'); } return; }
     if (m.t === 'sdp'){ guestRtc(m); return; }
-    if (m.t === 'ice'){ rtcSignal(NET.pc, m, NET.iceQ || (NET.iceQ = [])); return; }
+    if (m.t === 'ice'){ rtcSignal(NET.pc, m, NET.iceQ || (NET.iceQ = []), NET.rtc || (NET.rtc = {tries:0})); return; }
     if (m.t === 's' && dcOpen(NET.dc)) return;   // stan przychodzi już bezpośrednio
     clientMsg(m);
   });
@@ -1405,6 +1420,22 @@ function onMatchEnd(){
     if (meWon) playClip('../farma/snd/sukces.mp3');
   }, 1600);
 }
+const ST_PL = {connected:'połączone ⚡', completed:'połączone ⚡', checking:'sprawdzam drogi…', new:'start', 'łączenie':'łączenie…', failed:'nieudane', disconnected:'przerwane', closed:'zamknięte'};
+function rtcLine(name, r, open){
+  if (!window.RTCPeerConnection) return '<p><b>' + esc(name) + ':</b> ta przeglądarka nie obsługuje połączeń bezpośrednich</p>';
+  if (!r) return '<p><b>' + esc(name) + ':</b> jeszcze nie próbowano</p>';
+  const lt = (r.lt || []).join(', ') || 'brak', rt = (r.rt || []).join(', ') || 'brak';
+  return '<p style="text-align:left"><b>' + esc(name) + ':</b> ' + (open ? 'połączone ⚡' : ST_PL[r.state] || r.state || '?') + ' (próba ' + (r.tries || 1) + ')<br><small>Twoje adresy: ' + lt + '<br>Adresy drugiej strony: ' + rt + '</small></p>';
+}
+function showNetInfo(){
+  if (!role || role === 'solo' || curScreen) return;
+  let h = '<h2>Połączenie</h2>';
+  if (role === 'client') h += rtcLine('Z gospodarzem', NET.rtc, dcOpen(NET.dc));
+  else NET.conns.forEach(c => { const nm = lobby.slots[c._slot] ? lobby.slots[c._slot].name : 'Gość'; h += rtcLine(nm, c.rtc, dcOpen(c.dc)); });
+  h += '<p class="help">⚡ = bezpośrednio między urządzeniami (najpłynniej). ☁ = przez serwer pośredniczący.<br>„host” i „host(mdns)” to adresy w Twojej sieci, „srflx” to adres w internecie. Jeśli obie strony mają adresy, a połączenie się nie udaje, router zwykle blokuje połączenia między urządzeniami (np. Wi‑Fi dla gości albo „izolacja klientów”).</p><button class="btn gr" id="niOk">Zamknij</button>';
+  open(h, 'netinfo'); $('niOk').onclick = () => closeOv();
+}
+$('clock').onclick = showNetInfo; $('clock').style.cursor = 'pointer';
 $('bMenu').onclick = () => {
   if (curScreen) return;
   if (role === 'solo') paused = true;
