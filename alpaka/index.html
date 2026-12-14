@@ -80,14 +80,21 @@ let aim = {x:300, y:380}, puff = 0, guilty = 0, chew = 0, shake = 0;
 const rnd = a => a[Math.floor(Math.random()*a.length)];
 
 function spawnVisitor(){
-  if (visitors.filter(v => v.st !== 'run').length >= 6) return;
+  if (visitors.filter(v => v.st !== 'run').length >= 7) return;
   const el = GAME_T - timeLeft, r = Math.random();
   let kind;
-  if (r < .26) kind = Math.random() < .45 ? 'opiekun' : 'grzeczny';
+  if (r < .36) kind = Math.random() < .45 ? 'opiekun' : 'grzeczny';
   else kind = rnd(el < 10 ? ['telefon','lody','selfie'] : ['telefon','lody','selfie','chipsy','puka','puka']);
   const lane = Math.random() < .5 ? 0 : 1, dir = Math.random() < .5 ? 1 : -1, K = KINDS[kind];
-  visitors.push({kind, lane, dir, x: dir > 0 ? -50 : W + 50, sp: K.speed * (1 + el*.012) * (.85 + Math.random()*.3), st:'walk', t:0, stopX: 120 + Math.random()*360, stopped:false,
+  visitors.push({kind, lane, dir, x: dir > 0 ? -50 : W + 50, sp: K.speed * 1.4 * (1 + el*.014) * (.85 + Math.random()*.3), st:'walk', t:0, stopX: 120 + Math.random()*360, stopped:false,
     skin:rnd(SKIN), shirt: kind === 'opiekun' ? '#6f8440' : rnd(SHIRT), hair:rnd(HAIR), girl:Math.random() < .5, splat:0, wob:Math.random()*6});
+  // nieuważny często idzie tuż obok kogoś grzecznego – łatwo trafić nie tego
+  const me = visitors[visitors.length - 1];
+  if (K.bad && Math.random() < .5){
+    const gk = Math.random() < .5 ? 'opiekun' : 'grzeczny', same = Math.random() < .6;
+    visitors.push(Object.assign({}, me, {kind:gk, lane: same ? lane : 1 - lane, x: me.x - dir*(same ? 34 + Math.random()*22 : Math.random()*30), sp: me.sp, stopped:true,
+      shirt: gk === 'opiekun' ? '#6f8440' : rnd(SHIRT), skin:rnd(SKIN), hair:rnd(HAIR), girl:Math.random() < .5, wob:Math.random()*6}));
+  }
 }
 
 /* ---------- logika ---------- */
@@ -103,7 +110,7 @@ function spit(x, y){
   if (ammo <= 0){ sfx('empty'); pops.push({x:300, y:610, txt:'Brak śliny! 😮‍💨', col:'#fff', t:0}); return; }
   ammo--; puff = 1; updHud();
   const m = mouthPos();
-  spits.push({x0:m.x, y0:m.y, x1:x, y1:Math.min(y, FENCE_Y - 10), t:0, dur:.34 + Math.hypot(x - m.x, y - m.y)/2400});
+  spits.push({x0:m.x, y0:m.y, x1:x, y1:Math.min(y, FENCE_Y - 10), t:0, dur:.42 + Math.hypot(x - m.x, y - m.y)/1900});
   sfx('spit');
 }
 function hitTest(x, y){
@@ -112,7 +119,8 @@ function hitTest(x, y){
   for (const v of visitors){
     if (v.st === 'run') continue;
     const L = LANES[v.lane], s = L.s;
-    if (Math.abs(x - v.x) < 26*s && y < L.y + 6 && y > L.y - 118*s){ if (!best || v.lane > best.lane) best = v; }
+    const dx = Math.abs(x - v.x);
+    if (dx < 31*s && y < L.y + 8 && y > L.y - 124*s){ const sc = v.lane*20 - dx; if (!best || sc > best._sc){ v._sc = sc; best = v; } }
   }
   return best;
 }
@@ -141,7 +149,7 @@ function update(dt){
   if (state === 'play'){
     timeLeft -= dt; if (timeLeft <= 0){ timeLeft = 0; endGame(); }
     spawnT -= dt;
-    if (spawnT <= 0){ const el = GAME_T - timeLeft; spawnT = Math.max(.6, 1.55 - el*.016) * (.7 + Math.random()*.6); spawnVisitor(); }
+    if (spawnT <= 0){ const el = GAME_T - timeLeft; spawnT = Math.max(.5, 1.35 - el*.016) * (.7 + Math.random()*.6); spawnVisitor(); }
     if (ammo < MAXAMMO){ refillT += dt; if (refillT >= .85){ refillT = 0; ammo++; updHud(); } } else refillT = 0;
   }
   visitors.forEach(v => {
