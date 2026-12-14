@@ -459,23 +459,43 @@ function acceptPos(p, x, y, c){
   p.x = x; p.y = y;
   // bufor do płynnego rysowania u gospodarza (czas wg zegara gościa)
   if (typeof c === 'number'){
-    const now = performance.now(), off = now - c;
-    if (p.nclk == null || off < p.nclk) p.nclk = off; else p.nclk += (off - p.nclk) * .002;
-    p.njit = Math.max((p.njit || 100) * .997, off - p.nclk);
+    const now = performance.now(); p.nst = p.nst || {};
+    netEst(p.nst, now - c, c);
     const B = p.nbuf || (p.nbuf = []);
     if (!B.length || c > B[B.length-1].t){ B.push({t:c, x, y}); if (B.length > 30) B.shift(); }
   }
 }
+function netEst(st, off, t){
+  // st: {clk, samp:[], gaps:[], lastT}
+  if (st.clk == null || off < st.clk) st.clk = off; else st.clk += (off - st.clk) * .003;
+  (st.samp || (st.samp = [])).push(off - st.clk); if (st.samp.length > 40) st.samp.shift();
+  if (st.lastT != null && t > st.lastT){ (st.gaps || (st.gaps = [])).push(t - st.lastT); if (st.gaps.length > 20) st.gaps.shift(); }
+  st.lastT = t;
+  const q = st.samp.slice().sort((a,b) => a-b), g = (st.gaps || [100]).slice().sort((a,b) => a-b);
+  st.jit = q[Math.floor(q.length*.8)] || 0; st.gap = g[g.length >> 1] || 100;
+  st.delay = Math.max(30, Math.min(400, st.jit + st.gap*.5 + 10));
+}
+// interpolacja z krótką ekstrapolacją (gdy brakuje świeższej paczki, robot jedzie dalej max 120 ms)
+function sampleBuf(B, rt, getT, getXY){
+  const n = B.length, last = B[n-1];
+  if (rt >= getT(last)){
+    if (n < 2) return getXY(last);
+    const prv = B[n-2], dt = getT(last) - getT(prv), [x1,y1] = getXY(last), [x0,y0] = getXY(prv);
+    if (dt <= 0 || Math.hypot(x1-x0, y1-y0) > 1.6) return [x1, y1];
+    const e = Math.min(120, rt - getT(last)) / dt;
+    return [x1 + (x1-x0)*e, y1 + (y1-y0)*e];
+  }
+  let a = B[0], b = last;
+  for (let i=n-1;i>0;i--) if (getT(B[i-1]) <= rt){ a = B[i-1]; b = B[i]; break; }
+  const [ax,ay] = getXY(a), [bx,by] = getXY(b);
+  if (Math.hypot(bx-ax, by-ay) > 1.6) return [bx, by];
+  const k = getT(b) > getT(a) ? Math.max(0, Math.min(1, (rt - getT(a))/(getT(b) - getT(a)))) : 1;
+  return [ax + (bx-ax)*k, ay + (by-ay)*k];
+}
 function drawPos(p){
-  const B = p.nbuf;
-  if (p.bot || !p.remote || performance.now() - p.remote > 1500 || !B || B.length < 2) return [p.x, p.y];
-  const rt = performance.now() - p.nclk - Math.max(90, Math.min(500, p.njit + 100));
-  let a = B[0], b = B[B.length-1];
-  if (rt >= b.t) return [b.x, b.y];
-  for (let i=B.length-1;i>0;i--) if (B[i-1].t <= rt){ a = B[i-1]; b = B[i]; break; }
-  if (Math.hypot(b.x - a.x, b.y - a.y) > 1.6) return [b.x, b.y];
-  const k = b.t > a.t ? Math.max(0, Math.min(1, (rt - a.t)/(b.t - a.t))) : 1;
-  return [a.x + (b.x - a.x)*k, a.y + (b.y - a.y)*k];
+  const B = p.nbuf, st = p.nst;
+  if (p.bot || !p.remote || performance.now() - p.remote > 1500 || !B || B.length < 2 || !st) return [p.x, p.y];
+  return sampleBuf(B, performance.now() - st.clk - st.delay, q => q.t, q => [q.x, q.y]);
 }
 function placeBomb(p){
   let x = Math.round(p.x), y = Math.round(p.y);
@@ -716,9 +736,7 @@ function applySnap(m){
   if (!CL.meta || !CL.grid) return;
   // zegar gospodarza → lokalny (najmniejsze opóźnienie, powoli doganiane)
   const off = now - m.ts;
-  if (CL.clk == null || off < CL.clk) CL.clk = off; else CL.clk += (off - CL.clk) * .002;
-  // rozrzut opóźnień – bufor czeka tyle, żeby zdążyły dojść spóźnione paczki
-  CL.jit = Math.max(CL.jit * .997, off - CL.clk);
+  CL.st = CL.st || {}; netEst(CL.st, off, m.ts); CL.clk = CL.st.clk;
   if (CL.buf.length && m.ts < CL.buf[CL.buf.length-1].ts - 2000) CL.buf = [];
   if (!CL.buf.length || m.ts > CL.buf[CL.buf.length-1].ts){ CL.buf.push({ts:m.ts, P:m.P.map(a => [a[0], a[1], a[3]])}); if (CL.buf.length > 24) CL.buf.shift(); }
   if (m.rj) CL.rej = m.rj[mySlot];
@@ -767,16 +785,16 @@ function predictPick(me){
   playEv('pick,' + (j % COLS) + ',' + ((j / COLS) | 0) + ',' + mySlot + c);
 }
 function interpOthers(){
-  const B = CL.buf; if (!B.length || CL.clk == null) return;
-  const rt = performance.now() - CL.clk - Math.max(150, Math.min(550, CL.jit + 130));
-  let a = B[0], b = B[B.length-1];
-  for (let i=B.length-1;i>0;i--) if (B[i-1].ts <= rt){ a = B[i-1]; b = B[i]; break; }
-  const k = b.ts > a.ts ? Math.max(0, Math.min(1, (rt - a.ts)/(b.ts - a.ts))) : 1;
+  const B = CL.buf; if (!B.length || !CL.st) return;
+  const rt = performance.now() - CL.st.clk - CL.st.delay;
   view.players.forEach((p,i) => {
     if (i === mySlot && pred) return;
-    const pa = a.P[i], pb = b.P[i]; if (!pa || !pb) return;
-    if (Math.hypot(pb[0]-pa[0], pb[1]-pa[1]) > 1.6 || !pb[2]){ p.x = pb[0]; p.y = pb[1]; return; }
-    p.x = pa[0] + (pb[0]-pa[0])*k; p.y = pa[1] + (pb[1]-pa[1])*k;
+    const last = B[B.length-1].P[i]; if (!last) return;
+    if (!last[2]){ p.x = last[0]; p.y = last[1]; return; }
+    const sub = B.filter(q => q.P[i] && q.P[i][2]);
+    if (!sub.length) return;
+    const [x, y] = sampleBuf(sub, rt, q => q.ts, q => [q.P[i][0], q.P[i][1]]);
+    p.x = x; p.y = y;
   });
 }
 
@@ -792,7 +810,8 @@ function simLoop(){
   if (role === 'host'){
     sendT -= dt;
     const nowS = performance.now();
-    if (sendT <= 0 || (evs.length && nowS - NETS.last > 50)){ sendT = .1; NETS.last = nowS; broadcast(snapshot()); }
+    const direct = NET.conns.length && NET.conns.every(k => dcOpen(k.dc));
+    if (sendT <= 0 || (evs.length && nowS - NETS.last > 35)){ sendT = direct ? .033 : .1; NETS.last = nowS; broadcast(snapshot()); }
     else if (evs.length){ (G.evq = G.evq || []).push(...evs); }
   }
   evs.forEach(playEv); G.ev = [];
@@ -998,7 +1017,7 @@ let inLast = 0;
 function sendInput(){ if (role === 'client' && NET.host){ try { const mm = {t:'in', d:input.d, b:input.bseq, bx:input.bx, by:input.by, f:input.fseq, c:Math.round(performance.now())};
     if (pred && view && view.phase === 'play'){ mm.x = Math.round(pred.x*100)/100; mm.y = Math.round(pred.y*100)/100; }
     if (dcOpen(NET.dc)) NET.dc.send(JSON.stringify(mm)); else NET.host.send(mm); } catch(e){} inLast = performance.now(); } }
-setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (input.d ? 90 : view && view.phase !== 'match' ? 200 : 2000)) sendInput(); }, 50);
+setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (input.d ? (dcOpen(NET.dc) ? 33 : 50) : view && view.phase !== 'match' ? 200 : 2000)) sendInput(); }, 16);
 
 async function createRoom(){
   netClose();
@@ -1109,7 +1128,7 @@ async function joinRoom(code){
   code = String(code || '').replace(/\D/g, '').slice(0, 1);
   if (!/^[1-9]$/.test(code)) return showJoin('Kod pokoju to jedna cyfra od 1 do 9.');
   netClose();
-  CL.meta = null; CL.grid = null; CL.buf = []; CL.clk = null; CL.jit = 120; CL.ghosts = []; CL.flames = []; CL.burn = []; CL.pend = [];
+  CL.meta = null; CL.grid = null; CL.buf = []; CL.clk = null; CL.st = null; CL.jit = 120; CL.ghosts = []; CL.flames = []; CL.burn = []; CL.pend = [];
   role = 'client'; lobby.code = code; mySlot = -1; view = null; G = null;
   showWait('Szukam pokoju ' + code + '…');
   try { await loadMqtt(); } catch(e){ role = null; return showJoin(e.message); }
