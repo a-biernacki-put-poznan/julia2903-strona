@@ -88,9 +88,9 @@
     </a>
     <a class="g" href="szopy/">
       <div class="ico" style="background:#5b3a1e">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="26" ry="8" fill="#1a0f06"/><path d="M30 34q-4-14 2-26" stroke="#3a3b42" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M31 30q-2-8 0-14" stroke="#c4c6cd" stroke-width="9" stroke-dasharray="4 5" fill="none"/><ellipse cx="32" cy="46" rx="20" ry="12" fill="#8f929c"/><circle cx="24" cy="40" r="11" fill="#8f929c"/><circle cx="40" cy="40" r="11" fill="#8f929c"/><path d="M32 33v14" stroke="#5b5e68" stroke-width="2"/><ellipse cx="32" cy="54" rx="26" ry="8" fill="none" stroke="#8a5a2a" stroke-width="4"/><rect x="40" y="6" width="20" height="10" rx="4" fill="#e8413a" transform="rotate(25 50 11)"/><rect x="47" y="14" width="4" height="18" rx="2" fill="#c98a4a" transform="rotate(25 49 23)"/></svg>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="26" ry="8" fill="#1a0f06"/><path d="M30 34q-4-14 2-26" stroke="#3a3b42" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M31 30q-2-8 0-14" stroke="#c4c6cd" stroke-width="9" stroke-dasharray="4 5" fill="none"/><ellipse cx="32" cy="46" rx="20" ry="12" fill="#8f929c"/><circle cx="24" cy="40" r="11" fill="#8f929c"/><circle cx="40" cy="40" r="11" fill="#8f929c"/><path d="M32 33v14" stroke="#5b5e68" stroke-width="2"/><ellipse cx="32" cy="54" rx="26" ry="8" fill="none" stroke="#8a5a2a" stroke-width="4"/><g transform="rotate(-20 52 18)" fill="#ffc9a0" stroke="#d98f62" stroke-width="1.2"><rect x="42" y="2" width="4" height="12" rx="2"/><rect x="47" y="0" width="4" height="13" rx="2"/><rect x="52" y="1" width="4" height="12" rx="2"/><rect x="57" y="4" width="4" height="10" rx="2"/><rect x="42" y="11" width="19" height="14" rx="6"/></g></svg>
       </div>
-      <div><b>Szopie pupki</b><span>Jak w parku rozrywki: klepnij młotkiem szopie pupki, zanim schowają się w dziurach!</span></div>
+      <div><b>Szopie pupki</b><span>Jak w parku rozrywki: klepnij dłonią szopie pupki, zanim schowają się w dziurach!</span></div>
       <div class="go">›</div>
     </a>
     <a class="g" href="robociki/">
@@ -108,7 +108,7 @@
 <script>
 {
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();
-const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','szopy/':'szopy szop pupki tylki mlotek walnij kret park rozrywki zrecznosc refleks','robociki/':'robociki roboty robot bomby bomb it bomberman wybuchy multiplayer internet znajomi pokoj','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las'};
+const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','szopy/':'szopy szop pupki tylki dlon klaps reka walnij kret park rozrywki zrecznosc refleks','robociki/':'robociki roboty robot bomby bomb it bomberman wybuchy multiplayer internet znajomi pokoj','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las'};
 const cards=[...document.querySelectorAll('a.g')].map(a=>({a,t:norm(a.textContent+' '+(KW[a.getAttribute('href')]||''))}));
 const q=document.getElementById('q'),qx=document.getElementById('qx');
 const h=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return(x>>>0).toString(36)};

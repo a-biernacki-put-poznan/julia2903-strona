@@ -160,14 +160,29 @@ function butt(c, kind, T, hitK, wig){
   if (kind === 'zloty'){ c.fillStyle = '#fff'; [[-30,-60],[28,-70],[10,-30],[-12,-84]].forEach(([x,y],i) => { const s = 3 + Math.sin(T*8 + i)*2; c.globalAlpha = .9; star(c, x, y, Math.max(1, s)); }); c.globalAlpha = 1; }
 }
 function star(c, x, y, r){ c.beginPath(); for (let i=0;i<8;i++){ const a = i*Math.PI/4, q = i%2 ? r*.4 : r; c.lineTo(x + Math.cos(a)*q, y + Math.sin(a)*q); } c.closePath(); c.fill(); }
-function hammer(c, x, y, swing){
-  c.save(); c.translate(x, y); c.rotate(-.7 + swing*1.1);
-  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(8, 14, 40, 10, 0, 0, 7); c.fill();
-  c.fillStyle = '#c98a4a'; rr(c, -6, 0, 12, 92, 6); c.fill(); c.fillStyle = '#9b5f22'; c.fillRect(-6, 70, 12, 22);
-  const g = c.createLinearGradient(0, -30, 0, 8); g.addColorStop(0, '#ff7a5a'); g.addColorStop(1, '#c42d1a');
-  c.fillStyle = g; rr(c, -44, -30, 88, 38, 14); c.fill();
-  c.fillStyle = '#ffd23f'; rr(c, -48, -32, 14, 42, 7); c.fill(); rr(c, 34, -32, 14, 42, 7); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.4)'; rr(c, -32, -26, 60, 8, 4); c.fill();
+function hand(c, x, y, swing){
+  // otwarta dłoń: przy klepnięciu przechyla się do przodu i lekko spłaszcza
+  c.save(); c.translate(x, y); c.rotate(-.35 + swing*.55); c.scale(1 + swing*.08, 1 - swing*.12);
+  if (swing > .3){ c.strokeStyle = 'rgba(255,255,255,' + (swing*.8) + ')'; c.lineWidth = 4; c.lineCap = 'round'; [[-46,-40,-62,-58],[-50,-10,-70,-14],[-40,22,-58,34]].forEach(([a1,b1,a2,b2]) => { c.beginPath(); c.moveTo(a1, b1); c.lineTo(a2, b2); c.stroke(); }); }
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(10, 70, 42, 10, 0, 0, 7); c.fill();
+  const skin = '#ffc9a0', edge = '#d98f62';
+  c.fillStyle = skin; c.strokeStyle = edge; c.lineWidth = 3; c.lineJoin = 'round';
+  // rękaw
+  c.fillStyle = '#e8413a'; rr(c, -18, 46, 40, 36, 10); c.fill(); c.fillStyle = '#fff'; c.fillRect(-18, 46, 40, 8);
+  c.fillStyle = skin;
+  // palce
+  [[-26,-6,-34,-50],[-12,-14,-14,-64],[4,-14,6,-66],[18,-8,22,-54]].forEach(([x0,y0,x1,y1]) => {
+    c.save(); const ang = Math.atan2(y1-y0, x1-x0), len = Math.hypot(x1-x0, y1-y0);
+    c.translate(x0, y0); c.rotate(ang); rr(c, -2, -9, len + 4, 18, 9); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(200,120,80,.4)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(len*.55, -5); c.lineTo(len*.55, 5); c.stroke();
+    c.restore();
+  });
+  // kciuk
+  c.save(); c.translate(26, 16); c.rotate(-.5); rr(c, -4, -10, 34, 19, 9.5); c.fill(); c.stroke(); c.restore();
+  // dłoń
+  c.beginPath(); c.moveTo(-30, -10); c.quadraticCurveTo(-34, 30, -16, 50); c.lineTo(20, 50); c.quadraticCurveTo(34, 30, 28, -8); c.quadraticCurveTo(0, -20, -30, -10); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(200,120,80,.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-14, 8); c.quadraticCurveTo(0, 18, 14, 10); c.stroke(); c.beginPath(); c.moveTo(-10, 26); c.quadraticCurveTo(4, 30, 16, 22); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-12, 0, 7, 4, -.4, 0, 7); c.fill();
   c.restore();
 }
 
@@ -234,7 +249,7 @@ function whack(px, py){
     combo++; hits++;
     const pts = (h.kind === 'zloty' ? 5 : 1) * mult();
     score += pts; shake = h.kind === 'zloty' ? 8 : 5;
-    pops.push({x:h.x, y:h.y-130, txt:(h.kind === 'zloty' ? '+' + pts + ' ✨' : '+' + pts) + (Math.random() < .5 ? ' Ała!' : ' Łup!'), col: h.kind === 'zloty' ? '#ffd23f' : '#fff', t:0});
+    pops.push({x:h.x, y:h.y-130, txt:(h.kind === 'zloty' ? '+' + pts + ' ✨' : '+' + pts) + (Math.random() < .5 ? ' Ała!' : ' Klaps!'), col: h.kind === 'zloty' ? '#ffd23f' : '#fff', t:0});
     sfx(h.kind === 'zloty' ? 'gold' : 'hit');
     for (let i=0;i<12;i++) parts.push({x:h.x, y:h.y-70, vx:(Math.random()-.5)*360, vy:-160 - Math.random()*220, t:0, life:.7, col: h.kind === 'zloty' ? '#ffd23f' : ['#fff','#ffe066','#ff9ad0'][i%3], r:4 + Math.random()*4, star:true});
     if (combo > 0 && combo % 5 === 0 && mult() > 1){ pops.push({x:W/2, y:250, txt:'SERIA ×' + mult() + '!', col:'#7ff3ff', t:0, big:true}); sfx('combo'); }
@@ -252,7 +267,7 @@ function endGame(){
     showBox('<h1>Koniec czasu!</h1><div id="pv"></div><div class="big">' + score + ' pkt</div>' +
       (rec && score > 0 ? '<p class="rec">🏆 Nowy rekord!</p>' : '<p>Rekord: ' + best + ' pkt</p>') +
       '<p>Trafione szopy: ' + hits + ' · pudła: ' + misses + '</p>' +
-      '<button class="btn" id="again">Jeszcze raz! 🔨</button>');
+      '<button class="btn" id="again">Jeszcze raz! 🖐️</button>');
     preview($('pv'));
     $('again').onclick = startGame;
   }, 600);
@@ -297,7 +312,7 @@ function draw(dt){
   if (stink > 0){ c.fillStyle = 'rgba(120,180,60,' + Math.min(.45, stink*.25) + ')'; c.fillRect(-20, -20, W+40, H+40); }
   c.setTransform(DPR,0,0,DPR,0,0);
   swing = Math.max(0, swing - dt*6);
-  if (state === 'play' || mouse.on) hammer(c, mouse.x + 30, mouse.y - 30, swing);
+  if (state === 'play' || mouse.on) hand(c, mouse.x + 10, mouse.y + 20, swing);
 }
 let lt = performance.now();
 function loop(now){
@@ -321,8 +336,8 @@ function noise(d, v, freq){ if (!ac || !snd) return; const b = ac.createBuffer(1
 function sfx(k){
   if (!snd) return; unlockAudio(); if (!ac) return;
   if (k==='pop') tone(300 + Math.random()*120, .12, 'sine', .05, 0, 700);
-  if (k==='hit'){ noise(.08, .25, 1200); tone(900, .18, 'square', .06, .02, 1500); tone(1400, .12, 'sine', .05, .06, 2200); }
-  if (k==='gold'){ noise(.08, .25, 1200); [784,988,1319,1568].forEach((f,i) => tone(f,.14,'triangle',.08,i*.05)); }
+  if (k==='hit'){ noise(.06, .45, 4000); noise(.12, .2, 1200); tone(1100, .12, 'sine', .05, .05, 1800); }
+  if (k==='gold'){ noise(.06, .45, 4000); [784,988,1319,1568].forEach((f,i) => tone(f,.14,'triangle',.08,i*.05)); }
   if (k==='thunk'){ noise(.09, .3, 500); tone(120, .1, 'sine', .12, 0, 70); }
   if (k==='stink'){ tone(180, .5, 'sawtooth', .07, 0, 70); noise(.4, .15, 600); }
   if (k==='combo'){ [523,659,784,1046].forEach((f,i) => tone(f,.12,'square',.05,i*.06)); }
@@ -339,10 +354,10 @@ function preview(el){
   x.translate(150, 240); x.scale(1.1, 1.1); butt(x, 'szop', 1.3, 0, 0); el.appendChild(c);
 }
 function menu(){
-  showBox('<h1>🦝 Szopie pupki</h1><div id="pv"></div><p>Szopy schowały głowy w dziurach i wystawiają puszyste pupki! Klepnij je młotkiem, zanim się schowają.</p>' +
+  showBox('<h1>🦝 Szopie pupki</h1><div id="pv"></div><p>Szopy schowały głowy w dziurach i wystawiają puszyste pupki! Klepnij je dłonią, zanim się schowają.</p>' +
     '<div class="leg"><div>🦝 szop +1</div><div>✨ złoty +5</div><div>🦨 skunks −5</div></div>' +
     '<p>Trafiaj bez pudła, a seria pomnoży punkty aż do ×4. Masz 60 sekund!</p><p>Rekord: <b>' + best + '</b> pkt</p>' +
-    '<button class="btn" id="go">Start! 🔨</button>');
+    '<button class="btn" id="go">Start! 🖐️</button>');
   preview($('pv'));
   $('go').onclick = startGame;
 }
