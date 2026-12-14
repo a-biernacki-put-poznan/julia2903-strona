@@ -459,7 +459,8 @@ function acceptPos(p, x, y){
   p.x = x; p.y = y;
 }
 function placeBomb(p){
-  const x = Math.round(p.x), y = Math.round(p.y);
+  let x = Math.round(p.x), y = Math.round(p.y);
+  if (p.wantAt){ const [bx, by] = p.wantAt; p.wantAt = null; if (Math.abs(bx - p.x) <= 1.6 && Math.abs(by - p.y) <= 1.6){ x = bx; y = by; } }
   if (activeBombs(p.slot) >= p.bombs) return;
   if (G.bombs.some(b => b.x===x && b.y===y)) return;
   const c = G.grid[idx(x,y)]; if (c==='#'||c==='x'||c==='k') return;
@@ -722,10 +723,29 @@ function applySnap(m){
   if (me){ const sp = CL.srvPrev; CL.still = sp && Math.abs(sp[0]-me.sx) < .01 && Math.abs(sp[1]-me.sy) < .01 ? CL.still + 1 : 0; CL.srvPrev = [me.sx, me.sy]; }
   // przewidziane bomby znikają, gdy gospodarz je potwierdzi
   CL.ghosts = CL.ghosts.filter(g => now < g.until && !v.sbombs.some(b => b.x === g.x && b.y === g.y));
+  // przedmioty zebrane u gościa, czekające na potwierdzenie gospodarza
+  CL.pend = (CL.pend || []).filter(q => now < q.until && v.grid[q.j] === q.c);
+  if (me) CL.pend.forEach(q => { v.grid[q.j] = '.'; boost(me, q.c); });
   v.bombs = v.sbombs.concat(CL.ghosts);
   view = v;
   if (prev && prev.round !== v.round){ particles.length = 0; CL.ghosts = []; }
-  m.ev.forEach(playEv);
+  m.ev.forEach(e => playEv(e, true));
+}
+function boost(me, c){
+  if (c === 'B') me.bombs = Math.min(8, me.bombs + 1);
+  if (c === 'F') me.range = Math.min(9, me.range + 1);
+  if (c === 'S') me.speed = Math.min(6.6, me.speed + .4);
+  if (c === 'H') me.shield = 1;
+  if ((c === 'K' || c === 'A') && me.mount !== c){ me.speed = Math.min(6.6, me.speed - (me.mount === 'K' ? 1 : me.mount === 'A' ? 1.6 : 0) + (c === 'K' ? 1 : 1.6)); me.mount = c; }
+  if (c === 'L' || c === 'M'){ me.gun = c; me.ammo = c === 'L' ? 3 : 5; }
+  if (c === 'W') me.crown = 1;
+}
+function predictPick(me){
+  const j = idx(Math.round(pred.x), Math.round(pred.y)), c = view.grid[j];
+  if (!ITEMS[c] || (CL.pend || []).some(q => q.j === j)) return;
+  (CL.pend = CL.pend || []).push({j, c, until: performance.now() + Math.max(1500, CL.rtt*4)});
+  view.grid[j] = '.'; boost(me, c); CL.pickT = performance.now();
+  playEv('pick,' + (j % COLS) + ',' + ((j / COLS) | 0) + ',' + mySlot + c);
 }
 function interpOthers(){
   const B = CL.buf; if (!B.length || CL.clk == null) return;
@@ -775,6 +795,7 @@ function clientPredict(dt){
   // odrzucił ruch (np. przez bombę, której tu jeszcze nie widać) albo robot się odrodził.
   if (CL.rejSeen !== CL.rej){ CL.rejSeen = CL.rej; pred.x = me.sx; pred.y = me.sy; }
   me.x = pred.x; me.y = pred.y;
+  predictPick(me);
 }
 function render(now){
   const dt = Math.min(.1, (now - (render.l||now))/1000); render.l = now;
@@ -822,13 +843,16 @@ function setDir(d){
   sendInput();
 }
 function bomb(){
-  input.bseq++;
-  if (role === 'client' && view && view.phase === 'play' && pred){
+  if (role === 'client'){
+    // gość: bomba tylko gdy jest wolna (licząc też te, które jeszcze lecą do gospodarza)
+    if (!view || view.phase !== 'play' || !pred) return;
     const me = view.players[mySlot], x = Math.round(pred.x), y = Math.round(pred.y);
-    if (me && me.alive && !view.bombs.some(b => b.x === x && b.y === y) && view.bombs.filter(b => b.owner === mySlot).length < me.bombs){
-      const g = {x, y, t:2.5, owner:mySlot, until:performance.now() + CL.rtt + 500}; CL.ghosts.push(g); view.bombs.push(g); sfx('place');
-    }
+    if (!me || !me.alive || view.bombs.some(b => b.x === x && b.y === y) || view.bombs.filter(b => b.owner === mySlot).length >= me.bombs) return;
+    input.bseq++; input.bx = x; input.by = y;
+    const g = {x, y, t:2.5, owner:mySlot, until:performance.now() + Math.max(1200, CL.rtt*3)}; CL.ghosts.push(g); view.bombs.push(g); sfx('place');
+    sendInput(); unlockAudio(); return;
   }
+  input.bseq++;
   if ((role === 'solo' || role === 'host') && G && G.phase === 'play') G.players[mySlot].want = true;
   sendInput(); unlockAudio();
 }
@@ -923,7 +947,7 @@ function netClose(){
 }
 function broadcast(m){ if (role === 'host' && NET.cli) pub('/down', m); }
 let inLast = 0;
-function sendInput(){ if (role === 'client' && NET.host){ try { const mm = {t:'in', d:input.d, b:input.bseq, f:input.fseq, c:Math.round(performance.now())};
+function sendInput(){ if (role === 'client' && NET.host){ try { const mm = {t:'in', d:input.d, b:input.bseq, bx:input.bx, by:input.by, f:input.fseq, c:Math.round(performance.now())};
     if (pred && view && view.phase === 'play'){ mm.x = Math.round(pred.x*100)/100; mm.y = Math.round(pred.y*100)/100; }
     NET.host.send(mm); } catch(e){} inLast = performance.now(); } }
 setInterval(() => { if (role === 'client' && NET.connected && performance.now() - inLast > (input.d ? 90 : view && view.phase !== 'match' ? 200 : 2000)) sendInput(); }, 50);
@@ -981,7 +1005,7 @@ function hostConn(conn){
       p.inp.d = DIRS[m.d] ? m.d : null;
       if (m.c) p.inp.ping = m.c;
       if (typeof m.x === 'number' && typeof m.y === 'number' && p.alive && G.phase === 'play') acceptPos(p, m.x, m.y);
-      if (m.b > p.inp.lastB){ p.inp.lastB = m.b; if (G.phase === 'play') p.want = true; }
+      if (m.b > p.inp.lastB){ p.inp.lastB = m.b; if (G.phase === 'play'){ p.want = true; p.wantAt = typeof m.bx === 'number' ? [m.bx, m.by] : null; } }
       if (m.f > p.inp.lastF){ p.inp.lastF = m.f; if (G.phase === 'play'){ if (p.inp.d) p.dir = p.inp.d; p.fire = true; } }
     }
   });
@@ -1019,7 +1043,7 @@ async function joinRoom(code){
   code = String(code || '').replace(/\D/g, '').slice(0, 1);
   if (!/^[1-9]$/.test(code)) return showJoin('Kod pokoju to jedna cyfra od 1 do 9.');
   netClose();
-  CL.meta = null; CL.grid = null; CL.buf = []; CL.clk = null; CL.jit = 120; CL.ghosts = []; CL.flames = []; CL.burn = [];
+  CL.meta = null; CL.grid = null; CL.buf = []; CL.clk = null; CL.jit = 120; CL.ghosts = []; CL.flames = []; CL.burn = []; CL.pend = [];
   role = 'client'; lobby.code = code; mySlot = -1; view = null; G = null;
   showWait('Szukam pokoju ' + code + '…');
   try { await loadMqtt(); } catch(e){ role = null; return showJoin(e.message); }
@@ -1943,8 +1967,9 @@ function sfx(k){
   if (k==='join'){ tone(660,.1,'sine',.08); tone(990,.15,'sine',.08,.08); }
 }
 function playClip(src){ if (!snd) return; try { const a = new Audio(src); a.play().catch(()=>{}); } catch(e){} }
-function playEv(e){
+function playEv(e, fromNet){
   const [k, x, y, s] = e.split(',');
+  if (fromNet && role === 'client' && k === 'pick' && s && +s[0] === mySlot) return;
   sfx(k);
   if (k === 'boom'){ burst(+x, +y, 14, ['#ffb020','#ff5a1a','#fff3a0','#6b7690'], 1.2); shake = Math.max(shake, 7); }
   if (k === 'pick'){ burst(+x, +y, 10, ['#46d3ff','#ffd23f','#fff'], .7); if (s && s.endsWith('C')) tone(1319,.12,'square',.04,.05); }
