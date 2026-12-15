@@ -140,6 +140,7 @@ const START = [[1,1],[COLS-2,ROWS-2],[COLS-2,1],[1,ROWS-2]];
 const DIRS = {l:[-1,0], r:[1,0], u:[0,-1], d:[0,1]}, DLIST = ['d','l','r','u'];
 const N4 = [[1,0],[-1,0],[0,1],[0,-1]];
 const ITEMS = {B:'Bomba +1', F:'Ogień +1', S:'Szybkość', H:'Tarcza', K:'Koń', A:'Autko', C:'Moneta', W:'Korona', L:'Pistolet laserowy', M:'Miotacz ognia'};
+const BUFF_T = 10;
 const eff = p => Math.min(6.6, p.speed + (p.mount === 'K' ? 1 : p.mount === 'A' ? 1.6 : 0));
 const MODES = {
   przetrwanie:{n:'Przetrwanie', ico:'🏆', resp:false, time:150, d:'Ostatni robocik na arenie wygrywa rundę. Kto wybuchnie, czeka do następnej rundy. Kto pierwszy wygra 3 rundy, wygrywa mecz. Po 2:30 arena się zamyka.'},
@@ -224,7 +225,7 @@ const lobby = { slots:[null,null,null,null], bots:true, code:'' };   // slot: {n
 function newPlayer(slot, info){
   return { slot, name: info.name, wear: info.wear || '', col: info.col == null ? COL_ORDER[slot] : info.col, face:1, mount:null, bot: !!info.bot, conn: info.conn || null, active: true,
     x:0, y:0, dir:'d', alive:true, bombs:1, range:2, speed:3.4, shield:0, inv:0, moving:0, deathT:0,
-    inp:{d:null, lastB:0, lastF:0}, want:false, fire:false, gun:null, ammo:0, gunCd:0, kills:0, ai:{path:[], t:0, wait:0} };
+    inp:{d:null, lastB:0, lastF:0}, buffs:[], want:false, fire:false, gun:null, ammo:0, gunCd:0, kills:0, ai:{path:[], t:0, wait:0} };
 }
 
 /* ================= plansza ================= */
@@ -324,7 +325,7 @@ function startRound(){
   G.grid = makeGrid(G.theme); G.bombs = []; G.flames = []; G.burn = []; G.phase = 'count'; G.t = 3; G.time = MODES[G.mode].time;
   G.pts = [0,0,0,0]; G.paint = new Int8Array(COLS*ROWS).fill(-1); G.coinT = 2;
   if (G.mode === 'korona'){ const cx0 = 6, cy0 = 5; [[0,0]].concat(N4).forEach(([dx,dy]) => { if (G.grid[idx(cx0+dx,cy0+dy)] === 'x') G.grid[idx(cx0+dx,cy0+dy)] = '.'; }); G.grid[idx(cx0,cy0)] = 'W'; } G.sd = 0; G.sdT = 0; G.winner = -1;
-  G.players.forEach((p,i) => { p.remote = 0; Object.assign(p, {x:START[i][0], y:START[i][1], dir:'d', alive:p.active, bombs:1, range:2, speed:3.4, shield:0, inv:0, moving:0, deathT:0, want:false, fire:false, gun:null, ammo:0, gunCd:0, mount:null, crown:0, resp:0, face:i%2 ? -1 : 1}); p.inp.d = null; p.ai = {path:[],t:0,wait:.4+Math.random()*.5}; });
+  G.players.forEach((p,i) => { p.remote = 0; p.buffs = []; Object.assign(p, {x:START[i][0], y:START[i][1], dir:'d', alive:p.active, bombs:1, range:2, speed:3.4, shield:0, inv:0, moving:0, deathT:0, want:false, fire:false, gun:null, ammo:0, gunCd:0, mount:null, crown:0, resp:0, face:i%2 ? -1 : 1}); p.inp.d = null; p.ai = {path:[],t:0,wait:.4+Math.random()*.5}; });
   ev('start');
 }
 function ev(k, x, y, s){ G.ev.push(k + (x!=null ? ','+x+','+y : '') + (s!=null ? ','+s : '')); }
@@ -366,17 +367,30 @@ function tick(dt){
     else if (d){ const ox = p.x, oy = p.y; move(G, p, d, eff(p)*dt); p.moving = (ox!==p.x||oy!==p.y) ? 1 : 0; }
     if (p.want){ p.want = false; placeBomb(p); }
     if (p.gunCd > 0) p.gunCd -= dt;
+    // wygasanie ulepszeń
+    if (p.buffs.length){
+      p.buffs.forEach(b => b.t -= dt);
+      p.buffs.filter(b => b.t <= 0).forEach(b => {
+        if (b.k === 'B') p.bombs = Math.max(1, p.bombs - 1);
+        if (b.k === 'F') p.range = Math.max(2, p.range - 1);
+        if (b.k === 'S') p.speed = Math.max(3.4, Math.round((p.speed - .4)*10)/10);
+        if (b.k === 'H') p.shield = 0;
+        if ((b.k === 'K' || b.k === 'A') && p.mount === b.k) p.mount = null;
+      });
+      p.buffs = p.buffs.filter(b => b.t > 0);
+    }
     if (p.fire){ p.fire = false; shoot(p); }
     const c = G.grid[idx(Math.round(p.x), Math.round(p.y))];
     if (ITEMS[c]){
-      if (c==='B') p.bombs = Math.min(8, p.bombs+1);
-      if (c==='F') p.range = Math.min(9, p.range+1);
-      if (c==='S') p.speed = Math.min(5.4, p.speed+.4);
-      if (c==='H') p.shield = 1;
-      if (c==='K' || c==='A') p.mount = c;
+      // ulepszenia działają tylko przez BUFF_T sekund (każda sztuka osobno)
+      if (c==='B' && p.bombs < 8){ p.bombs++; p.buffs.push({k:'B', t:BUFF_T}); }
+      if (c==='F' && p.range < 9){ p.range++; p.buffs.push({k:'F', t:BUFF_T}); }
+      if (c==='S' && p.speed < 5.4){ p.speed = Math.round((p.speed + .4)*10)/10; p.buffs.push({k:'S', t:BUFF_T}); }
+      if (c==='H'){ p.shield = 1; p.buffs = p.buffs.filter(b => b.k !== 'H'); p.buffs.push({k:'H', t:BUFF_T}); }
+      if (c==='K' || c==='A'){ p.mount = c; p.buffs = p.buffs.filter(b => b.k !== 'K' && b.k !== 'A'); p.buffs.push({k:c, t:BUFF_T}); }
       if (c==='C') G.pts[p.slot]++;
       if (c==='W') p.crown = 1;
-      if (c==='L' || c==='M'){ p.gun = c; p.ammo = c === 'L' ? 3 : 5; }
+      if (c==='L' || c==='M'){ p.gun = c; p.ammo = 1; }
       G.grid[idx(Math.round(p.x), Math.round(p.y))] = '.';
       ev('pick', Math.round(p.x), Math.round(p.y), p.slot + c);
     }
@@ -397,7 +411,6 @@ function tick(dt){
     const f = G.flames.find(f => f.x===x && f.y===y && f.t > .08 && !(f.gun && f.owner === p.slot));
     if (f){
       if (p.shield){ p.shield = 0; p.inv = 2; ev('shield', x, y); }
-      else if (p.mount){ p.mount = null; p.inv = 2.2; ev('unmount', x, y); }
       else kill(p, f.owner);
     }
   });
@@ -437,6 +450,9 @@ function respawn(p){
   const [x,y] = START[p.slot];
   if (G.grid[idx(x,y)] === 'x' || G.grid[idx(x,y)] === 'k') G.grid[idx(x,y)] = '.';
   p.remote = 0; p.nbuf = []; p.rej = (p.rej || 0) + 1;
+  // po odrodzeniu bez ulepszeń
+  p.buffs.forEach(b => { if (b.k === 'B') p.bombs = Math.max(1, p.bombs - 1); if (b.k === 'F') p.range = Math.max(2, p.range - 1); if (b.k === 'S') p.speed = Math.max(3.4, Math.round((p.speed - .4)*10)/10); });
+  p.buffs = [];
   Object.assign(p, {x, y, alive:true, inv:2.5, mount:null, shield:0, deathT:0, moving:0, crown:0, dir:'d'});
   p.ai = {path:[], t:0, wait:.25};
   ev('spawn', x, y, p.slot);
@@ -710,7 +726,7 @@ function botThink(p, dt){
 // view = {grid, players:[{x,y,dir,alive,...}], bombs, flames, burn, phase, t, time, sd, scores, winner, champ, names, act}
 function hostView(){
   return { mode:G.mode, theme:G.theme, pts:G.pts, paint:G.paint, grid:G.grid, bombs:G.bombs, flames:G.flames, burn:G.burn, phase:G.phase, t:G.t, time:G.time, sd:G.sd, scores:G.scores, winner:G.winner, champ:G.champ, round:G.round,
-    players: G.players.map(p => { const [dx, dy] = drawPos(p); return {x:dx, y:dy, dir:p.dir, alive:p.alive, active:p.active, shield:p.shield, inv:p.inv, moving:p.moving, deathT:p.deathT, bombs:p.bombs, range:p.range, speed:eff(p), name:p.name, col:p.col, face:p.face, mount:p.mount, bot:p.bot, crown:p.crown, resp:p.resp, gun:p.gun, ammo:p.ammo, kills:p.kills, wear:p.wear || ''}; }) };
+    players: G.players.map(p => { const [dx, dy] = drawPos(p); return {x:dx, y:dy, dir:p.dir, alive:p.alive, active:p.active, shield:p.shield, inv:p.inv, moving:p.moving, deathT:p.deathT, bombs:p.bombs, range:p.range, speed:eff(p), name:p.name, col:p.col, face:p.face, mount:p.mount, bot:p.bot, crown:p.crown, resp:p.resp, gun:p.gun, ammo:p.ammo, kills:p.kills, bt:p.buffs && p.buffs.length ? Math.ceil(Math.min(...p.buffs.map(b => b.t))) : 0, wear:p.wear || ''}; }) };
 }
 // Stan wysyłany przez sieć. Rzeczy rzadko zmienne (imiona, kolory, stroje, plansza, malowanie)
 // idą tylko gdy się zmienią albo co ~1 s, żeby paczki były małe i szybkie.
@@ -723,7 +739,7 @@ function snapshot(full){
   const m = { t:'s', ts:Math.round(performance.now()), ph:G.phase, tt:r(G.t), tm:r(G.time), sd:G.sd, sc:G.scores, w:G.winner, ch:G.champ, rd:G.round, pt:G.pts.map(v => Math.floor(v)),
     pk: G.players.map(p => p.inp.ping || 0),
     rj: G.players.map(p => p.rej || 0),
-    P: G.players.map(p => [Math.round(p.x*50)/50, Math.round(p.y*50)/50, DLIST.indexOf(p.dir), p.alive?1:0, p.shield, p.inv>0?1:0, p.moving, r(p.deathT), p.bombs, p.range, r(eff(p)), p.face, p.mount||'', p.crown?1:0, r(p.resp), p.gun||'', p.ammo, p.kills]),
+    P: G.players.map(p => [Math.round(p.x*50)/50, Math.round(p.y*50)/50, DLIST.indexOf(p.dir), p.alive?1:0, p.shield, p.inv>0?1:0, p.moving, r(p.deathT), p.bombs, p.range, r(eff(p)), p.face, p.mount||'', p.crown?1:0, r(p.resp), p.gun||'', p.ammo, p.kills, p.buffs && p.buffs.length ? Math.ceil(Math.min(...p.buffs.map(b => b.t))) : 0]),
     B: G.bombs.map(b => [b.x, b.y, Math.round(b.t*10)/10, b.owner]), ev: G.ev };
   G.flames.forEach(f => { if (!f.nid) f.nid = ++NETS.fid; }); G.burn.forEach(b => { if (!b.nid) b.nid = ++NETS.kid; });
   const nf = G.flames.filter(f => full || f.nid > NETS.fsent), nk = G.burn.filter(b => full || b.nid > NETS.ksent);
@@ -765,7 +781,7 @@ function applySnap(m){
     players: m.P.map((a,i) => {
       const o = prev && prev.players[i], mt = pm[i] || ['',1,0,'',0];
       return { sx:a[0], sy:a[1], x: o ? o.x : a[0], y: o ? o.y : a[1],
-        dir:DLIST[a[2]], alive:!!a[3], active:!!mt[4], shield:a[4], inv:a[5], moving:a[6], deathT:a[7], bombs:a[8], range:a[9], speed:a[10], face:a[11], mount:a[12]||null, crown:a[13], resp:a[14], gun:a[15]||null, ammo:a[16], kills:a[17],
+        dir:DLIST[a[2]], alive:!!a[3], active:!!mt[4], shield:a[4], inv:a[5], moving:a[6], deathT:a[7], bombs:a[8], range:a[9], speed:a[10], face:a[11], mount:a[12]||null, crown:a[13], resp:a[14], gun:a[15]||null, ammo:a[16], kills:a[17], bt:a[18]||0,
         name:mt[0], bot:!!mt[1], col:mt[2], wear:mt[3] };
     }) };
   // czy serwer widzi mnie w miejscu (żeby nie szarpać przy zatrzymaniu)
@@ -787,7 +803,7 @@ function boost(me, c){
   if (c === 'S') me.speed = Math.min(6.6, me.speed + .4);
   if (c === 'H') me.shield = 1;
   if ((c === 'K' || c === 'A') && me.mount !== c){ me.speed = Math.min(6.6, me.speed - (me.mount === 'K' ? 1 : me.mount === 'A' ? 1.6 : 0) + (c === 'K' ? 1 : 1.6)); me.mount = c; }
-  if (c === 'L' || c === 'M'){ me.gun = c; me.ammo = c === 'L' ? 3 : 5; }
+  if (c === 'L' || c === 'M'){ me.gun = c; me.ammo = 1; }
   if (c === 'W') me.crown = 1;
 }
 function predictPick(me){
@@ -1381,7 +1397,7 @@ function menu(err){
     '<button class="btn pk" id="mShop">👕 Szafa · 💰 ' + SAVE.money + '</button>' +
     '<button class="btn" id="mHost">🌐 Stwórz pokój (do 4 osób)</button>' +
     '<button class="btn o" id="mJoin">🔑 Dołącz do pokoju</button>' +
-    '<p class="help">Broń ze skrzyń: 🔫 pistolet laserowy (strzela przez całą linię) i 🧯 miotacz ognia (3 pola). Strzał: niebieski przycisk albo klawisz X. Tryby: ' + MODE_KEYS.map(k => MODES[k].ico + ' ' + MODES[k].n).join(', ') + '. Plansze: ' + THEME_KEYS.map(k => THEMES[k].n).join(', ') + '. Ulepszenia ze skrzyń: 💣 więcej bomb, 🔥 dłuższy wybuch, ⚡ szybkość, 🛡️ tarcza, a rzadko 🐴 koń albo 🚗 autko – szybsza jazda i dodatkowe życie. Po trafieniu robocik przez chwilę jest nieśmiertelny.</p>', 'menu');
+    '<p class="help">Broń ze skrzyń (jeden strzał): 🔫 pistolet laserowy (przez całą linię) i 🧯 miotacz ognia (3 pola). Strzał: niebieski przycisk albo klawisz X. Tryby: ' + MODE_KEYS.map(k => MODES[k].ico + ' ' + MODES[k].n).join(', ') + '. Plansze: ' + THEME_KEYS.map(k => THEMES[k].n).join(', ') + '. Ulepszenia ze skrzyń działają 10 sekund: 💣 więcej bomb, 🔥 dłuższy wybuch, ⚡ szybkość, 🛡️ tarcza, a rzadko 🐴 koń albo 🚗 autko – szybsza jazda. Po utracie tarczy i po odrodzeniu robocik przez chwilę jest nieśmiertelny.</p>', 'menu');
   bindCols();
   $('mSolo').onclick = () => { readName(); unlockAudio(); showSetup(); };
   $('mShop').onclick = () => { readName(); unlockAudio(); showShop(); };
@@ -1512,14 +1528,14 @@ let tt; function toast(t){ const e = $('toast'); e.textContent = t; e.classList.
 let hudKey = '';
 function updHud(){
   const v = view;
-  const key = v ? v.players.map(p => [p.name,p.alive,p.active,p.bombs,p.range,p.speed,p.shield,p.mount,p.col,p.crown,p.gun,p.ammo].join()).join('|') + v.scores.join() + (v.pts||[]).map(Math.floor).join() + v.mode : '-';
+  const key = v ? v.players.map(p => [p.name,p.alive,p.active,p.bombs,p.range,p.speed,p.shield,p.mount,p.col,p.crown,p.gun,p.ammo,p.bt].join()).join('|') + v.scores.join() + (v.pts||[]).map(Math.floor).join() + v.mode : '-';
   if (key !== hudKey){
     hudKey = key;
     for (let i=0;i<4;i++){
       const e = $('pc'+i), p = v && v.players[i];
       if (!p || !p.active){ e.className = 'pc'; e.innerHTML = '<div class="nm"><i style="background:#555"></i>—</div><div class="st">&nbsp;</div>'; continue; }
       e.className = 'pc on' + (p.alive ? '' : ' dead') + (i === mySlot ? ' me' : '');
-      e.innerHTML = '<div class="nm"><i style="background:' + COLORS[p.col].c + '"></i>' + esc(p.name) + '</div><div class="st">' + (MODES[v.mode] && MODES[v.mode].resp ? '<b>' + MODES[v.mode].ico + ' ' + Math.floor(v.pts[i]) + '</b>' + (p.crown ? ' 👑' : '') : '<b>' + '★'.repeat(v.scores[i]) + '</b>' + '<span style="opacity:.35">' + '★'.repeat(Math.max(0, WIN - v.scores[i])) + '</span>') + '<br>💣' + p.bombs + ' 🔥' + p.range + (p.shield ? ' 🛡️' : '') + (p.mount === 'K' ? ' 🐴' : p.mount === 'A' ? ' 🚗' : '') + (p.gun === 'L' ? ' 🔫' + p.ammo : p.gun === 'M' ? ' 🧯' + p.ammo : '') + '</div>';
+      e.innerHTML = '<div class="nm"><i style="background:' + COLORS[p.col].c + '"></i>' + esc(p.name) + '</div><div class="st">' + (MODES[v.mode] && MODES[v.mode].resp ? '<b>' + MODES[v.mode].ico + ' ' + Math.floor(v.pts[i]) + '</b>' + (p.crown ? ' 👑' : '') : '<b>' + '★'.repeat(v.scores[i]) + '</b>' + '<span style="opacity:.35">' + '★'.repeat(Math.max(0, WIN - v.scores[i])) + '</span>') + '<br>💣' + p.bombs + ' 🔥' + p.range + (p.shield ? ' 🛡️' : '') + (p.mount === 'K' ? ' 🐴' : p.mount === 'A' ? ' 🚗' : '') + (p.gun === 'L' ? ' 🔫' : p.gun === 'M' ? ' 🧯' : '') + (p.bt ? ' ⏱' + p.bt : '') + '</div>';
     }
   }
   const c = $('clock');
