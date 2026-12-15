@@ -94,7 +94,8 @@ const TIERS = [
   {n:'Elegancki stolik z obrusem', cap:4, mult:2.1, cost:1000}
 ];
 const SPOTS = [[95,232],[245,232],[95,372],[245,372],[95,512],[245,512]];
-const SPOT_COST = [0,0,150,350,600,1000];
+const PRICE_X = 5;   // wszystkie ulepszenia 5× droższe
+const SPOT_COST = [0,0,150,350,600,1000].map(c => c * PRICE_X);
 const STUMPS = [[42,118],[102,118],[162,118],[222,118]];
 const SLOTS = [[377,226],[377,296],[377,366],[377,436]];
 const FAIRY_POS = [[40,258],[40,512],[72,620],[150,622],[240,622],[318,372]];
@@ -112,6 +113,8 @@ const SHOP = [
   {k:'kitchen', ic:'👨‍🍳', n:'Szybsza kuchnia', d:'Dania gotowe szybciej', max:2, cost:i => [300,800][i]},
   {k:'waiters', ic:'🎀', n:'Drugi kelner', d:'Od dnia 3', max:2, base:1, cost:() => 900, lv:3}
 ];
+TIERS.forEach(t => t.cost *= PRICE_X);
+SHOP.forEach(q => { const f = q.cost; q.cost = i => f(i) * PRICE_X; });
 
 /* ================= zapis ================= */
 const KEY = 'chomicza-restauracja-v1';
@@ -587,7 +590,7 @@ function menu(){
 function enterShop(){ mode = 'shop'; tables = SPOTS.map(([x,y],i) => ({i,x,y,u:S.tables[i].u,tier:S.tables[i].t,g:null})); groups = []; dishes = []; fx = []; selected = null;
   waiters = []; for (let k=0;k<S.waiters;k++) waiters.push({x:HOME[0]-k*34,y:HOME[1],home:[HOME[0]-k*34,HOME[1]],k,bob:0});
   $('shop').hidden = false; renderShop(); updHud(); setTimeout(() => $('shop').scrollIntoView({behavior:'smooth', block:'nearest'}), 50); }
-function nextSpotCost(){ const n = S.tables.filter(t => t.u).length; return SPOT_COST[n] || 1500; }
+function nextSpotCost(){ const n = S.tables.filter(t => t.u).length; return SPOT_COST[n] || 1500 * PRICE_X; }
 function drawShopMarks(){
   tables.forEach(t => { const a = Math.sin(T*5)*3;
     if (!t.u){ const c = nextSpotCost(); arrow(t.x, t.y - 8 + a, S.money >= c); cx.fillStyle='#fff6d6'; cx.strokeStyle='#5a2a08'; cx.lineWidth=3; cx.font='bold 12px "Trebuchet MS",sans-serif'; cx.textAlign='center'; cx.strokeText(c+' 🪙',t.x,t.y+30); cx.fillText(c+' 🪙',t.x,t.y+30); }
