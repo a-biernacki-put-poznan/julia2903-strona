@@ -86,6 +86,13 @@
       <div><b>Chomicza restauracja</b><span>Prowadź leśną restaurację dla chomików – usadzaj gości, podawaj wykwintne dania i ulepszaj stoliki.</span></div>
       <div class="go">›</div>
     </a>
+    <a class="g" href="rybki/">
+      <div class="ico" style="background:#1f7fb0">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="12" cy="14" r="3" fill="none" stroke="#bfefff" stroke-width="1.5"/><circle cx="18" cy="6" r="2" fill="none" stroke="#bfefff" stroke-width="1.2"/><path d="M4 60q4-14 0-22M10 60q-3-10 2-18" stroke="#3fd0a0" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M56 60l-4-12m4 12l6-10m-6 10V46" stroke="#ff6f91" stroke-width="3" stroke-linecap="round"/><path d="M14 34q-6-8-10-10q3 10 0 20q4-2 10-10z" fill="#d9661a"/><ellipse cx="33" cy="34" rx="20" ry="15" fill="#ff8a2a" stroke="#c45a10" stroke-width="2"/><path d="M26 20.5v27M37 19.5v29" stroke="#fff" stroke-width="5"/><path d="M23.5 21v26M28.5 20v28M34.5 19.5v29M39.5 20v28" stroke="#1b1b2a" stroke-width="1.2"/><circle cx="44" cy="30" r="5.5" fill="#fff" stroke="#2a3a4a" stroke-width="1.2"/><circle cx="45.5" cy="30" r="3" fill="#101820"/><circle cx="46.5" cy="28.8" r="1" fill="#fff"/><path d="M48 38q2.5 2 4.5 0" stroke="#4a1a1a" stroke-width="1.5" fill="none"/><path d="M24 12q-8-10-12-4t12 4zm0 0q8-10 12-4t-12 4z" fill="#ff4f86"/></svg>
+      </div>
+      <div><b>Fish Restaurant</b><span>Druga część chomików – podwodna restauracja z rekinem-kucharzem, rafą koralową, syreną i samym Posejdonem.</span></div>
+      <div class="go">›</div>
+    </a>
     <a class="g" href="zoo/">
       <div class="ico" style="background:#2f8a3a">
         <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 58V26a26 22 0 0 1 52 0v32" fill="none" stroke="#ffe066" stroke-width="6"/><rect x="2" y="54" width="60" height="8" rx="3" fill="#6b4220"/><rect x="12" y="16" width="40" height="12" rx="5" fill="#fff"/><text x="32" y="26" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="10" font-weight="600" fill="#2f8a3a">ZOO</text><g fill="#f6ead2"><circle cx="40" cy="46" r="7"/><circle cx="44" cy="36" r="5"/></g><circle cx="45" cy="35" r="1" fill="#2b1a10"/><ellipse cx="22" cy="48" rx="8" ry="6" fill="#8f929c"/><path d="M22 42q-2-8 1-12" stroke="#3a3b42" stroke-width="4" stroke-dasharray="2.5 2.5" fill="none"/></svg>
@@ -108,7 +115,7 @@
 <script>
 {
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();
-const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','zoo/':'zoo minigry zwierzeta szopy szop pupki dlon klaps alpaka pluje plucie zwiedzajacy','robociki/':'robociki roboty robot bomby bomb it bomberman wybuchy multiplayer internet znajomi pokoj','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las'};
+const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','zoo/':'zoo minigry zwierzeta szopy szop pupki dlon klaps alpaka pluje plucie zwiedzajacy','robociki/':'robociki roboty robot bomby bomb it bomberman wybuchy multiplayer internet znajomi pokoj','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las','rybki/':'fish restaurant ryby rybki rybka podwodna morze ocean rekin syrena posejdon rafa koralowa restauracja wodorosty'};
 const cards=[...document.querySelectorAll('a.g')].map(a=>({a,t:norm(a.textContent+' '+(KW[a.getAttribute('href')]||''))}));
 const q=document.getElementById('q'),qx=document.getElementById('qx');
 const h=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return(x>>>0).toString(36)};
