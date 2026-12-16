@@ -554,6 +554,85 @@ gl_FragColor=vec4(c,1.);}`
   });
 
   /* ---------- zwierzęta ---------- */
+  // miękka czapka Mikołaja dla farmerki: dopasowana do kształtu głowy ze skanu, czubek opada pod wpływem grawitacji
+  const HATFIT = {"o": [-0.0022, 0.0254, 0.0128], "n": [-0.2516, 0.9678, 0.0], "u": [0.9678, 0.2516, 0.0], "base": [0.1094, 0.109, 0.1039, 0.0949, 0.0857, 0.0844, 0.0844, 0.0803, 0.1048, 0.1126, 0.1126, 0.1124, 0.1108, 0.1063, 0.0946, 0.0695, 0.0737, 0.0759, 0.0847, 0.0865, 0.0926, 0.1013, 0.1111, 0.1119], "dome": [[0.1094, 0.109, 0.1039, 0.0949, 0.0857, 0.0844, 0.0844, 0.0803, 0.1048, 0.1126, 0.1126, 0.1124, 0.1108, 0.1063, 0.0946, 0.0695, 0.0737, 0.0759, 0.0847, 0.0865, 0.0926, 0.1013, 0.1111, 0.1119], [0.1128, 0.1126, 0.1108, 0.0949, 0.0857, 0.0813, 0.0764, 0.0764, 0.0997, 0.1091, 0.1091, 0.1087, 0.1073, 0.1032, 0.0926, 0.0773, 0.0707, 0.0736, 0.0792, 0.0838, 0.0902, 0.1006, 0.1115, 0.1156], [0.1163, 0.1154, 0.1107, 0.0918, 0.0838, 0.0792, 0.0752, 0.0752, 0.0959, 0.103, 0.1044, 0.1037, 0.1027, 0.0971, 0.0891, 0.0774, 0.0648, 0.0701, 0.077, 0.0802, 0.0868, 0.0973, 0.1077, 0.1172], [0.1126, 0.1126, 0.0991, 0.0894, 0.0809, 0.0747, 0.0702, 0.0681, 0.0893, 0.0975, 0.0979, 0.0979, 0.0952, 0.0915, 0.0853, 0.0737, 0.0582, 0.0669, 0.071, 0.0779, 0.0831, 0.0894, 0.1071, 0.1162], [0.1018, 0.1011, 0.0917, 0.0836, 0.0731, 0.0676, 0.0637, 0.0653, 0.082, 0.089, 0.0895, 0.0895, 0.086, 0.0828, 0.0771, 0.0686, 0.056, 0.0624, 0.0676, 0.0725, 0.0786, 0.0846, 0.1003, 0.1066], [0.0924, 0.0909, 0.083, 0.0773, 0.0642, 0.0606, 0.0566, 0.063, 0.0739, 0.0778, 0.0785, 0.0772, 0.0762, 0.07, 0.0651, 0.0632, 0.0502, 0.0566, 0.0631, 0.0691, 0.0733, 0.0781, 0.091, 0.0924], [0.0827, 0.0827, 0.077, 0.0633, 0.0581, 0.0545, 0.0509, 0.0573, 0.0618, 0.0631, 0.0631, 0.0624, 0.0593, 0.0537, 0.0498, 0.0567, 0.0493, 0.0461, 0.0575, 0.0617, 0.0675, 0.0744, 0.0762, 0.0449], [0.0165, 0.0691, 0.0691, 0.0531, 0.0505, 0.0433, 0.0501, 0.0501, 0.0373, 0.0373, 0.0364, 0.0324, 0.0289, 0.0234, 0.0194, 0.0441, 0.0441, 0.0402, 0.0481, 0.0545, 0.0649, 0.0682, 0.0682, 0.0155], [0.0, 0.0564, 0.0564, 0.0433, 0.0391, 0.0378, 0.037, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0368, 0.0386, 0.0395, 0.0482, 0.0482, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]};
+  let hatUpd = null;
+  animated.push(dt => hatUpd?.(dt));
+  function santaHat(head) {
+    const F = HATFIT, NA = 32, NK = 26, L = .32, O = new THREE.Vector3(...F.o), N = new THREE.Vector3(...F.n), U = new THREE.Vector3(...F.u), Vv = new THREE.Vector3().crossVectors(N, U);
+    const circ = (arr, a) => { const n = arr.length, x = ((a / (2 * Math.PI) * n) % n + n) % n, i = Math.floor(x), f = x - i; return arr[i] * (1 - f) + arr[(i + 1) % n] * f; };
+    const smooth = (arr, k = 2) => arr.map((_, i) => { let s = 0, w = 0; for (let j = -k; j <= k; j++) { const ww = k + 1 - Math.abs(j); s += arr[(i + j + arr.length) % arr.length] * ww; w += ww; } return s / w; });
+    const base = smooth(F.base), mean = base.reduce((a, b) => a + b) / base.length;
+    const dome = F.dome.map(r => { const m = r.filter(v => v > 0); const fill = m.length ? Math.min(...m) : 0; return smooth(r.map(v => v || fill * .9), 2); });
+    const domeAt = (hh, a) => { const x = hh / .01; if (x >= dome.length - 1) return 0; const i = Math.max(0, Math.floor(x)), f = Math.max(0, x - i); return circ(dome[i], a) * (1 - f) + circ(dome[i + 1], a) * f; };
+    const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const hat = new THREE.Group(); head.add(hat);
+    // korpus czapki – siatka przeliczana co klatkę
+    const NKx = 0; const pos = new Float32Array((NK + 1) * (NA + 1) * 3), idx = [];
+    for (let k = 0; k < NK; k++) for (let j = 0; j < NA; j++) { const a = k * (NA + 1) + j, b = a + 1, c = a + NA + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+    const red = new THREE.MeshStandardMaterial({ color: 0xc41f2c, roughness: .92, side: THREE.DoubleSide });
+    const body = new THREE.Mesh(g, red); body.castShadow = true; hat.add(body);
+    // futrzane rondo wzdłuż konturu głowy
+    const fur = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, roughness: 1 });
+    const fr = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+    const pts = []; for (let j = 0; j < 48; j++) { const a = j / 48 * Math.PI * 2, r = circ(base, a) + .009; pts.push(O.clone().addScaledVector(N, -.003).addScaledVector(U, Math.cos(a) * r).addScaledVector(Vv, Math.sin(a) * r)); }
+    const bg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, .0125, 10, true);
+    { const P = bg.attributes.position, nr = bg.attributes.normal; for (let i = 0; i < P.count; i++) { const k = .0028 * fr(i); P.setXYZ(i, P.getX(i) + nr.getX(i) * k, P.getY(i) + nr.getY(i) * k, P.getZ(i) + nr.getZ(i) * k); } bg.computeVertexNormals(); }
+    const brim = new THREE.Mesh(bg, fur); brim.castShadow = true; hat.add(brim);
+    const pg = new THREE.IcosahedronGeometry(.026, 5); { const P = pg.attributes.position; for (let i = 0; i < P.count; i++) { const k = 1 + .035 * fr(i + 7); P.setXYZ(i, P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k); } pg.computeVertexNormals(); }
+    const pom = new THREE.Mesh(pg, fur); pom.castShadow = true; hat.add(pom);
+    // grawitacja w układzie głowy, ze sprężystym opóźnieniem – czubek buja się przy ruchu
+    const gv = new THREE.Vector3(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), rv = new THREE.Vector3(), tgt = new THREE.Vector3(), tmp = new THREE.Vector3();
+    const side0 = U.clone().multiplyScalar(-.8).addScaledVector(Vv, .6).normalize();
+    const HT = .062, LT = .27, NH = 7, C0 = new THREE.Vector3(-.004, .012, 0), AX = new THREE.Vector3(.111, .106, .1);
+    const C = Array.from({ length: NK + 1 }, () => new THREE.Vector3()), TT = Array.from({ length: NK + 1 }, () => new THREE.Vector3()), RR = new Float32Array(NK + 1);
+    const rot = (from, to, t, out) => { const ang = from.angleTo(to) * t; tmp.crossVectors(from, to); if (tmp.lengthSq() < 1e-8) tmp.copy(Vv); tmp.normalize(); return out.copy(from).applyAxisAngle(tmp, ang); };
+    const H = new THREE.Vector3(), G = new THREE.Vector3(), d1 = new THREE.Vector3(), dir = new THREE.Vector3(), e = new THREE.Vector3();
+    let gl = null, time = 0;
+    const update = dt => {
+      head.updateWorldMatrix(true, false); head.getWorldQuaternion(q); tgt.set(0, -1, 0).applyQuaternion(q.invert());
+      if (!gl) gl = tgt.clone();
+      dt = Math.min(dt || 0, .05); time += dt;
+      gv.addScaledVector(tmp.copy(tgt).sub(gl), 60 * dt).multiplyScalar(Math.max(0, 1 - 6 * dt)); gl.addScaledVector(gv, dt);
+      G.copy(gl).normalize();
+      H.copy(side0).addScaledVector(G, -side0.dot(G)).addScaledVector(Vv, Math.sin(time * 1.1) * .05).normalize();   // poziomo, w tył i w bok
+      // 1) część dopasowana do głowy: prosto wzdłuż osi, przekroje = kształt czaszki
+      for (let k = 0; k <= NH; k++) { const hh = HT * k / NH; C[k].copy(O).addScaledVector(N, hh); TT[k].copy(N); RR[k] = hh; }
+      // 2) zwisający koniec: najpierw przewija się w bok przez czubek, potem opada zgodnie z grawitacją
+      const ds = LT / (NK - NH);
+      for (let k = NH + 1; k <= NK; k++) {
+        const u = (k - NH) / (NK - NH);
+        rot(N, H, sstep(0, .16, u), d1); rot(d1, G, sstep(.12, .7, u) * .97, dir);
+        C[k].copy(C[k - 1]).addScaledVector(dir, ds);
+        // nie wchodzi w głowę: wypchnij środek poza elipsoidę głowy powiększoną o grubość materiału
+        const rr = .052 * Math.pow(1 - u, .75) + .007;
+        e.copy(C[k]).sub(C0); const sx = AX.x + rr * .8, sy = AX.y + rr * .8, sz = AX.z + rr * .8, v = (e.x / sx) ** 2 + (e.y / sy) ** 2 + (e.z / sz) ** 2;
+        if (v < 1) { e.multiplyScalar(1 / Math.sqrt(v)); C[k].copy(C0).add(e); }
+        RR[k] = -rr;
+      }
+      for (let k = 0; k <= NK; k++) if (k > NH) { TT[k].subVectors(C[Math.min(NK, k + 1)], C[k - 1]).normalize(); }
+      let vi = 0;
+      for (let k = 0; k <= NK; k++) {
+        qa.setFromUnitVectors(N, TT[k]);
+        const tail = k > NH, u = tail ? (k - NH) / (NK - NH) : 0, blend = sstep(NH - 2, NH + 3, k);
+        for (let j = 0; j <= NA; j++) {
+          const a = j / NA * Math.PI * 2;
+          const rh = domeAt(Math.min(RR[k] >= 0 ? RR[k] : HT, HT), a) + .007;
+          let r = tail ? (-RR[k]) * (1 - blend) + (-RR[k]) * blend : rh;
+          if (tail && k < NH + 3) r = rh * (1 - blend) + (-RR[k]) * blend;
+          r *= 1 + .045 * Math.sin(a * 3 + k * .7) * sstep(.1, .5, u);   // fałdy materiału
+          rv.copy(U).multiplyScalar(Math.cos(a) * r).addScaledVector(Vv, Math.sin(a) * r).applyQuaternion(qa).add(C[k]);
+          pos[vi++] = rv.x; pos[vi++] = rv.y; pos[vi++] = rv.z;
+        }
+      }
+      g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+      pom.position.copy(C[NK]).addScaledVector(TT[NK], .014);
+    };
+    update(0);
+    hatUpd = update;
+    return hat;
+  }
   // świąteczna czapka Mikołaja (x,y,z = środek nasady na głowie)
   function hat(g, x, y, z, s = 1, tilt = -.25) {
     const h = new THREE.Group();
@@ -731,7 +810,7 @@ gl_FragColor=vec4(c,1.);}`
   {
     const f = new THREE.Group(); f.userData.label = 'Farmerka'; farmerRoot = f;
     const build = k => { if (farmer) { f.remove(farmer.group); farmer.group.traverse(o => o.geometry?.dispose()); farmer.dispose(); }
-      farmer = makeFarmer({ low: LOW, outfit: k }); if (G.xmas && k !== 'cesarz' && k !== 'opiekun') hat(farmer.head, -.025, .098, 0, .66, -.18); farmer.group.position.y = .038; f.add(farmer.group); ov.__farmerObj = farmer; if (danceCtl?.on) farmer.dance(danceCtl.k); }; // stopy nad żwirem ścieżki
+      farmer = makeFarmer({ low: LOW, outfit: k }); hatUpd = null; if (G.xmas && k !== 'cesarz' && k !== 'opiekun') santaHat(farmer.head); farmer.group.position.y = .038; f.add(farmer.group); ov.__farmerObj = farmer; if (danceCtl?.on) farmer.dance(danceCtl.k); }; // stopy nad żwirem ścieżki
     build(G.outfit || 'ogrodniczki'); setOutfit3d = build; ov.__setOutfit = build;
     loadScan().then(sc => { if (sc && !disposed) build(G.outfit || 'ogrodniczki'); }); // prawdziwa twarz ze skanu, gdy się wczyta
     scene.add(f); pickables.push(f); ov.__farmer = f;
