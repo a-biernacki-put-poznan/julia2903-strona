@@ -76,19 +76,22 @@ canvas{display:block;width:100%;height:100%}
 /* ================= dane gry ================= */
 const W = 420, H = 640;
 const FOODS = [
-  {n:'Sałatka z wodorostów', p:10, lv:1},
-  {n:'Chrupiące chipsy z alg', p:12, lv:1},
-  {n:'Zupa z zielonych alg', p:15, lv:2},
-  {n:'Rolki maki z wodorostów', p:18, lv:3},
-  {n:'Galaretka z planktonu', p:21, lv:4},
-  {n:'Spaghetti z morskiej trawy', p:24, lv:5},
-  {n:'Burger z kapusty morskiej', p:28, lv:6},
-  {n:'Koktajl z planktonu w muszli', p:31, lv:7},
-  {n:'Risotto z czerwonych alg', p:35, lv:8},
-  {n:'Tort z morskiej piany', p:40, lv:9},
-  {n:'Uczta Posejdona', p:0, lv:999}
+  {n:'Burger z kapusty morskiej', p:8, lv:1, c:0, d:6, e:'🍔'},
+  {n:'Chrupiące chipsy z alg', p:9, lv:1, c:0, d:1, e:'🥬'},
+  {n:'Sałatka z wodorostów', p:11, lv:2, c:250, d:0, e:'🥗'},
+  {n:'Zupa z zielonych alg', p:13, lv:3, c:400, d:2, e:'🍲'},
+  {n:'Spaghetti z morskiej trawy', p:15, lv:4, c:600, d:5, e:'🍝'},
+  {n:'Rolki maki z wodorostów', p:17, lv:5, c:800, d:3, e:'🍣'},
+  {n:'Risotto z czerwonych alg', p:20, lv:6, c:1050, d:8, e:'🍚'},
+  {n:'Koktajl z planktonu w muszli', p:23, lv:7, c:1350, d:7, e:'🍹'},
+  {n:'Tort z morskiej piany', p:26, lv:8, c:1700, d:9, e:'🎂'},
+  {n:'Galaretka z planktonu', p:30, lv:10, c:2200, d:4, e:'🧪', mol:1},
+  {n:'Kawior z zielonych alg', p:35, lv:12, c:2900, d:'kawior', e:'🧪', mol:1},
+  {n:'Pianka z morskiej piany w kieliszku', p:40, lv:14, c:3700, d:'pianka', e:'🧪', mol:1},
+  {n:'Perła z ciekłym azotem', p:46, lv:16, c:4600, d:'azot', e:'🧪', mol:1},
+  {n:'Uczta Posejdona', p:0, lv:999, c:0, d:10, e:'🔱'}
 ];
-const POS_FOOD = 10;
+const POS_FOOD = 13;
 const TIERS = [
   {n:'Stolik z muszli', cap:2, mult:1, cost:0},
   {n:'Kamienny stolik', cap:2, mult:1.3, cost:120},
@@ -128,6 +131,8 @@ const KEY = 'rybna-restauracja-v1';
 function fresh(){ return {lvl:1, money:0, best:0, tables:[{u:1,t:0},{u:1,t:0},{u:0,t:0},{u:0,t:0},{u:0,t:0},{u:0,t:0}], path:0, lamps:0, plants:0, garland:0, fairy:0, reef:0, kitchen:0, waiters:1, served:0, snd:1, seen:0, diff:1, mus:1, pos:0}; }
 let S = fresh();
 try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.tables) S = Object.assign(fresh(), d); } catch(e){}
+function fixS(){ if (!Array.isArray(S.menu)) S.menu = FOODS.map((_,i) => i).filter(i => FOODS[i].lv <= S.lvl && FOODS[i].lv < 999); }
+fixS();
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
 /* ================= płótno ================= */
@@ -286,7 +291,14 @@ function drawDish(c,id,x,y,s){
   c.save(); c.translate(x,y); c.scale(s,s);
   ell(c,0,3,13,4.5,'rgba(0,0,0,.18)');
   ell(c,0,1,13,5.2,'#ffffff','#b6c6cc',1); ell(c,0,1,9,3.4,'#eef6f8');
-  switch(id){
+  switch(FOODS[id] ? FOODS[id].d : id){
+    case 'burger': ell(c,0,-1,6,2,'#d99a4a'); ell(c,0,-2.6,6.4,1.6,'#6a3a1a'); ell(c,0,-3.7,6.6,1.1,'#6fbf4a'); c.fillStyle='#ffd23f'; c.beginPath(); c.moveTo(-5,-3.4); c.lineTo(5,-3.4); c.lineTo(3,-1.8); c.closePath(); c.fill(); c.fillStyle='#e8a850'; c.beginPath(); c.ellipse(0,-4.4,6,3.8,0,Math.PI,Math.PI*2); c.fill(); for (let i=0;i<4;i++) ell(c,-3+i*2,-6.4+(i%2)*.6,.5,.35,'#fff6d0'); break;
+    case 'fries': c.fillStyle='#ffd23f'; for (let i=0;i<6;i++){ c.save(); c.translate(-3.5+i*1.4,-6); c.rotate((i-2.5)*.08); c.fillRect(-.6,-4,1.2,6); c.restore(); } c.fillStyle='#e0302a'; c.beginPath(); c.moveTo(-5,-6); c.lineTo(5,-6); c.lineTo(3.6,0); c.lineTo(-3.6,0); c.closePath(); c.fill(); ell(c,0,-3,1.6,1.4,'#fff'); break;
+    case 'hotdog': ell(c,0,-1.6,8,2.6,'#e0a050','#b8782a',.7); ell(c,0,-2.6,8.6,1.4,'#b84a2a'); c.strokeStyle='#ffd23f'; c.lineWidth=.9; c.beginPath(); for (let i=0;i<=8;i++) c.lineTo(-6+i*1.5,-2.9+(i%2)*.8); c.stroke(); break;
+    case 'pizza': ell(c,0,-1,8,3.4,'#e8b860','#b8863a',.8); ell(c,0,-1.2,6.6,2.7,'#d8402a'); [[-3,-1.5],[2,-2.2],[0,-.4],[3.5,-.6],[-1,-2.6]].forEach(([a,b],i) => ell(c,a,b,i%2?1.3:1.5,i%2?.7:.8,i%2?'#ffe08a':'#a8201a')); break;
+    case 'kawior': c.strokeStyle='#c9ced6'; c.lineWidth=1.4; c.beginPath(); c.moveTo(4,-1); c.lineTo(9,1.5); c.stroke(); ell(c,0,-1.5,5.5,2.6,'#e6eaf0','#a9b0ba',.7); for (let i=0;i<9;i++){ const x = -3.5+(i%4)*2.2+(i>3?1:0), y = -2.2-(i>3?1.2:0)-(i>7?1.2:0); ell(c,x,y,1.15,1.15,'#4fb04a','#2a7a2a',.4); ell(c,x-.4,y-.4,.35,.35,'#fff'); } break;
+    case 'pianka': c.fillStyle='rgba(220,235,255,.75)'; c.beginPath(); c.moveTo(-3.5,-1); c.lineTo(-4.5,-8); c.lineTo(4.5,-8); c.lineTo(3.5,-1); c.closePath(); c.fill(); c.strokeStyle='rgba(150,170,200,.8)'; c.lineWidth=.6; c.stroke(); [[-2.5,-8.6,2.4],[0,-9.6,2.8],[2.5,-8.6,2.4],[-1,-11,1.8],[1.4,-11.2,1.6]].forEach(([a,b,r]) => ell(c,a,b,r,r*.85,'#bfefff')); ell(c,1.6,-12.4,.9,.5,'#4f9a32'); break;
+    case 'azot': ell(c,0,-4,4.4,4.2,'#f4f0ff','rgba(0,0,0,.35)',.7); ell(c,-1.4,-5.6,1.4,1,'rgba(255,255,255,.55)'); c.strokeStyle='rgba(255,255,255,.75)'; c.lineWidth=1.1; [[-6,-1],[6,-1],[-4,1.5],[5,1]].forEach(([a,b],i) => { c.beginPath(); c.moveTo(a,b); c.quadraticCurveTo(a+(i%2?2:-2),b-3,a+(i%2?-1:1),b-6); c.stroke(); }); break;
     case 0: for (let i=0;i<6;i++){ c.strokeStyle = i%2 ? '#3f9a3a' : '#6cc24a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-6+i*2.2,0); c.quadraticCurveTo(-8+i*2.2,-4,-5+i*2.2,-7); c.stroke(); } ell(c,-2,-2,1.3,1,'#ff5a5a'); ell(c,3,-3,1.3,1,'#ffb347'); break;
     case 1: [[-5,-1,-.3],[0,-2,.2],[4,-1,-.1],[-2,-3.5,.4],[2.5,-4,-.4]].forEach(([a,b,r]) => { c.save(); c.translate(a,b); c.rotate(r); c.fillStyle = '#2f6a2a'; c.fillRect(-2.6,-1.8,5.2,3.6); c.fillStyle = '#4f9a3a'; c.fillRect(-1.8,-1.1,1.4,1.2); c.restore(); }); break;
     case 2: ell(c,0,-1,8,3.6,'#f4f0e6','#b6c6cc',1); ell(c,0,-1.5,6.4,2.4,'#5fae3a'); ell(c,-2,-2,1.3,.7,'#8fd060'); ell(c,2,-1.2,1,.6,'#8fd060'); for (let i=0;i<2;i++) ell(c,-1+i*3,-6-i,1+i*.3,1+i*.3,null,'rgba(255,255,255,.8)',.8); break;
@@ -497,13 +509,15 @@ function newDay(){
   for (let k=0;k<S.waiters;k++) waiters.push({x:HOME[0]-k*34, y:HOME[1], home:[HOME[0]-k*34, HOME[1]], task:null, carry:null, k, bob:0});
   mode = 'play'; updHud();
 }
+function pickFood(){ const m = S.menu.length ? S.menu : [0]; return m[Math.floor(Math.random()*m.length)]; }
 function maxCap(){ let m = 0; tables.forEach(t => { if (t.u) m = Math.max(m, TIERS[t.tier].cap); }); return m; }
 function spawn(){
   const free = STUMPS.findIndex((_,i) => !groups.some(g => g.stump === i));
   if (free < 0) return;
   const mc = maxCap(), r = Math.random();
-  let size = mc >= 4 ? (r < .3 ? 1 : r < .65 ? 2 : r < .85 ? 3 : 4) : (r < .5 ? 1 : 2);
-  const foods = FOODS.filter(f => f.lv <= S.lvl), food = FOODS.indexOf(foods[Math.floor(Math.random()*foods.length)]);
+  const big = tables.filter(t => t.u && TIERS[t.tier].cap >= 4).length, p34 = Math.min(.32, .1 + .07*big);
+  let size = mc >= 4 && r < p34 ? (Math.random() < .55 ? 3 : 4) : (Math.random() < .45 ? 1 : 2);
+  const food = pickFood();
   const pick = a => a[Math.floor(Math.random()*a.length)];
   const members = []; for (let i=0;i<size;i++) members.push({col:pick(COLS), pat:pick(PATS), acc:pick(ACCS), ph:Math.random()*6});
   if (!groups.some(g => g.members.some(m => m.acc === 'zlota')) && Math.random() < .2){ const m = members[Math.floor(Math.random()*size)]; m.acc = 'zlota'; m.col = '#ffbf1a'; m.pat = ''; }
@@ -515,18 +529,22 @@ let vipIn = 30;
 function hasElegant(){ return tables.some(t => t.u && t.tier === 3); }
 function spawnVip(){
   if (groups.some(g => g.vip)) return;
-  const foods = FOODS.filter(f => f.lv <= S.lvl), food = FOODS.indexOf(foods[foods.length-1]);
+  const food = S.menu.reduce((b,i) => FOODS[i].p > FOODS[b].p ? i : b, S.menu[0]);
   groups.push({id:Math.random(), vip:true, size:1, members:[{col:'#ff7aa8', acc:'syrena', ph:0}], food, stump:-2, table:null, state:'arrive', x:ARCH[0], y:ARCH[1]+20, tx:VIP[0], ty:VIP[1]-8, pat:1, t:0, mood:''});
   toastHint(hasElegant() ? 'Przypłynęła syrena 🧜‍♀️ – posadź ją przy królewskim stoliku z perłą!' : 'Syrena 🧜‍♀️ siada tylko przy królewskim stoliku z perłą – kup go w ulepszeniach!');
   sfx('syrena');
 }
+function atTable(i){ return groups.filter(g => (g.table === i || g.pendingTable === i) && g.state !== 'leave' && !g.gone); }
+function freeSeats(t){ const u = new Set(); atTable(t.i).forEach(g => (g.seats || []).forEach(k => u.add(k))); return (seatPos(t.tier).length === 4 ? [0,2,1,3] : [0,1]).filter(k => !u.has(k)); }
+function seatOf(g,i){ return (g.seats && g.seats[i] != null) ? g.seats[i] : i; }
+function splitGroup(g, n){ const h = Object.assign({}, g, {id:Math.random(), members:g.members.splice(0, n), size:n, low3:false, food:pickFood()}); g.size -= n; groups.push(h); return h; }
 function memberPos(g,i){
   if (g.pos) return [g.x, g.y];
   if (g.state === 'arrive' || g.state === 'wait' || g.state === 'leave' || g.state === 'walk'){
     const n = g.size, off = (i - (n-1)/2) * (n > 2 ? 13 : 18);
     return [g.x + off, g.y - (n > 2 ? (i%2)*6 : 0)];
   }
-  const t = tables[g.table], sp = seatPos(t.tier)[i] || [0,0];
+  const t = tables[g.table], sp = seatPos(t.tier)[seatOf(g,i)] || [0,0];
   return [t.x + sp[0], t.y + sp[1] - 2];
 }
 
@@ -539,18 +557,18 @@ function targetOf(a){
   if (a.type === 'home') return a.pos;
 }
 function doAction(w, a){
-  if (a.type === 'take'){ const t = tables[a.ref], g = t.g; if (!g || g.state !== 'order') return; g.state = 'food'; g.t = 0; kitchenQ.push({g, food:g.food, t:cookTime()}); sfx('note'); }
+  if (a.type === 'take'){ const gs = atTable(a.ref).filter(g => g.state === 'order'); if (!gs.length) return; gs.forEach(g => { g.state = 'food'; g.t = 0; kitchenQ.push({g, food:g.food, t:cookTime()}); }); sfx('note'); }
   else if (a.type === 'pick'){ const d = dishes.find(d => d.id === a.ref); if (!d) return; dishes.splice(dishes.indexOf(d),1);
     if (!d.g || d.g.state !== 'food' || !groups.includes(d.g)){ return; }
     w.carry = d; w.task = d.g.pos ? {type:'pdeliver', ref:'pos'} : {type:'deliver', ref:d.g.table}; return 'keep'; }
   else if (a.type === 'deliver'){ const d = w.carry; w.carry = null; if (!d || !d.g || d.g.state !== 'food') return; const g = d.g; g.state = 'eat'; g.t = 0; g.served = true; sfx('ding'); }
-  else if (a.type === 'collect'){ const t = tables[a.ref], g = t.g; if (!g || g.state !== 'pay') return; if (g.vip){ toastHint('Syrena zostawiła perłowy napiwek! 🦪✨'); sfx('syrena'); } earn(g.coins, t.x, t.y - 20); g.state = 'leave'; g.mood = 'happy'; leaveFrom(g); S.served++; }
+  else if (a.type === 'collect'){ const t = tables[a.ref]; atTable(a.ref).filter(g => g.state === 'pay').forEach(g => { if (g.vip){ toastHint('Syrena zostawiła perłowy napiwek! 🦪✨'); sfx('syrena'); } earn(g.coins, t.x, t.y - 20); g.state = 'leave'; g.mood = 'happy'; leaveFrom(g); S.served++; }); }
   else if (a.type === 'ptake'){ const g = groups.find(g => g.pos); if (!g || g.state !== 'order') return; g.state = 'food'; kitchenQ.unshift({g, food:POS_FOOD, t:cookTime()*.8}); sfx('note'); }
   else if (a.type === 'pdeliver'){ const d = w.carry; w.carry = null; if (!d || !d.g || d.g.state !== 'food') return; d.g.state = 'eat'; d.g.t = 0; sfx('ding'); }
 }
 function payVip(g){ g.coins = Math.round(g.coins * 3); fx.push({type:'pearl', x:tables[g.table].x, y:tables[g.table].y - 30, t:0}); }
 function earn(v,x,y){ coinsToday += v; S.money += v; fx.push({type:'coin', x, y, v, t:0}); sfx('coin'); updHud(); save(); }
-function leaveFrom(g){ if (g.table != null){ const [x,y] = memberPos(g,0); tables[g.table].g = null; g.x = x; g.y = y; g.table = null; } g.stump = -1; g.tx = ARCH[0]; g.ty = ARCH[1]+10; }
+function leaveFrom(g){ if (g.table != null){ const [x,y] = memberPos(g,0); g.x = x; g.y = y; g.table = null; } g.stump = -1; g.tx = ARCH[0]; g.ty = ARCH[1]+10; }
 
 /* ---------- aktualizacja ---------- */
 function update(dt){
@@ -569,20 +587,12 @@ function update(dt){
       const dx = g.tx - g.x, dy = g.ty - g.y, d = Math.hypot(dx,dy), st = 95*dt;
       if (d <= st){ g.x = g.tx; g.y = g.ty;
         if (g.state === 'arrive'){ g.state = 'wait'; g.t = 0; if (!S.seen){ toastHint('Dotknij rybek przy kamieniu, a potem wolnego stolika 🐚'); } }
-        else if (g.state === 'walk' && g.joinTo){
-          const h = g.joinTo, ti = g.pendingTable; h.joining = Math.max(0, (h.joining || 0) - g.size);
-          if (groups.includes(h) && (h.table === ti || h.pendingTable === ti) && ['walk','think','order'].includes(h.state) && !h.gone){
-            const tot = h.size + g.size; h.pat = (h.pat*h.size + g.pat*g.size) / tot; h.members.push(...g.members); h.size = tot; g.gone = true;
-            fx.push({type:'join', x:tables[ti].x, y:tables[ti].y - 40, t:0}); sfx('join');
-          } else if (!tables[ti].g || tables[ti].g === h){ tables[ti].g = g; g.joinTo = null; g.state = 'think'; g.t = 0; g.table = ti; g.pendingTable = null; }
-          else { g.joinTo = null; g.state = 'leave'; g.tx = ARCH[0]; g.ty = ARCH[1]+10; g.pendingTable = null; }
-        }
         else if (g.state === 'walk'){ g.state = 'think'; g.t = 0; g.table = g.pendingTable; g.pendingTable = null; }
         else if (g.state === 'leave'){ g.gone = true; } }
       else { g.x += dx/d*st; g.y += dy/d*st; }
     }
     else if (g.state === 'wait'){ g.pat -= dt/(g.vip ? 120 : 80)*dk; }
-    if (g.vip && g.state === 'wait' && ((!hasElegant() && (g.t > 25 || !open)) || (!open && !tables.some(t => t.u && t.tier === 3 && !t.g)))){   // bez odpowiedniego stolika nie blokuje końca dnia
+    if (g.vip && g.state === 'wait' && ((!hasElegant() && (g.t > 25 || !open)) || (!open && !tables.some(t => t.u && t.tier === 3 && !atTable(t.i).length)))){   // bez odpowiedniego stolika nie blokuje końca dnia
       g.state = 'leave'; g.tx = ARCH[0]; g.ty = ARCH[1]+10; g.stump = -1; if (selected === g) selected = null;
       toastHint('Syrena 🧜‍♀️ odpłynęła – nie było dla niej królewskiego stolika z perłą.'); }
     else if (g.state === 'think'){ if (g.t > 1.6 + g.size*.2){ g.state = 'order'; g.t = 0; if (!S.seen) toastHint('Dotknij stolika z „!”, żeby kelner przyjął zamówienie'); } }
@@ -627,8 +637,8 @@ function render(){
   for (let i=0;i<S.lamps;i++){ const [x,y] = LAMP_POS[i]; L.push({y:y+20, f:() => drawLamp(cx,x,y,T)}); }
   groups.forEach(g => { if (g.pos){ L.push({y:g.y+44, f:() => drawPoseidon(cx,g.x,g.y + Math.sin(T*1.5)*2,1.25,T,g.mood)}); return; }
     g.members.forEach((m,i) => { const [x,y] = memberPos(g,i); const sit = g.table != null; const moving = g.state==='arrive'||g.state==='walk'||g.state==='leave'; const by = moving ? Math.sin(T*8+m.ph)*2 : Math.sin(T*2+m.ph)*1.5;
-      const dir = sit ? (seatPos(tables[g.table].tier)[i][0] < 0 ? 1 : -1) : moving ? (g.tx < g.x - 1 ? -1 : 1) : 1;
-      L.push({y:y + (sit ? (seatPos(tables[g.table].tier)[i][1] < 10 ? 2 : 30) : 4), f:() => { if (selected === g){ ell(cx,x,y+15,18,6,'rgba(255,250,150,.65)'); } drawFish(cx,x,y+by-(sit?6:0),.95,{col:m.col, pat:m.pat, acc:m.acc, ph:m.ph, dir, mood:g.mood || (g.pat < .3 ? 'angry' : g.state === 'eat' ? 'happy' : '')},T); }}); }); });
+      const dir = sit ? (seatPos(tables[g.table].tier)[seatOf(g,i)][0] < 0 ? 1 : -1) : moving ? (g.tx < g.x - 1 ? -1 : 1) : 1;
+      L.push({y:y + (sit ? (seatPos(tables[g.table].tier)[seatOf(g,i)][1] < 10 ? 2 : 30) : 4), f:() => { if (selected === g){ ell(cx,x,y+15,18,6,'rgba(255,250,150,.65)'); } drawFish(cx,x,y+by-(sit?6:0),.95,{col:m.col, pat:m.pat, acc:m.acc, ph:m.ph, dir, mood:g.mood || (g.pat < .3 ? 'angry' : g.state === 'eat' ? 'happy' : '')},T); }}); }); });
   waiters.forEach(w => L.push({y:w.y+8, f:() => { const by = Math.sin(w.bob*.5 + T*2)*2; drawFish(cx,w.x,w.y+by,1.08,{col:w.k ? '#ff8a2a' : '#5ad1ff', pat:w.k ? 'stripes' : '', waiter:!w.k, bowCol:'#ff4f86', tie:!!w.k, apron:!w.k, dir:w.dir||-1, ph:w.k*2},T); if (w.carry) drawDish(cx,w.carry.food,w.x,w.y+by-22,1); }}));
   L.sort((a,b) => a.y-b.y).forEach(o => o.f());
   drawRays();
@@ -640,18 +650,18 @@ function render(){
   groups.forEach(g => {
     if (g.pos){ drawPosUi(g); return; }
     let bx, by;
-    if (g.table != null){ const t = tables[g.table]; bx = t.x; by = t.y - (TIERS[t.tier].cap > 2 ? 46 : 38); } else { bx = g.x; by = g.y - 34; }
+    if (g.table != null){ const t = tables[g.table]; bx = t.x; by = t.y - (TIERS[t.tier].cap > 2 ? 46 : 38); if (atTable(g.table).length > 1){ const sp = seatPos(t.tier), n = g.members.length; let sx = 0; for (let i=0;i<n;i++) sx += sp[seatOf(g,i)][0]; bx = t.x + sx/n; } } else { bx = g.x; by = g.y - 34; }
     if (g.state === 'wait' || g.state === 'order' || g.state === 'food') drawHearts(bx, g.table != null ? by + 22 : by + 10, g.pat);
     if (g.state === 'think') bubble(bx,by,() => { cx.fillStyle='#7a5a3a'; for (let i=0;i<3;i++){ const a = Math.sin(T*6-i)*.5+.5; ell(cx,bx-7+i*7,by-1,1.8+a*.6,1.8+a*.6,'#7a5a3a'); } });
     if (g.state === 'order') bubble(bx,by,() => { cx.fillStyle='#d9302a'; cx.font='bold 20px "Trebuchet MS",sans-serif'; cx.textAlign='center'; cx.fillText('!',bx,by+6); }, true);
     if (g.state === 'food') bubble(bx,by,() => drawDish(cx,g.food,bx,by+2,.95));
-    if (g.state === 'pay'){ const j = Math.sin(T*6)*1.5; const t = tables[g.table]; for (let k=0;k<Math.min(5, 1+Math.floor(g.coins/15));k++) coin(cx,t.x-8+k*4,t.y-8-k*2+j,6); cx.fillStyle='#fff'; cx.strokeStyle='#5a2a08'; cx.lineWidth=3; cx.font='bold 13px "Trebuchet MS",sans-serif'; cx.textAlign='center'; cx.strokeText('+'+g.coins,t.x+18,t.y-16+j); cx.fillText('+'+g.coins,t.x+18,t.y-16+j); }
+    if (g.state === 'pay'){ const j = Math.sin(T*6)*1.5; const t = tables[g.table]; for (let k=0;k<Math.min(5, 1+Math.floor(g.coins/15));k++) coin(cx,bx-8+k*4,t.y-8-k*2+j,6); cx.fillStyle='#fff'; cx.strokeStyle='#5a2a08'; cx.lineWidth=3; cx.font='bold 13px "Trebuchet MS",sans-serif'; cx.textAlign='center'; cx.strokeText('+'+g.coins,bx+18,t.y-16+j); cx.fillText('+'+g.coins,bx+18,t.y-16+j); }
   });
   // podświetlenie wolnych stolików przy wybranej grupie
   if (selected){ tables.forEach(t => {
       if (!t.u) return;
-      if (t.g){ const g = t.g; if (!selected.vip && !g.vip && ['walk','think','order'].includes(g.state) && TIERS[t.tier].cap - g.size - (g.joining||0) >= selected.size){ const a = .5 + Math.sin(T*6)*.3; cx.setLineDash([3,4]); ell(cx,t.x,t.y+4,48,25,null,'rgba(140,255,170,'+a+')',3); cx.setLineDash([]); } return; }
-      if (TIERS[t.tier].cap < selected.size || (selected.vip && t.tier !== 3)) return; const a = .5 + Math.sin(T*6)*.3; cx.setLineDash([6,5]); ell(cx,t.x,t.y+4,44,22,null,'rgba(255,245,150,'+a+')',3); cx.setLineDash([]); }); }
+      const here = atTable(t.i), fs = freeSeats(t); if (!fs.length || (selected.vip && (t.tier !== 3 || here.length)) || here.some(h => h.vip)) return;
+      const a = .5 + Math.sin(T*6)*.3; cx.setLineDash(here.length ? [3,4] : [6,5]); ell(cx,t.x,t.y+4,here.length ? 48 : 44,here.length ? 25 : 22,null,here.length ? 'rgba(140,255,170,'+a+')' : fs.length < selected.size ? 'rgba(255,200,120,'+a+')' : 'rgba(255,245,150,'+a+')',3); cx.setLineDash([]); }); }
   // efekty
   fx.forEach(f => {
     if (f.type === 'coin'){ const y = f.y - f.t*40; cx.globalAlpha = Math.max(0,1-f.t/1.4); coin(cx,f.x-14,y,7); cx.fillStyle='#ffe25a'; cx.strokeStyle='#5a2a08'; cx.lineWidth=3; cx.font='bold 16px "Trebuchet MS",sans-serif'; cx.textAlign='left'; cx.strokeText('+'+f.v,f.x-4,y+5); cx.fillText('+'+f.v,f.x-4,y+5); cx.globalAlpha = 1; }
@@ -758,19 +768,21 @@ cv.addEventListener('pointerdown', e => {
   // stoliki
   let best = null, bd = 1e9; tables.forEach(t => { if (!t.u) return; const d = Math.hypot((x-t.x)/1.3, y-t.y); if (d < 46 && d < bd){ bd = d; best = t; } });
   if (best){
-    const t = best, g = t.g;
-    if (selected && !g && selected.vip && t.tier !== 3){ toastHint('Syrena 🧜‍♀️ siada tylko przy królewskim stoliku z perłą'); sfx('bad'); return; }
-    if (selected && g){
-      const sg = selected, room = TIERS[t.tier].cap - g.size - (g.joining || 0);
-      if (sg.vip || g.vip){ toastHint('Syrena 🧜‍♀️ je zawsze sama'); sfx('bad'); return; }
-      if (!['walk','think','order'].includes(g.state)){ toastHint('Ci goście już zamówili – nie da się dosiąść'); sfx('bad'); return; }
-      if (room < sg.size){ toastHint(room > 0 ? 'Przy tym stoliku zostało tylko ' + room + ' ' + (room === 1 ? 'miejsce' : 'miejsca') : 'Przy tym stoliku nie ma już miejsca'); sfx('bad'); return; }
-      selected = null; sg.state = 'walk'; sg.stump = -1; sg.tx = t.x; sg.ty = t.y + 30; sg.pendingTable = t.i; sg.joinTo = g; g.joining = (g.joining || 0) + sg.size; sfx('tap'); return;
+    const t = best, here = atTable(t.i), fs = freeSeats(t);
+    if (selected){
+      const sg = selected;
+      if (sg.vip && t.tier !== 3){ toastHint('Syrena 🧜‍♀️ siada tylko przy królewskim stoliku z perłą'); sfx('bad'); return; }
+      if ((sg.vip && here.length) || here.some(h => h.vip)){ toastHint('Syrena 🧜‍♀️ je zawsze sama'); sfx('bad'); return; }
+      if (!fs.length){ toastHint('Przy tym stoliku nie ma już wolnego miejsca'); sfx('bad'); return; }
+      let go = sg;
+      if (fs.length < sg.size){ go = splitGroup(sg, fs.length); toastHint('Ławica się rozdzieliła – reszta czeka przy kamieniu 🐚'); }
+      else selected = null;
+      go.state = 'walk'; go.stump = -1; go.tx = t.x; go.ty = t.y + 30; go.pendingTable = t.i; go.seats = fs.slice(0, go.size);
+      if (here.length){ fx.push({type:'join', x:t.x, y:t.y - 40, t:0}); sfx('join'); } else sfx('tap');
+      return;
     }
-    if (selected && !g){ if (TIERS[t.tier].cap < selected.size){ toastHint('Ten stolik jest za mały dla ' + selected.size + ' rybek'); sfx('bad'); return; }
-      const sg = selected; selected = null; sg.state = 'walk'; sg.stump = -1; sg.tx = t.x; sg.ty = t.y + 30; t.g = sg; sg.pendingTable = t.i; sfx('tap'); return; }
-    if (g && g.state === 'order'){ enqueue({type:'take', ref:t.i}); return; }
-    if (g && g.state === 'pay'){ enqueue({type:'collect', ref:t.i}); markSeen(); return; }
+    if (here.some(g => g.state === 'order')){ enqueue({type:'take', ref:t.i}); return; }
+    if (here.some(g => g.state === 'pay')){ enqueue({type:'collect', ref:t.i}); markSeen(); return; }
   }
   if (selected){ selected = null; }
 });
@@ -796,10 +808,10 @@ function endDay(){
   mode = 'end'; const ok = coinsToday >= goal;
   if (ok){ S.best = Math.max(S.best, S.lvl); S.lvl++; }
   save();
-  const nf = FOODS.find(f => f.lv === S.lvl);
+  const nf = FOODS.find(f => f.lv === S.lvl && f.c);
   overlay('<h2>' + (ok ? 'Dzień udany! 🎉' : 'Trochę zabrakło…') + '</h2>' +
     '<p>Zarobione dziś: <b>' + coinsToday + '</b> 🪙 (cel: ' + goal + ')</p>' +
-    (ok ? (nf ? '<p>Nowe danie w karcie: <b>' + nf.n + '</b></p>' : '') + (S.lvl === 5 ? '<p>Od teraz może przypłynąć <b>syrena 🧜‍♀️</b>!</p>' : '') + (S.lvl === 21 && !S.pos ? '<p>Uwaga! Wkrótce może przypłynąć sam <b>Posejdon 🔱</b>…</p>' : '') : '<p>Monety zostają w portfelu – spróbuj jeszcze raz ten dzień.</p>') +
+    (ok ? (nf ? '<p>📖 W książce kucharskiej odblokowało się nowe danie: <b>' + nf.n + '</b> – kup je w ulepszeniach!</p>' : '') + (S.lvl === 5 ? '<p>Od teraz może przypłynąć <b>syrena 🧜‍♀️</b>!</p>' : '') + (S.lvl === 21 && !S.pos ? '<p>Uwaga! Wkrótce może przypłynąć sam <b>Posejdon 🔱</b>…</p>' : '') : '<p>Monety zostają w portfelu – spróbuj jeszcze raz ten dzień.</p>') +
     '<p>W portfelu: <b>' + S.money + '</b> 🪙</p>' +
     '<p style="margin-bottom:0"><b>Poziom trudności:</b></p>' + diffPicker() +
     '<div class="row"><button class="btn" id="bToShop">Ulepszenia 🔨</button><button class="btn g" id="bNext">' + (ok ? 'Dzień ' + S.lvl + ' ▶' : 'Jeszcze raz ↻') + '</button></div>');
@@ -816,7 +828,7 @@ function menu(){
   overlay('<h2>🐠 Fish Restaurant</h2>' +
     '<p>Druga część Chomiczej restauracji – tym razem na dnie morza! Rybki przypływają na obiad i czekają przy kamieniach.</p>' +
     '<p>Dotknij rybek, potem wolnego stolika. Gdy pokażą „!”, dotknij stolika – kelner przyjmie zamówienie, a <b>rekin-kucharz 🦈</b> ugotuje danie. Gotowe danie zabierz z lady, a na koniec zbierz monety.</p>' +
-    '<p>Złota rybka 👑 zostawia podwójny napiwek. Mniejsze grupki mogą się <b>dosiąść</b> do stolika z wolnym miejscem (zielona obwódka), zanim zamówią.</p>' +
+    '<p>Złota rybka 👑 zostawia podwójny napiwek. Wolne miejsca przy stoliku (zielona obwódka) można zająć kolejną grupką – <b>dosiadka</b> zamawia i płaci osobno. Za duża grupka <b>rozdzieli się</b> na dwa stoliki (pomarańczowa obwódka). W <b>książce kucharskiej 📖</b> kupujesz nowe dania – od burgerów aż po kuchnię molekularną 🧪.</p>' +
     '<p><b>Rafa koralowa 🪸</b> przyciąga więcej gości – przy rafie więcej ryb!</p>' +
     '<p>Od dnia 5 przypływa <b>syrena 🧜‍♀️</b>. Czeka w perłowej muszli i siada tylko przy królewskim stoliku z perłą – za to zostawia potrójny napiwek!</p>' +
     '<p>Po 20. dniu, tylko raz w całej grze, odwiedzi was <b>Posejdon 🔱</b>. Nakarm go, zanim skończy się czas – inaczej się rozgniewa i wszyscy goście odpłyną!</p>' +
@@ -860,7 +872,11 @@ function renderShop(){
   $('items').innerHTML = SHOP.map(s => { const lvl = S[s.k] - (s.base||0), maxed = S[s.k] >= s.max;
     const locked = s.lv && S.lvl < s.lv, cost = maxed ? 0 : s.cost(lvl), nm = typeof s.n === 'function' ? s.n(Math.min(lvl, s.max-1)) : s.n;
     return '<button class="it" data-k="' + s.k + '"' + (maxed || locked || S.money < cost ? ' disabled' : '') + '><span class="ic">' + s.ic + '</span><span><b>' + nm + (s.max > 1 && !s.base ? ' (' + S[s.k] + '/' + s.max + ')' : '') + '</b>' + (locked ? 'od dnia ' + s.lv : s.d) + '<br><i>' + (maxed ? 'kupione ✓' : cost + ' 🪙') + '</i></span></button>'; }).join('');
-  $('items').querySelectorAll('.it').forEach(b => b.onclick = () => { const s = SHOP.find(q => q.k === b.dataset.k), lvl = S[s.k] - (s.base||0), cost = s.cost(lvl); if (S.money < cost || S[s.k] >= s.max) return; S.money -= cost; S[s.k]++; save(); sfx('buy'); bgDirty = true; enterShop(); });
+  $('items').innerHTML += '<div style="grid-column:1/-1;text-align:center;font-weight:800;font-size:15px;margin-top:6px">📖 Książka kucharska <span style="font-weight:600;font-size:12px">– goście zamawiają tylko dania z karty</span></div>' +
+    FOODS.map((fd,i) => { if (fd.lv >= 999) return ''; const own = S.menu.includes(i), locked = S.lvl < fd.lv;
+      return '<button class="it" data-f="' + i + '"' + (own || locked || S.money < fd.c ? ' disabled' : '') + (own ? ' style="opacity:.75"' : '') + '><span class="ic">' + fd.e + '</span><span><b>' + fd.n + '</b>' + (fd.mol ? 'kuchnia molekularna · ' : '') + 'cena ' + fd.p + ' 🪙<br><i>' + (own ? 'w karcie ✓' : locked ? 'od dnia ' + fd.lv : fd.c + ' 🪙') + '</i></span></button>'; }).join('');
+  $('items').querySelectorAll('.it[data-f]').forEach(b => b.onclick = () => { const i = +b.dataset.f, fd = FOODS[i]; if (S.menu.includes(i) || S.lvl < fd.lv || S.money < fd.c) return; S.money -= fd.c; S.menu.push(i); save(); sfx('buy'); toastHint('Nowe danie w karcie: ' + fd.n + ' ' + fd.e); enterShop(); });
+  $('items').querySelectorAll('.it[data-k]').forEach(b => b.onclick = () => { const s = SHOP.find(q => q.k === b.dataset.k), lvl = S[s.k] - (s.base||0), cost = s.cost(lvl); if (S.money < cost || S[s.k] >= s.max) return; S.money -= cost; S[s.k]++; save(); sfx('buy'); bgDirty = true; enterShop(); });
 }
 $('bOpen').onclick = () => { $('shop').hidden = true; startDay(); window.scrollTo({top:0, behavior:'smooth'}); };
 
@@ -946,7 +962,7 @@ function loop(now){ const dt = Math.min(.05, (now - last)/1000); last = now; upd
 /* ---------- chmura (konto.js) ---------- */
 window.KONTO_GRA = {id:'rybki',
   get: () => JSON.parse(JSON.stringify(S)),
-  set: d => { if (!d || !d.tables) return; S = Object.assign(fresh(), d); save(); bgDirty = true; sndUi(); musUi(); if (mode === 'play'){ /* nie przerywamy trwającego dnia */ } else if (mode === 'shop') enterShop(); else menu(); },
+  set: d => { if (!d || !d.tables) return; S = Object.assign(fresh(), d); fixS(); save(); bgDirty = true; sndUi(); musUi(); if (mode === 'play'){ /* nie przerywamy trwającego dnia */ } else if (mode === 'shop') enterShop(); else menu(); },
   isEmpty: d => !d || (d.lvl <= 1 && !d.money && !d.served),
   summary: d => 'dzień ' + d.lvl + ', ' + d.money + ' monet, obsłużono ' + (d.served||0) + ' grup'
 };
