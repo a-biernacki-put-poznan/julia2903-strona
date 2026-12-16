@@ -582,6 +582,9 @@ function update(dt){
       else { g.x += dx/d*st; g.y += dy/d*st; }
     }
     else if (g.state === 'wait'){ g.pat -= dt/(g.vip ? 120 : 80)*dk; }
+    if (g.vip && g.state === 'wait' && ((!hasElegant() && (g.t > 25 || !open)) || (!open && !tables.some(t => t.u && t.tier === 3 && !t.g)))){   // bez odpowiedniego stolika nie blokuje końca dnia
+      g.state = 'leave'; g.tx = ARCH[0]; g.ty = ARCH[1]+10; g.stump = -1; if (selected === g) selected = null;
+      toastHint('Syrena 🧜‍♀️ odpłynęła – nie było dla niej królewskiego stolika z perłą.'); }
     else if (g.state === 'think'){ if (g.t > 1.6 + g.size*.2){ g.state = 'order'; g.t = 0; if (!S.seen) toastHint('Dotknij stolika z „!”, żeby kelner przyjął zamówienie'); } }
     else if (g.state === 'order'){ g.pat -= dt/70*dk; }
     else if (g.state === 'food'){ g.pat -= dt/110*dk; }
