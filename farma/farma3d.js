@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three/three.module.min.js';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
 import { makePost } from './gfx/post.js?v=20261213k';
-import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261213k';
+import { makeFarmer, OUTFITS, loadScan } from './gfx/farmer.js?v=20261216b';
 import * as TX from './gfx/tex.js?v=20261213k';
 import { makeAnimal, disposeAnimals } from './gfx/animals.js?v=20261213k';
 import { makeZooAnimal, disposeZoo } from './gfx/zoo.js?v=20261213k';

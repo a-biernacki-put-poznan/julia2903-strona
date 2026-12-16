@@ -336,6 +336,7 @@ function buildHand(s, skinM, mesh, M) {
 }
 
 // --- prawdziwa twarz ze skanu 3D (KIRI Engine): kształt + kolor wypalone we współrzędnych sferycznych głowy ---
+const HEAD_K = 1.15; // skan głowy był za mały w stosunku do ciała
 const SCAN_CROP = [388,248,1170,758]; // x, y, szer., wys. wycinka koloru na teksturze 2048×1024
 let scanP = null, SCAN = null;
 export function loadScan(base = './gfx/') {
@@ -343,9 +344,10 @@ export function loadScan(base = './gfx/') {
     .then(([sh, col, mk]) => { const c = document.createElement('canvas'); c.width = sh.width; c.height = sh.height; const g = c.getContext('2d'); g.drawImage(sh, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
       const n = c.width * c.height, R = new Float32Array(n), Wt = new Float32Array(n); for (let i = 0; i < n; i++) { R[i] = ((d[i * 4] << 8) | d[i * 4 + 1]) / 65535 * .25; Wt[i] = d[i * 4 + 2] / 255; }
       SCAN = { w: c.width, h: c.height, R, Wt, col, mk }; return SCAN; })
-    .then(sc => !sc ? null : Promise.all([fetch(new URL(base + 'scan_head.bin?v=5', location.href).href).then(r => r.ok ? r.arrayBuffer() : null),
-      new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = new URL(base + 'scan_head.jpg?v=5', location.href).href; })])
-      .then(([buf, img]) => { if (buf && img) sc.head = { buf, img }; return sc; }).catch(() => sc))
+    .then(sc => { if (!sc) return null; const bin = n => fetch(new URL(base + n, location.href).href).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+      const img = n => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = new URL(base + n, location.href).href; });
+      return Promise.all([bin('scan_head.bin?v=6'), img('scan_head.jpg?v=5'), bin('scan_cap.bin?v=1'), img('scan_cap.jpg?v=1')])
+        .then(([buf, im, cbuf, cim]) => { if (buf && im) sc.head = { buf, img: im, cap: cbuf && cim ? { buf: cbuf, img: cim } : null }; return sc; }).catch(() => sc); })
     .catch(() => null);
   return scanP;
 }
@@ -356,7 +358,7 @@ function scanSample(a, e) { // dwuliniowo z siatki 512×256 (kolumna = .5 - a/2�
   return [L(R), L(Wt)];
 }
 // cała głowa ze skanu (twarz, uszy i włosy): siatka w układzie głowy + tekstura atlasu ze skanu
-function scanHeadGeo() { const b = SCAN.head.buf, h = new DataView(b), mn = [0, 1, 2].map(i => h.getFloat32(i * 4, true)), mx = [3, 4, 5].map(i => h.getFloat32(i * 4, true)), nV = h.getUint32(24, true), nI = h.getUint32(28, true);
+function scanHeadGeo(b = SCAN.head.buf) { const h = new DataView(b), mn = [0, 1, 2].map(i => h.getFloat32(i * 4, true)), mx = [3, 4, 5].map(i => h.getFloat32(i * 4, true)), nV = h.getUint32(24, true), nI = h.getUint32(28, true);
   let o = 32; const qp = new Uint16Array(b, o, nV * 3); o += nV * 6; const quv = new Uint16Array(b, o, nV * 2); o += nV * 4; const qn = new Int8Array(b, o, nV * 3); o += nV * 3; o += (4 - o % 4) % 4;
   const idx = nV < 65536 ? new Uint16Array(b, o, nI) : new Uint32Array(b, o, nI);
   const pos = new Float32Array(nV * 3), uv = new Float32Array(nV * 2), nr = new Float32Array(nV * 3);
@@ -506,7 +508,7 @@ export function makeFarmer(opt = {}) {
   if (fullHead) {
     const at = new THREE.Texture(SCAN.head.img); at.colorSpace = THREE.SRGBColorSpace; at.anisotropy = 8; at.needsUpdate = true;
     const ov = new THREE.CanvasTexture(scanOverlay()); ov.anisotropy = 8;
-    const hm = new THREE.MeshStandardMaterial({ map: at, roughness: .78 }); disp.push(hm); disp.push({ dispose: () => { at.dispose(); ov.dispose(); } });
+    const hm = new THREE.MeshStandardMaterial({ map: at, roughness: .78, side: THREE.DoubleSide }); disp.push(hm); disp.push({ dispose: () => { at.dispose(); ov.dispose(); } });
     hm.onBeforeCompile = sh => { sh.uniforms.faceMap = { value: ov };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHeadP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHeadP = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHeadP;\nuniform sampler2D faceMap;')
@@ -514,6 +516,11 @@ export function makeFarmer(opt = {}) {
           vec3 hd = normalize(vHeadP); vec2 fuv = vec2(.5 - atan(hd.z, hd.x) / 6.2831853, .5 + asin(clamp(hd.y, -1., 1.)) / 3.1415926);
           vec4 fc = texture2D(faceMap, fuv); diffuseColor.rgb = mix(diffuseColor.rgb, pow(fc.rgb, vec3(2.2)), fc.a);`); };
     head.add(mesh(scanHeadGeo(), hm));
+    if (SCAN.head.cap) { // zamknięty tył głowy i czubek: skan nie objął tyłu, więc czapa z włosów wypełnia dziurę
+      const ct = new THREE.Texture(SCAN.head.cap.img); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8; ct.needsUpdate = true;
+      const cm = new THREE.MeshStandardMaterial({ map: ct, roughness: .85 }); disp.push(cm); disp.push({ dispose: () => ct.dispose() });
+      head.add(mesh(scanHeadGeo(SCAN.head.cap.buf), cm)); }
+    head.scale.setScalar(HEAD_K); head.position.y += .012;
   } else {
     const g = useScan ? new THREE.SphereGeometry(1, 220, 150) : new THREE.SphereGeometry(1, 72, 54), P = g.attributes.position, d = new V();
     for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)); const p = sculpt(d);
@@ -547,7 +554,7 @@ export function makeFarmer(opt = {}) {
     hg.add(mesh(new THREE.CylinderGeometry(.119, .121, .022, 28, 1, true), M({ color: '#4f3a1a', roughness: .6 }), 0, .018, 0));
   }
   if (O.laurel) { // złoty wieniec laurowy
-    const lg = M({ color: '#d9a520', metalness: .6, roughness: .35 }), wr = new THREE.Group(); wr.position.set(-.01, .055, 0); wr.rotation.z = .12; head.add(wr);
+    const lg = M({ color: '#d9a520', metalness: .6, roughness: .35 }), wr = new THREE.Group(); wr.position.set(-.012, .05, 0); wr.rotation.z = .12; if (fullHead) wr.scale.set(.86, .86, .88); head.add(wr);
     const ring = mesh(new THREE.TorusGeometry(.112, .006, 6, 32), lg); ring.rotation.x = Math.PI / 2; ring.scale.set(1.08, 1, 1); wr.add(ring);
     for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .35) continue; const l = mesh(new THREE.SphereGeometry(.016, 6, 5), lg, Math.cos(a) * .121, .006 * (k % 2 ? 1 : -1), Math.sin(a) * .112); l.scale.set(.45, .3, 1.1); l.rotation.y = -a + (k % 2 ? .5 : -.5); wr.add(l); }
   }
