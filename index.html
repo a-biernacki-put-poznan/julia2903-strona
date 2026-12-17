@@ -97,7 +97,7 @@
       <div class="ico" style="background:#2f8a3a">
         <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 58V26a26 22 0 0 1 52 0v32" fill="none" stroke="#ffe066" stroke-width="6"/><rect x="2" y="54" width="60" height="8" rx="3" fill="#6b4220"/><rect x="12" y="16" width="40" height="12" rx="5" fill="#fff"/><text x="32" y="26" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="10" font-weight="600" fill="#2f8a3a">ZOO</text><g fill="#f6ead2"><circle cx="40" cy="46" r="7"/><circle cx="44" cy="36" r="5"/></g><circle cx="45" cy="35" r="1" fill="#2b1a10"/><ellipse cx="22" cy="48" rx="8" ry="6" fill="#8f929c"/><path d="M22 42q-2-8 1-12" stroke="#3a3b42" stroke-width="4" stroke-dasharray="2.5 2.5" fill="none"/></svg>
       </div>
-      <div><b>Minigry z zoo Julii</b><span>Szopie pupki, plująca alpaka i inne zabawy ze zwierzakami z zoo.</span></div>
+      <div><b>Minigry z zoo Julii</b><span>Szopie pupki, plująca alpaka, łosie na drodze i inne zabawy ze zwierzakami z zoo.</span></div>
       <div class="go">›</div>
     </a>
     <a class="g" href="robociki/">
@@ -115,7 +115,7 @@
 <script>
 {
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();
-const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','zoo/':'zoo minigry zwierzeta szopy szop pupki dlon klaps alpaka pluje plucie zwiedzajacy','robociki/':'robociki roboty robot bomby bomb it bomberman wybuchy multiplayer internet znajomi pokoj','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las','rybki/':'fish restaurant ryby rybki rybka podwodna morze ocean rekin syrena posejdon rafa koralowa restauracja wodorosty'};
+const KW={'zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','zoo/':'zoo minigry zwierzeta szopy szop pupki dlon klaps alpaka pluje plucie zwiedzajacy losie los samochod auto droga jazda pasy','robociki/':'robociki roboty robot bomby bomb it bomberman wybuchy multiplayer internet znajomi pokoj','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las','rybki/':'fish restaurant ryby rybki rybka podwodna morze ocean rekin syrena posejdon rafa koralowa restauracja wodorosty'};
 const cards=[...document.querySelectorAll('a.g')].map(a=>({a,t:norm(a.textContent+' '+(KW[a.getAttribute('href')]||''))}));
 const q=document.getElementById('q'),qx=document.getElementById('qx');
 const h=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return(x>>>0).toString(36)};

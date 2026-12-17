@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Uwaga, łosie!</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{background:#3f7a35;color:#fff;font:800 15px/1.35 Nunito,"Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;min-height:100dvh;touch-action:none}
+#app{width:100%;max-width:560px;display:flex;flex-direction:column;padding:6px 8px calc(8px + env(safe-area-inset-bottom));min-height:100dvh}
+.topbar{display:flex;justify-content:space-between;align-items:center;min-height:32px;gap:8px}
+.topbar a{color:#f4ffe8;text-decoration:none;font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.topbar .r{display:flex;gap:6px;align-items:center}
+.ib{width:34px;height:34px;border-radius:50%;border:2px solid #2a5a22;background:#24501e;color:#fff;font-size:15px;padding:0;cursor:pointer}
+#hud{display:flex;justify-content:space-between;gap:6px;margin:6px 0}
+.chip{flex:1;background:#fff8ea;color:#5a3a1a;border:3px solid #c9a06a;border-radius:12px;padding:4px 6px;text-align:center;box-shadow:0 3px 0 #a07a48}
+.chip small{display:block;font-size:11px;color:#9b7a50;font-weight:800}
+.chip b{font-size:21px;color:#2f6a2a;font-variant-numeric:tabular-nums}
+#lv b{font-size:16px;letter-spacing:1px}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+#cv{width:100%;max-height:calc(100dvh - 130px);aspect-ratio:600/860;display:block;touch-action:none;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,40,15,.55);z-index:20;padding:14px}
+.ov[hidden]{display:none}
+.box{background:linear-gradient(#fffdf6,#fff0d6);color:#4a2c10;border:4px solid #c9a06a;border-radius:22px;padding:18px;width:100%;max-width:390px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.4);max-height:94dvh;overflow:auto}
+.box h1{margin:0 0 4px;font-size:32px;color:#2f6a2a}
+.box p{margin:8px 0;font-weight:700;font-size:14.5px}
+.box canvas{width:240px;height:150px}
+.big{font-size:44px;color:#2f6a2a;font-weight:900;margin:2px 0}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;margin:10px 0 0;font:900 18px Nunito,system-ui,sans-serif;cursor:pointer;background:linear-gradient(#5fd36a,#2f9a3a);color:#fff;box-shadow:0 5px 0 #1d6a26}
+.rec{color:#c0392b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar"><a href="../zoo/">‹ Zoo Julii</a><div class="r"><span id="kontoSlot"></span><button class="ib" id="bSnd" aria-label="Dźwięk">🔊</button></div></div>
+  <div id="hud">
+    <div class="chip"><small>Punkty</small><b id="sc">0</b></div>
+    <div class="chip" id="lv"><small>Życia</small><b id="li">❤️❤️❤️</b></div>
+    <div class="chip"><small>Prędkość</small><b id="sp">0</b></div>
+    <div class="chip"><small>Rekord</small><b id="bs">0</b></div>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+</div>
+<div class="ov" id="ov"><div class="box" id="box"></div></div>
+<script>
+(function(){
+'use strict';
+const W = 600, H = 860, LANES = 4, ROAD_L = 80, ROAD_W = 440, LW = ROAD_W / LANES, CAR_Y = H - 160, LIVES = 3;
+const $ = id => document.getElementById(id);
+const ls = { get(k,d){ try { const v = localStorage.getItem(k); return v == null ? d : v; } catch(e){ return d; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+let best = +ls.get('losie-best','0') || 0, snd = ls.get('losie-snd','1') === '1';
+window.KONTO_GRA = { id:'losie',
+  get(){ return {best}; },
+  set(d){ if (d && d.best > best){ best = +d.best; ls.set('losie-best', best); updHud(); } },
+  isEmpty(d){ return !d || !d.best; },
+  summary(d){ return 'rekord: ' + (d.best || 0) + ' pkt'; } };
+
+const cv = $('cv'), cx = cv.getContext('2d'); let DPR = 1;
+function resize(){ DPR = Math.min(2, window.devicePixelRatio || 1); cv.width = W*DPR; cv.height = H*DPR; }
+addEventListener('resize', resize);
+const laneX = i => ROAD_L + LW*(i + .5);
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function ell(c,x,y,rx,ry,f,s,lw){ c.beginPath(); c.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2); if (f){ c.fillStyle = f; c.fill(); } if (s){ c.strokeStyle = s; c.lineWidth = lw || 1; c.stroke(); } }
+
+/* ---------- stan gry ---------- */
+let state = 'menu', lt = performance.now(), T = 0;
+let car, moose, coins, deco, fxs, speed, dist, scroll, lives, coinN, nextRow, shake, overT, startT;
+function reset(){
+  car = {lane:1, x:laneX(1), tilt:0, inv:0};
+  moose = []; coins = []; fxs = []; deco = [];
+  speed = 330; dist = 0; scroll = 0; lives = LIVES; coinN = 0; nextRow = 420; shake = 0; overT = 0; startT = 3;
+  for (let y = -100; y < H + 100; y += 70) addDeco(y);
+}
+function addDeco(y){
+  for (const side of [0, 1]){
+    const r = Math.random(), x = side ? ROAD_L + ROAD_W + 18 + Math.random()*50 : 14 + Math.random()*48;
+    if (r < .55) deco.push({k:'tree', x, y: y + Math.random()*40, s:.8 + Math.random()*.5, c:Math.floor(Math.random()*3)});
+    else if (r < .75) deco.push({k:'bush', x, y: y + Math.random()*40, s:.8 + Math.random()*.4});
+    else if (r < .82) deco.push({k:'rock', x, y: y + Math.random()*40, s:.8 + Math.random()*.4});
+  }
+}
+function points(){ return Math.floor(dist) + coinN*20; }
+
+/* ---------- łosie: rzędy z co najmniej jednym wolnym pasem ---------- */
+function spawnRow(){
+  const maxN = Math.min(LANES - 1, 1 + Math.floor(dist / 350));
+  const n = 1 + Math.floor(Math.random() * maxN);
+  const lanes = [0,1,2,3].sort(() => Math.random() - .5).slice(0, n);
+  const free = [0,1,2,3].filter(l => !lanes.includes(l));
+  lanes.forEach(l => moose.push({lane:l, x:laneX(l), y:-90, dir:Math.random() < .5 ? -1 : 1, ph:Math.random()*6, run:0, walk:null, sz:.92 + Math.random()*.16, calf:dist > 250 && Math.random() < .15}));
+  // spacerujący łoś: powoli przechodzi na sąsiedni pas, ale zawsze zostaje wolny pas
+  if (dist > 500 && Math.random() < .3 && free.length >= 2){
+    const m = moose[moose.length - 1 - Math.floor(Math.random()*n)], to = m.lane + (free.includes(m.lane + 1) ? 1 : free.includes(m.lane - 1) ? -1 : 0);
+    if (to !== m.lane){ m.walk = to; m.dir = to > m.lane ? 1 : -1; }
+  }
+  if (Math.random() < .65){ const l = free[Math.floor(Math.random()*free.length)]; for (let k=0;k<3;k++) coins.push({lane:l, x:laneX(l), y:-90 - k*60}); }
+  if (Math.random() < .12) deco.push({k:'sign', x: Math.random() < .5 ? 46 : ROAD_L + ROAD_W + 34, y:-160});
+}
+
+/* ---------- aktualizacja ---------- */
+function update(dt){
+  T += dt;
+  if (state !== 'play' && state !== 'over') return;
+  if (startT > 0){ startT -= dt; if (startT <= 0) sfx('go'); else if (Math.ceil(startT) !== Math.ceil(startT + dt)) sfx('tick'); }
+  const go = startT <= 0 && state === 'play';
+  if (go){ speed = Math.min(980, speed + dt*(14 - Math.min(9, dist/400))); }
+  const v = go ? speed : (state === 'over' ? Math.max(0, speed *= Math.pow(.2, dt)) : 0);
+  const dy = v*dt; scroll += dy; if (state === 'play') dist += dy/40;
+  // dekoracje
+  deco.forEach(d => d.y += dy); deco = deco.filter(d => d.y < H + 120);
+  let top = Math.min(...deco.filter(d => d.k !== 'sign').map(d => d.y)); while (top > -100){ top -= 70; addDeco(top); }
+  if (go){ nextRow -= dy; if (nextRow <= 0){ spawnRow(); nextRow = Math.max(300, speed*.62) + Math.random()*speed*.35; } }
+  // auto
+  const tx = laneX(car.lane), px = car.x; car.x += (tx - car.x) * Math.min(1, dt*14); car.tilt = (car.x - px) / Math.max(dt, 1e-3) * .0011;
+  car.inv = Math.max(0, car.inv - dt); shake = Math.max(0, shake - dt*2.5);
+  // łosie
+  moose.forEach(m => {
+    m.y += dy; m.ph += dt;
+    if (m.walk != null && m.y > -40 && !m.run){ const wx = laneX(m.walk); m.x += Math.sign(wx - m.x) * Math.min(Math.abs(wx - m.x), 55*dt); if (Math.abs(wx - m.x) < 1){ m.lane = m.walk; m.walk = null; } else if (Math.abs(m.x - laneX(m.lane)) > LW/2) m.lane = m.walk; }
+    if (m.run){ m.run += dt; m.x += m.dir * 260 * dt; }
+    if (!m.run && state === 'play' && car.inv <= 0 && Math.abs(m.x - car.x) < LW*.52 && Math.abs(m.y - CAR_Y) < 62){ crash(m); }
+    if (!m.passed && m.y > CAR_Y + 70){ m.passed = true; if (!m.run && Math.abs(m.x - car.x) < LW*1.15) fxs.push({k:'txt', s:'Uff!', x:m.x, y:CAR_Y - 40, t:0}); }
+  });
+  moose = moose.filter(m => m.y < H + 140 && m.run < 2.5);
+  coins.forEach(c => { c.y += dy; if (!c.got && state === 'play' && Math.abs(c.x - car.x) < LW*.45 && Math.abs(c.y - CAR_Y) < 55){ c.got = true; coinN++; sfx('coin'); fxs.push({k:'txt', s:'+20', x:c.x, y:c.y, t:0, c:'#ffd23f'}); } });
+  coins = coins.filter(c => !c.got && c.y < H + 60);
+  fxs.forEach(f => f.t += dt); fxs = fxs.filter(f => f.t < 1);
+  if (state === 'over'){ overT += dt; if (overT > 1.2 && $('ov').hidden) gameOver(); }
+  engine(v);
+  updHud();
+}
+function crash(m){
+  lives--; car.inv = 1.8; shake = 1; m.run = .01; m.dir = m.x > car.x ? 1 : -1; m.mood = 'angry';
+  speed = Math.max(330, speed*.7);
+  fxs.push({k:'boom', x:(m.x + car.x)/2, y:CAR_Y - 40, t:0});
+  sfx('crash'); setTimeout(() => sfx('moo'), 150);
+  if (lives <= 0){ state = 'over'; overT = 0; }
+}
+
+/* ---------- rysowanie ---------- */
+function drawTree(c, d){ const {x, y, s} = d; ell(c, x + 8*s, y + 10*s, 26*s, 14*s, 'rgba(0,0,0,.22)'); const C = [['#2f6b2a','#3f8a35','#57a845'],['#295e2e','#38793c','#4f9a4f'],['#3a6a22','#4f8a2a','#6aa83a']][d.c];
+  ell(c, x, y, 26*s, 25*s, C[0]); ell(c, x - 6*s, y - 6*s, 19*s, 18*s, C[1]); ell(c, x - 10*s, y - 11*s, 9*s, 8*s, C[2]); }
+function drawSign(c, x, y){
+  c.fillStyle = '#8a8a8a'; c.fillRect(x - 2, y - 4, 4, 40); ell(c, x, y + 36, 8, 3, 'rgba(0,0,0,.25)');
+  c.save(); c.translate(x, y - 14); c.fillStyle = '#e0302a'; c.beginPath(); c.moveTo(0, -26); c.lineTo(25, 18); c.lineTo(-25, 18); c.closePath(); c.fill();
+  c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(0, -17); c.lineTo(17, 13); c.lineTo(-17, 13); c.closePath(); c.fill();
+  c.scale(.2, .2); mooseShape(c, 0, 40, 1, 0, '#1a1a1a', true); c.restore();
+}
+function drawCar(c, x, y, tilt, blink){
+  if (blink && Math.floor(T*12) % 2) return;
+  c.save(); c.translate(x, y); c.rotate(tilt);
+  rr(c, -30, -50, 60, 108, 16); c.fillStyle = 'rgba(0,0,0,.25)'; c.translate(4, 6); c.fill(); c.translate(-4, -6);
+  c.fillStyle = '#222'; [[-31,-34],[25,-34],[-31,22],[25,22]].forEach(([a,b]) => { rr(c, a, b, 6, 20, 3); c.fill(); });
+  const g = c.createLinearGradient(-28, 0, 28, 0); g.addColorStop(0, '#c92f28'); g.addColorStop(.5, '#ff5a4a'); g.addColorStop(1, '#c92f28');
+  rr(c, -27, -52, 54, 106, 16); c.fillStyle = g; c.fill(); c.strokeStyle = '#8a1a14'; c.lineWidth = 2; c.stroke();
+  rr(c, -21, -30, 42, 22, 7); c.fillStyle = '#9fdcff'; c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-16, -27, 10, 4);
+  rr(c, -20, -8, 40, 34, 6); c.fillStyle = '#d8403a'; c.fill();
+  rr(c, -19, 28, 38, 14, 5); c.fillStyle = '#7fbfe0'; c.fill();
+  c.fillStyle = '#c92f28'; c.fillRect(-32, -18, 6, 6); c.fillRect(26, -18, 6, 6);
+  ell(c, -17, -48, 6, 3.4, '#fff7c0'); ell(c, 17, -48, 6, 3.4, '#fff7c0');
+  c.fillStyle = '#ff2a2a'; c.fillRect(-23, 49, 11, 4); c.fillRect(12, 49, 11, 4);
+  c.fillStyle = '#fff'; c.font = 'bold 11px Nunito,sans-serif'; c.textAlign = 'center'; c.fillText('ZOO', 0, 14);
+  c.restore();
+  // światła
+  c.save(); c.globalCompositeOperation = 'lighter'; const lg = c.createLinearGradient(0, y - 52, 0, y - 190); lg.addColorStop(0, 'rgba(255,250,200,.22)'); lg.addColorStop(1, 'rgba(255,250,200,0)');
+  c.fillStyle = lg; c.beginPath(); c.moveTo(x - 22, y - 50); c.lineTo(x - 48, y - 190); c.lineTo(x + 48, y - 190); c.lineTo(x + 22, y - 50); c.closePath(); c.fill(); c.restore();
+}
+// łoś z boku: dir 1 = patrzy w prawo
+function mooseShape(c, x, y, s, ph, col, flat, calf){
+  c.save(); c.translate(x, y); c.scale(s, s);
+  const B = col || '#6b4226', D = flat ? col : '#4a2c18', L = flat ? col : '#7d5332', chew = flat ? 0 : Math.sin(ph*7)*.8;
+  // nogi
+  c.fillStyle = D; [[-26,0],[-16,2],[16,2],[26,0]].forEach(([a,b],i) => { const sw = flat ? 0 : Math.sin(ph*2 + i)*.6; rr(c, a - 3 + sw, 2 + b, 6, 34 - b, 3); c.fill(); if (!flat) { c.fillStyle = '#2a1a10'; c.fillRect(a - 3.5 + sw, 32, 7, 4); c.fillStyle = D; } });
+  // tułów z garbem
+  c.fillStyle = B; c.beginPath(); c.moveTo(-36, 0); c.quadraticCurveTo(-40, -22, -20, -24); c.quadraticCurveTo(4, -26, 14, -34); c.quadraticCurveTo(30, -36, 34, -18); c.quadraticCurveTo(38, 4, 22, 8); c.quadraticCurveTo(0, 12, -24, 8); c.quadraticCurveTo(-36, 8, -36, 0); c.fill();
+  if (!flat){ c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.ellipse(-4, -14, 26, 7, -.1, 0, Math.PI*2); c.fill(); }
+  // ogonek
+  c.fillStyle = D; c.beginPath(); c.ellipse(-37, -8, 3, 5, .4, 0, Math.PI*2); c.fill();
+  // szyja i głowa
+  c.fillStyle = B; c.beginPath(); c.moveTo(24, -30); c.quadraticCurveTo(40, -40, 48, -30); c.lineTo(42, -6); c.quadraticCurveTo(30, -4, 26, -12); c.closePath(); c.fill();
+  c.fillStyle = L; c.beginPath(); c.moveTo(40, -36); c.quadraticCurveTo(52, -40, 62, -28); c.quadraticCurveTo(70, -20, 68, -12 + chew*.4); c.quadraticCurveTo(62, -6, 54, -12); c.quadraticCurveTo(46, -16, 40, -24); c.closePath(); c.fill();
+  if (!flat){
+    ell(c, 66, -16 + chew*.3, 4, 3.4, '#3a2214'); ell(c, 67, -17, 1.2, 1, '#1a0e08');
+    c.strokeStyle = '#2a1a10'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(60, -10 + chew); c.quadraticCurveTo(64, -8 + chew, 67, -10 + chew); c.stroke();
+    // broda-dzwonek
+    c.fillStyle = D; c.beginPath(); c.moveTo(46, -14); c.quadraticCurveTo(46, 0, 50, 4); c.quadraticCurveTo(54, -2, 52, -14); c.fill();
+    ell(c, 52, -28, 2.4, 2.6, '#fff'); ell(c, 52.6, -27.6, 1.5, 1.8, '#1a0e08'); ell(c, 53, -28.4, .5, .5, '#fff');
+  }
+  // ucho
+  const ear = flat ? 0 : (Math.sin(ph*1.3) > .97 ? -.5 : 0);
+  c.save(); c.translate(44, -36); c.rotate(-.9 + ear); c.fillStyle = D; c.beginPath(); c.ellipse(0, -7, 3.5, 8, 0, 0, Math.PI*2); c.fill(); c.restore();
+  // łopaty poroża (młody łoś bez poroża)
+  if (!calf){
+    c.fillStyle = flat ? col : '#e3c98f'; c.strokeStyle = flat ? col : '#b89a5a'; c.lineWidth = 1.2;
+    for (const k of [0, 1]){
+      c.save(); c.translate(42 + k*6, -40); c.rotate(k ? .35 : -.45); c.scale(k ? .8 : 1, k ? .8 : 1);
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-4, -10, -16, -14);
+      for (let i = 0; i < 5; i++){ const a = -16 + i*7.5; c.lineTo(a - 2, -24 - (i % 2)*3); c.lineTo(a + 3, -16); }
+      c.quadraticCurveTo(26, -12, 22, -2); c.quadraticCurveTo(10, -6, 0, 0); c.closePath(); c.fill(); if (!flat) c.stroke(); c.restore(); }
+  }
+  c.restore();
+}
+function drawMoose(c, m){
+  const s = m.sz * (m.calf ? .72 : 1);
+  ell(c, m.x, m.y + 30*s, 44*s, 9*s, 'rgba(0,0,0,.25)');
+  c.save(); c.translate(m.x, m.y); c.scale(m.dir, 1);
+  const hop = m.run ? -Math.abs(Math.sin(m.run*14))*8 : 0, wob = m.walk != null ? Math.sin(m.ph*8)*1.2 : 0;
+  mooseShape(c, -14*s, -4*s + hop + wob, s, m.ph * (m.run ? 4 : 1), null, false, m.calf);
+  c.restore();
+  if (m.run && m.run < 1){ c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('💢', m.x, m.y - 64); }
+}
+function drawCoin(c, x, y){ const w = Math.abs(Math.cos(T*4 + y*.01)); ell(c, x, y + 14, 12, 4, 'rgba(0,0,0,.2)'); ell(c, x, y, 13*w + 1, 13, '#f2b51e', '#b8860b', 2); ell(c, x, y, 8*w, 8, '#ffd84a'); if (w > .5){ c.fillStyle = '#b8860b'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('★', x, y + 4); } }
+function draw(){
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const sh = shake > 0 ? (Math.random() - .5)*14*shake : 0; cx.translate(sh, sh*.5);
+  // trawa
+  cx.fillStyle = '#5a9a3e'; cx.fillRect(-10, -10, W + 20, H + 20);
+  const so = scroll % 80; cx.fillStyle = 'rgba(255,255,255,.05)'; for (let y = -80 + so; y < H; y += 80){ cx.fillRect(-10, y, ROAD_L + 10, 40); cx.fillRect(ROAD_L + ROAD_W, y, W, 40); }
+  // pobocza i asfalt
+  cx.fillStyle = '#b8a27a'; cx.fillRect(ROAD_L - 10, -10, ROAD_W + 20, H + 20);
+  cx.fillStyle = '#4a4f57'; cx.fillRect(ROAD_L, -10, ROAD_W, H + 20);
+  cx.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < 14; i++){ const y = ((i*137 + scroll*1) % (H + 200)) - 100, x = ROAD_L + (i*97 % ROAD_W); ell(cx, x, y, 30 + i%3*12, 9, 'rgba(0,0,0,.07)'); }
+  cx.fillStyle = '#f4f4f4'; cx.fillRect(ROAD_L + 6, -10, 5, H + 20); cx.fillRect(ROAD_L + ROAD_W - 11, -10, 5, H + 20);
+  const dash = scroll % 90; cx.fillStyle = '#f4f4f4';
+  for (let l = 1; l < LANES; l++){ const x = ROAD_L + LW*l - 3; for (let y = -90 + dash; y < H; y += 90) cx.fillRect(x, y, 6, 48); }
+  // dekoracje, łosie, monety, auto – sortowane po y
+  const L = [];
+  deco.forEach(d => L.push({y:d.y, f:() => d.k === 'tree' ? drawTree(cx, d) : d.k === 'bush' ? (ell(cx, d.x, d.y + 6, 20*d.s, 9*d.s, 'rgba(0,0,0,.2)'), ell(cx, d.x, d.y, 18*d.s, 13*d.s, '#3f8a35'), ell(cx, d.x - 5, d.y - 4, 9*d.s, 7*d.s, '#5aa845'), ell(cx, d.x + 6, d.y - 2, 2.4, 2.4, '#e0302a')) : d.k === 'rock' ? (ell(cx, d.x, d.y, 14*d.s, 10*d.s, '#9a9a92', '#6a6a62', 1.5), ell(cx, d.x - 4, d.y - 3, 5*d.s, 3*d.s, '#b8b8b0')) : drawSign(cx, d.x, d.y)}));
+  coins.forEach(c => L.push({y:c.y, f:() => drawCoin(cx, c.x, c.y)}));
+  moose.forEach(m => L.push({y:m.y + 28, f:() => drawMoose(cx, m)}));
+  if (state !== 'menu') L.push({y:CAR_Y + 40, f:() => drawCar(cx, car.x, CAR_Y, car.tilt, car.inv > 0)});
+  L.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  // efekty
+  fxs.forEach(f => { const k = 1 - f.t;
+    if (f.k === 'txt'){ cx.globalAlpha = k; cx.font = 'bold 26px Nunito,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = '#2a1a0a'; cx.fillStyle = f.c || '#fff'; cx.strokeText(f.s, f.x, f.y - f.t*40); cx.fillText(f.s, f.x, f.y - f.t*40); cx.globalAlpha = 1; }
+    if (f.k === 'boom'){ cx.globalAlpha = k; for (let i = 0; i < 9; i++){ const a = i/9*Math.PI*2; ell(cx, f.x + Math.cos(a)*f.t*70, f.y + Math.sin(a)*f.t*50, 10*k + 3, 10*k + 3, i % 2 ? '#ffd23f' : '#fff'); } cx.font = 'bold 34px sans-serif'; cx.textAlign = 'center'; cx.fillText('💥', f.x, f.y + 10); cx.globalAlpha = 1; } });
+  // odliczanie
+  if (state === 'play' && startT > 0){ const n = Math.ceil(startT), p = startT % 1; cx.globalAlpha = Math.min(1, p*2); cx.font = 'bold ' + (90 + (1 - p)*40) + 'px Nunito,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 8; cx.strokeStyle = '#1d4a18'; cx.fillStyle = '#ffd23f'; cx.strokeText(n, W/2, H/2); cx.fillText(n, W/2, H/2); cx.globalAlpha = 1;
+    cx.font = 'bold 22px Nunito,sans-serif'; cx.fillStyle = '#fff'; cx.lineWidth = 5; const tip = 'Dotknij lewej lub prawej strony'; cx.strokeText(tip, W/2, H/2 + 60); cx.fillText(tip, W/2, H/2 + 60); }
+}
+function loop(now){ const dt = Math.min(.05, (now - lt)/1000); lt = now; update(dt); draw(); requestAnimationFrame(loop); }
+function updHud(){ $('sc').textContent = state === 'menu' ? 0 : points(); $('li').textContent = state === 'menu' ? '❤️'.repeat(LIVES) : '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(LIVES - Math.max(0, lives)); $('sp').textContent = state === 'play' && startT <= 0 ? Math.round(speed/6) : 0; $('bs').textContent = best; }
+
+/* ---------- sterowanie ---------- */
+function steer(d){ if (state !== 'play') return; const n = Math.max(0, Math.min(LANES - 1, car.lane + d)); if (n !== car.lane){ car.lane = n; sfx('swish'); } }
+function toLocal(e){ const r = cv.getBoundingClientRect(); return [(e.clientX - r.left)/r.width*W, (e.clientY - r.top)/r.height*H]; }
+let sw = null;
+cv.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); const [x, y] = toLocal(e); sw = {x, y, used:false}; });
+cv.addEventListener('pointermove', e => { if (!sw || sw.used) return; const [x] = toLocal(e); if (Math.abs(x - sw.x) > 40){ steer(x > sw.x ? 1 : -1); sw.used = true; } });
+cv.addEventListener('pointerup', e => { if (!sw) return; if (!sw.used){ steer(sw.x < car.x ? -1 : 1); } sw = null; });
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A'){ unlockAudio(); steer(-1); } if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D'){ unlockAudio(); steer(1); } });
+
+/* ---------- dźwięk ---------- */
+let ac = null, eng = null;
+function unlockAudio(){ if (!snd) return; try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch(e){} }
+function tone(f, d, type, v, delay, f2){ if (!snd || !ac) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .05); }
+function noise(d, v, f){ if (!snd || !ac) return; const b = ac.createBuffer(1, Math.floor(ac.sampleRate*d), ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random()*2 - 1)*(1 - i/a.length); const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = 'lowpass'; fl.frequency.value = f || 1200; g.gain.value = v; s.buffer = b; s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start(); }
+function sfx(k){
+  if (!snd || !ac) return;
+  if (k === 'coin'){ tone(988, .08, 'square', .04); tone(1319, .18, 'square', .04, .07); }
+  if (k === 'swish') noise(.12, .08, 2400);
+  if (k === 'crash'){ noise(.5, .35, 900); tone(90, .4, 'sawtooth', .1, 0, 40); }
+  if (k === 'moo'){ if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(175, t + .25); o.frequency.exponentialRampToValueAtTime(85, t + 1.1); f.type = 'lowpass'; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(900, t + .3); f.frequency.linearRampToValueAtTime(350, t + 1.1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.14, t + .08); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 1.25); }
+  if (k === 'tick') tone(660, .1, 'triangle', .07);
+  if (k === 'go') tone(990, .3, 'triangle', .08);
+  if (k === 'end'){ [523, 440, 349].forEach((f, i) => tone(f, .22, 'triangle', .08, i*.12)); }
+  if (k === 'rec'){ [523, 659, 784, 1046].forEach((f, i) => tone(f, .2, 'triangle', .08, i*.1)); }
+}
+function engine(v){
+  if (!snd || !ac){ if (eng){ eng.g.gain.value = 0; } return; }
+  if (!eng){ const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(ac.destination); o.start(); eng = {o, g}; }
+  eng.o.frequency.setTargetAtTime(38 + v*.075, ac.currentTime, .1);
+  eng.g.gain.setTargetAtTime(state === 'play' && startT <= 0 ? .035 : 0, ac.currentTime, .15);
+}
+function sndUi(){ $('bSnd').textContent = snd ? '🔊' : '🔈'; }
+$('bSnd').onclick = () => { snd = !snd; ls.set('losie-snd', snd ? '1' : '0'); sndUi(); if (snd){ unlockAudio(); sfx('coin'); } else if (eng) eng.g.gain.value = 0; };
+
+/* ---------- ekrany ---------- */
+function showBox(html){ $('box').innerHTML = html; $('ov').hidden = false; }
+function preview(el){ const c = document.createElement('canvas'); c.width = 480; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#4a4f57'; rr(x, 0, 0, 480, 300, 24); x.fill(); x.fillStyle = '#f4f4f4'; for (let y = 10; y < 300; y += 60) x.fillRect(236, y, 8, 34);
+  const m = {x:150, y:150, dir:1, ph:1, sz:1.5, run:0}; drawMoose(x, m); x.save(); x.translate(360, 170); x.scale(1.25, 1.25); drawCar(x, 0, 0, -.1, false); x.restore(); el.appendChild(c); }
+function menu(){
+  state = 'menu';
+  showBox('<h1>🫎 Uwaga, łosie!</h1><div id="pv"></div><p>Wieziesz zapasy do zoo Julii czteropasmową drogą przez las. Na drodze stoją łosie i ani myślą się ruszyć!</p>' +
+    '<p>Dotknij <b>lewej lub prawej strony</b> ekranu (albo przesuń palcem), żeby zmienić pas. Zbieraj monety ⭐, a im dalej, tym szybciej jedziesz i tym więcej łosi.</p><p>Uważaj na łosie, które powoli przechodzą na inny pas! Masz 3 życia ❤️.</p>' +
+    '<p>Rekord: <b>' + best + '</b> pkt</p><button class="btn" id="go">Ruszamy! 🚗</button>');
+  preview($('pv')); $('go').onclick = startGame;
+}
+function startGame(){ unlockAudio(); reset(); state = 'play'; $('ov').hidden = true; lt = performance.now(); updHud(); }
+function gameOver(){
+  const p = points(), rec = p > best; if (rec){ best = p; ls.set('losie-best', best); }
+  sfx(rec ? 'rec' : 'end'); updHud();
+  showBox('<h1>Koniec jazdy!</h1><p>Łosie wygrały tym razem 🫎</p><div class="big">' + p + '</div><p>' + Math.floor(dist) + ' m · ' + coinN + ' monet</p>' +
+    (rec ? '<p class="rec">🏆 Nowy rekord!</p>' : '<p>Rekord: <b>' + best + '</b> pkt</p>') +
+    '<button class="btn" id="go">Jeszcze raz 🚗</button>');
+  $('go').onclick = startGame;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play'){ state = 'pause'; if (eng) eng.g.gain.value = 0; showBox('<h1>Pauza</h1><p>Łosie czekają…</p><button class="btn" id="res">Jedź dalej</button>'); $('res').onclick = () => { $('ov').hidden = true; state = 'play'; lt = performance.now(); }; } });
+
+window.__losie = { get moose(){ return moose; }, get car(){ return car; }, get state(){ return state; }, get lives(){ return lives; }, startGame, update, steer, spawnRow, set startT(v){ startT = v; }, set dist(v){ dist = v; } };
+reset(); resize(); sndUi(); updHud(); menu(); requestAnimationFrame(loop);
+})();
+</script>
+<script type="module" src="../konto.js"></script>
+</body>
+</html>
