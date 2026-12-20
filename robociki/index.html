@@ -98,6 +98,13 @@ input.code{letter-spacing:.3em;text-transform:uppercase;font-size:24px}
 .si small{display:block;color:#8394b6;font-size:11px}
 .si i{display:block;font-style:normal;color:var(--gold);font-weight:900;margin-top:2px}
 .si.on{border-color:#5fd36a;background:#13301c}
+.si.try{border-color:#ffc94a;background:#3a2f12}
+.tryb{background:#1d2638;border:2px solid #ffc94a;border-radius:12px;padding:8px;margin:6px 0;text-align:left}
+.tryt{font-weight:900;color:#ffc94a;margin-bottom:4px}
+.tryr{display:flex;align-items:center;gap:6px;margin:4px 0;font-weight:800;font-size:13px}
+.tryr span{flex:1}
+.tryb .btn.sm{padding:5px 10px;font-size:13px;min-height:0;width:auto;margin:0}
+#buyAll{width:100%!important;margin-top:4px!important}
 .si.poor{opacity:.6}
 .coln{font-size:12px;color:#9fb1d4;margin-bottom:4px}
 .help{font-size:13px!important;text-align:left;color:#9fb1d4!important}
@@ -1338,35 +1345,45 @@ function botWear(){
   if (!o.f && Math.random() < .5) o.f = rnd(WEAR.filter(w => w.s === 'f')).id;
   return wearStr(o);
 }
-let shopTab = 'b';
+let shopTab = 'b', tryOn = {};
 function showShop(tab){
   shopTab = tab || shopTab;
   const W = parseWear(SAVE.wear);
+  Object.keys(tryOn).forEach(k => { if (!tryOn[k] || SAVE.owned.includes(tryOn[k])) delete tryOn[k]; });
+  const look = Object.assign({}, W, tryOn), tries = Object.values(tryOn).map(id => WEAR.find(w => w.id === id)).filter(Boolean);
   let h = '<h2>👕 Szafa robocika</h2><div class="money">💰 ' + SAVE.money + ' monet</div><div class="prev" id="prev"></div>';
+  if (tries.length){ const sum = tries.reduce((a, w) => a + w.cost, 0);
+    h += '<div class="tryb"><div class="tryt">👀 Przymierzasz:</div>' + tries.map(w => '<div class="tryr"><span>' + esc(w.n) + ' · 💰 ' + w.cost + '</span><button class="btn sm" data-buy="' + w.id + '">Kup</button><button class="btn sm gr" data-off="' + w.s + '">Zdejmij</button></div>').join('') +
+      (tries.length > 1 ? '<button class="btn sm" id="buyAll">Kup wszystko · 💰 ' + sum + '</button>' : '') + '</div>'; }
   h += '<div class="seg" id="stabs">' + ['f','h','g','b','a'].map(k => '<button data-t="' + k + '"' + (k === shopTab ? ' class="on"' : '') + '>' + SLOT_N[k] + '</button>').join('') + '</div>';
   h += '<div class="shop" id="shopL"></div>';
-  h += '<p class="help">Monety zdobywasz w każdej grze: za udział, wygrane rundy, wysadzonych przeciwników i zebrane monety. Każdą część stroju kupujesz osobno. ' + (window.Konto && window.Konto.user ? 'Pieniądze i szafa zapisują się na Twoim koncie.' : 'Zaloguj się (☁️ u góry), żeby pieniądze i szafa zapisały się na Twoim koncie.') + '</p>';
+  h += '<p class="help">Dotknij rzeczy, której jeszcze nie masz, żeby ją <b>przymierzyć</b> – kupujesz dopiero przyciskiem „Kup”. Monety zdobywasz w każdej grze: za udział, wygrane rundy, wysadzonych przeciwników i zebrane monety. ' + (window.Konto && window.Konto.user ? 'Pieniądze i szafa zapisują się na Twoim koncie.' : 'Zaloguj się (☁️ u góry), żeby pieniądze i szafa zapisały się na Twoim koncie.') + '</p>';
   h += '<button class="btn gr" id="shBack">‹ Wróć</button>';
   open(h, 'shop');
-  const pv = robotIcon(myCol, 110, SAVE.wear); $('prev').appendChild(pv);
+  const pv = robotIcon(myCol, 110, wearStr(look)); $('prev').appendChild(pv);
+  const buy = list => { const cost = list.reduce((a, w) => a + w.cost, 0);
+    if (SAVE.money < cost){ toast('Brakuje ' + (cost - SAVE.money) + ' monet – zagraj jeszcze trochę!'); return; }
+    const cur = parseWear(SAVE.wear); SAVE.money -= cost; list.forEach(w => { SAVE.owned.push(w.id); cur[w.s] = w.id; delete tryOn[w.s]; });
+    SAVE.wear = wearStr(cur); saveLocal(); sfx('buy'); toast('Kupiono: ' + list.map(w => w.n).join(', ') + ' 🎉'); showShop(); };
+  document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy([WEAR.find(w => w.id === b.dataset.buy)]));
+  document.querySelectorAll('[data-off]').forEach(b => b.onclick = () => { delete tryOn[b.dataset.off]; sfx('pick'); showShop(); });
+  if ($('buyAll')) $('buyAll').onclick = () => buy(tries);
   const L = $('shopL');
   WEAR.filter(w => w.s === shopTab).forEach(w => {
-    const own = SAVE.owned.includes(w.id), on = W[w.s] === w.id;
-    const b = document.createElement('button'); b.className = 'si' + (on ? ' on' : '') + (!own && SAVE.money < w.cost ? ' poor' : '');
+    const own = SAVE.owned.includes(w.id), on = W[w.s] === w.id && !tryOn[w.s], trying = tryOn[w.s] === w.id;
+    const b = document.createElement('button'); b.className = 'si' + (on ? ' on' : '') + (trying ? ' try' : '') + (!own && SAVE.money < w.cost ? ' poor' : '');
     b.appendChild(robotIcon(myCol, 54, w.id));
-    const t = document.createElement('div'); t.innerHTML = '<b>' + esc(w.n) + '</b><small>' + esc(w.set) + '</small><i>' + (on ? '✓ Założone' : own ? 'Załóż' : '💰 ' + w.cost) + '</i>';
+    const t = document.createElement('div'); t.innerHTML = '<b>' + esc(w.n) + '</b><small>' + esc(w.set) + '</small><i>' + (on ? '✓ Założone' : own ? 'Załóż' : trying ? '👀 Przymierzasz · 💰 ' + w.cost : '👀 Przymierz · 💰 ' + w.cost) + '</i>';
     b.appendChild(t);
     b.onclick = () => {
-      const cur = parseWear(SAVE.wear);
-      if (own){ cur[w.s] = on ? null : w.id; SAVE.wear = wearStr(cur); saveLocal(); sfx('pick'); }
-      else if (SAVE.money >= w.cost){ SAVE.money -= w.cost; SAVE.owned.push(w.id); cur[w.s] = w.id; SAVE.wear = wearStr(cur); saveLocal(); sfx('buy'); toast('Kupiono: ' + w.n + ' 🎉'); }
-      else { toast('Brakuje ' + (w.cost - SAVE.money) + ' monet – zagraj jeszcze trochę!'); return; }
+      if (own){ const cur = parseWear(SAVE.wear); delete tryOn[w.s]; cur[w.s] = on ? null : w.id; SAVE.wear = wearStr(cur); saveLocal(); sfx('pick'); }
+      else { if (trying) delete tryOn[w.s]; else tryOn[w.s] = w.id; sfx('pick'); }
       showShop();
     };
     L.appendChild(b);
   });
   $('stabs').onclick = e => { const b = e.target.closest('button'); if (b) showShop(b.dataset.t); };
-  $('shBack').onclick = () => menu();
+  $('shBack').onclick = () => { tryOn = {}; menu(); };
 }
 function earnings(v){
   const me = v.players[mySlot]; if (!me || !me.active) return 0;
