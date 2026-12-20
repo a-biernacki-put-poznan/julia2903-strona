@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studia Domi – fiszki ze słówkami</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f3eefb;--ink:#271d3a;--card:#fffdfa;--line:#ddd0f2;--mut:#77699a;--acc:#7b4fd6;--acc2:#5a33b0;--ok:#2e9a58;--bad:#d9432b;--soft:#efe6ff}
+  @media (prefers-color-scheme:dark){:root{--bg:#17131f;--ink:#efe8ff;--card:#221c2e;--line:#3a3050;--mut:#a99bc8;--soft:#2c2340}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+  .wrap{max-width:620px;margin:0 auto;padding:10px 14px 40px}
+  .top{display:flex;justify-content:space-between;align-items:center;min-height:36px}
+  .top a{color:var(--mut);text-decoration:none;font-weight:800;font-size:14px}
+  h1{font:600 36px/1.05 Fredoka,system-ui,sans-serif;margin:10px 0 4px;text-align:center}
+  h2{font:600 24px/1.15 Fredoka,system-ui,sans-serif;margin:4px 0 10px}
+  .sub{text-align:center;color:var(--mut);margin:0 0 18px}
+  .panel{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 5px 0 var(--line);margin-bottom:16px}
+  .drop{border:3px dashed var(--acc);border-radius:18px;padding:22px 14px;text-align:center;cursor:pointer;background:var(--soft);transition:background .15s,transform .15s}
+  .drop.over{transform:scale(1.02);background:#e2d3ff}
+  .drop b{display:block;font:600 21px Fredoka,system-ui,sans-serif;color:var(--acc)}
+  .drop small{color:var(--mut)}
+  .btn{border:0;border-radius:14px;padding:10px 16px;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;background:var(--acc);color:#fff;box-shadow:0 4px 0 var(--acc2);min-height:42px}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--acc2)}
+  .btn.ghost{background:var(--soft);color:var(--acc);box-shadow:0 4px 0 var(--line)}
+  .btn.ok{background:var(--ok);box-shadow:0 4px 0 #1d6a3b}
+  .btn.bad{background:var(--bad);box-shadow:0 4px 0 #962a18}
+  .btn.sm{padding:6px 10px;min-height:34px;font-size:13.5px;border-radius:11px}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row.c{justify-content:center}
+  textarea,input[type=text],select{width:100%;font:700 15px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:9px 11px}
+  textarea{min-height:110px;resize:vertical}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--acc)}
+  select{width:auto}
+  label.f{font-size:13px;color:var(--mut);font-weight:800}
+  .deck{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}
+  .deck:first-child{border-top:0}
+  .deck .nm{font:600 19px/1.2 Fredoka,system-ui,sans-serif;word-break:break-word}
+  .deck .meta{font-size:13px;color:var(--mut)}
+  .bar{height:8px;background:var(--soft);border-radius:9px;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#9b6bff,#2e9a58);border-radius:9px}
+  .deck .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .pairs{max-height:52vh;overflow:auto;border:2px solid var(--line);border-radius:14px}
+  .pr{display:grid;grid-template-columns:28px 1fr 1fr 30px;gap:6px;align-items:center;padding:5px 8px;border-top:1px solid var(--line)}
+  .pr:first-child{border-top:0}
+  .pr input[type=text]{padding:6px 8px;font-size:14.5px;border-radius:9px}
+  .pr.off input[type=text]{opacity:.45}
+  .pr button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mut)}
+  .hd{display:grid;grid-template-columns:28px 1fr 1fr 30px;gap:6px;padding:0 8px 4px;font-size:12.5px;color:var(--mut);font-weight:800}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;max-height:48vh;overflow:auto;padding:4px}
+  .chip{border:2px solid var(--line);border-radius:999px;padding:4px 11px;background:var(--card);cursor:pointer;font-weight:800;font-size:14px;color:var(--ink)}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .note{font-size:13.5px;color:var(--mut);margin:8px 0}
+  .warn{background:#fff3d6;color:#6a4a10;border-radius:12px;padding:8px 10px;font-size:14px;margin:8px 0}
+  @media (prefers-color-scheme:dark){.warn{background:#3a2f18;color:#f4dca8}}
+  .stage{perspective:1200px;margin:6px 0 14px}
+  .card{position:relative;width:100%;aspect-ratio:3/2;max-height:46vh;cursor:pointer;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.7,.3,1)}
+  .card.flip{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;border:3px solid var(--line);box-shadow:0 8px 0 var(--line)}
+  .face.f{background:var(--card)}
+  .face.b{background:linear-gradient(160deg,#8a5ce6,#5a33b0);color:#fff;transform:rotateY(180deg);border-color:#5a33b0;box-shadow:0 8px 0 #3d2180}
+  .face .w{font:600 clamp(24px,7vw,40px)/1.15 Fredoka,system-ui,sans-serif;word-break:break-word}
+  .face .h{position:absolute;bottom:10px;font-size:12.5px;opacity:.6}
+  .face .lg{position:absolute;top:10px;left:14px;font-size:12px;font-weight:800;opacity:.6;text-transform:uppercase}
+  .spk{position:absolute;top:8px;right:10px;border:0;background:rgba(127,90,214,.12);border-radius:50%;width:38px;height:38px;font-size:18px;cursor:pointer}
+  .face.b .spk{background:rgba(255,255,255,.18)}
+  .prog{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);font-weight:800;margin-bottom:6px}
+  .opts{display:grid;gap:8px}
+  .opt{border:3px solid var(--line);background:var(--card);border-radius:14px;padding:12px;font:800 16px Nunito,system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+  .opt.good{border-color:var(--ok);background:#e3f6ea;color:#1d5a35}
+  .opt.wrong{border-color:var(--bad);background:#fde6e1;color:#7a2010}
+  .big{font:600 44px Fredoka,system-ui,sans-serif;text-align:center;color:var(--acc);margin:6px 0}
+  .hide{display:none!important}
+  .busy{display:flex;align-items:center;gap:10px;justify-content:center;padding:14px;font-weight:800;color:var(--acc)}
+  .spin{width:22px;height:22px;border:4px solid var(--soft);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #kontoSlot{min-height:30px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:12px;font-weight:800;z-index:50;max-width:92%;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">‹ Wszystkie gry</a><span id="kontoSlot"></span></div>
+
+  <!-- ===== start ===== -->
+  <section id="vHome">
+    <h1>📚 Studia Domi</h1>
+    <p class="sub">Wrzuć dokument ze słówkami, a strona sama zrobi z niego fiszki</p>
+    <div class="panel">
+      <div class="drop" id="drop" tabindex="0">
+        <b>📄 Wrzuć dokument</b>
+        <small>PDF, Word (.docx), Excel (.xlsx), OpenOffice (.odt), tekst (.txt, .csv) albo zdjęcie notatek</small>
+      </div>
+      <input type="file" id="file" class="hide" accept=".pdf,.docx,.odt,.ods,.xlsx,.txt,.csv,.tsv,.md,.doc,image/*">
+      <div id="busy" class="busy hide"><div class="spin"></div><span id="busyT">Czytam dokument…</span></div>
+      <p class="note" style="text-align:center">…albo wklej tekst:</p>
+      <textarea id="paste" placeholder="np.&#10;apple – jabłko&#10;to borrow – pożyczać&#10;die Katze = kot"></textarea>
+      <div class="row c" style="margin-top:8px"><button class="btn" id="bPaste">Zrób fiszki ✨</button><button class="btn ghost" id="bSample">Pokaż przykład</button></div>
+    </div>
+    <div class="panel" id="decksP">
+      <h2>Moje zestawy</h2>
+      <div id="decks"></div>
+    </div>
+  </section>
+
+  <!-- ===== edycja / podgląd ===== -->
+  <section id="vEdit" class="hide">
+    <h2 id="edT">Nowy zestaw</h2>
+    <div class="panel">
+      <label class="f">Nazwa zestawu</label>
+      <input type="text" id="edName">
+      <div class="row" style="margin-top:8px">
+        <div><label class="f">Słówka po</label><br><select id="edLa"></select></div>
+        <div><label class="f">Tłumaczenie po</label><br><select id="edLb"></select></div>
+        <button class="btn ghost sm" id="bSwap" style="margin-top:18px">⇄ Zamień kolumny</button>
+      </div>
+      <div id="edInfo"></div>
+      <!-- tryb par -->
+      <div id="pairBox">
+        <div class="hd"><span></span><span id="hA">Słówko</span><span id="hB">Tłumaczenie</span><span></span></div>
+        <div class="pairs" id="pairs"></div>
+        <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="bAdd">+ Dodaj słówko</button><button class="btn ghost sm" id="bTr">🌐 Przetłumacz puste</button></div>
+      </div>
+      <!-- tryb wyboru słów -->
+      <div id="pickBox" class="hide">
+        <div class="row" style="margin:6px 0"><input type="text" id="pickQ" placeholder="Szukaj słowa…" style="flex:1"><button class="btn ghost sm" id="pickAll">Zaznacz wszystkie</button><button class="btn ghost sm" id="pickNone">Odznacz</button></div>
+        <div class="chips" id="chips"></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="bPickGo">Dodaj zaznaczone i przetłumacz 🌐</button></div>
+      </div>
+      <div class="row c" style="margin-top:14px"><button class="btn ok" id="bSave">Zapisz zestaw ✓</button><button class="btn ghost" id="bCancel">Anuluj</button></div>
+    </div>
+  </section>
+
+  <!-- ===== fiszki ===== -->
+  <section id="vStudy" class="hide">
+    <div class="row" style="justify-content:space-between"><h2 id="stT" style="margin:0"></h2><button class="btn ghost sm" id="stBack">‹ Zestawy</button></div>
+    <div class="row" style="margin:8px 0"><button class="btn ghost sm" id="stDir">⇄ Kierunek</button><button class="btn ghost sm" id="stShuf">🔀 Wymieszaj</button><label class="note" style="margin:0"><input type="checkbox" id="stAuto"> czytaj na głos</label></div>
+    <div class="prog"><span id="stP"></span><span id="stK"></span></div>
+    <div class="bar" style="margin-bottom:10px"><i id="stBar" style="width:0"></i></div>
+    <div id="stCardBox">
+      <div class="stage"><div class="card" id="card">
+        <div class="face f"><span class="lg" id="lgF"></span><button class="spk" id="spkF" aria-label="Przeczytaj">🔊</button><div class="w" id="wF"></div><div class="h">dotknij, żeby odwrócić</div></div>
+        <div class="face b"><span class="lg" id="lgB"></span><button class="spk" id="spkB" aria-label="Przeczytaj">🔊</button><div class="w" id="wB"></div></div>
+      </div></div>
+      <div class="row c"><button class="btn bad" id="bNo">🔁 Jeszcze nie</button><button class="btn ok" id="bYes">✓ Umiem</button></div>
+      <p class="note" style="text-align:center">Klawiatura: spacja – odwróć, ← jeszcze nie, → umiem</p>
+    </div>
+    <div id="stDone" class="panel hide" style="text-align:center"></div>
+  </section>
+
+  <!-- ===== quiz ===== -->
+  <section id="vQuiz" class="hide">
+    <div class="row" style="justify-content:space-between"><h2 id="qzT" style="margin:0"></h2><button class="btn ghost sm" id="qzBack">‹ Zestawy</button></div>
+    <div class="row" style="margin:8px 0"><button class="btn ghost sm" id="qzDir">⇄ Kierunek</button><button class="btn ghost sm" id="qzMode">✍️ Wpisywanie</button></div>
+    <div class="prog"><span id="qzP"></span><span id="qzS"></span></div>
+    <div id="qzBox" class="panel">
+      <div style="text-align:center;margin-bottom:12px"><div class="note" id="qzL"></div><div class="w" id="qzW" style="font:600 32px/1.2 Fredoka,system-ui,sans-serif;word-break:break-word"></div></div>
+      <div class="opts" id="qzOpts"></div>
+      <div id="qzType" class="hide"><input type="text" id="qzIn" autocomplete="off" autocapitalize="off" placeholder="Wpisz tłumaczenie…"><div class="row c" style="margin-top:8px"><button class="btn" id="qzCheck">Sprawdź</button></div></div>
+      <div id="qzFb" class="note" style="text-align:center;font-size:15px;font-weight:800"></div>
+      <div class="row c"><button class="btn hide" id="qzNext">Dalej ›</button></div>
+    </div>
+    <div id="qzDone" class="panel hide" style="text-align:center"></div>
+  </section>
+</div>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const KEY = 'studia-domi-v1';
+const LANGS = {auto:'(wykryj)', en:'angielski', pl:'polski', de:'niemiecki', es:'hiszpański', fr:'francuski', it:'włoski', ru:'rosyjski', uk:'ukraiński', pt:'portugalski', nl:'niderlandzki', sv:'szwedzki', no:'norweski', cs:'czeski', la:'łacina', other:'inny'};
+const TTS = {en:'en-GB', pl:'pl-PL', de:'de-DE', es:'es-ES', fr:'fr-FR', it:'it-IT', ru:'ru-RU', uk:'uk-UA', pt:'pt-PT', nl:'nl-NL', sv:'sv-SE', no:'nb-NO', cs:'cs-CZ', la:'it-IT'};
+let S = load();
+function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.decks)) return d; } catch(e){} return {decks:[]}; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Brak miejsca w pamięci przeglądarki'); } }
+window.KONTO_GRA = { id:'studia-domi',
+  get(){ return S; },
+  set(d){ if (d && Array.isArray(d.decks)){ S = d; save(); renderHome(); } },
+  isEmpty(d){ return !d || !d.decks || !d.decks.length; },
+  summary(d){ const n = (d.decks||[]).length, m = (d.decks||[]).reduce((a,k) => a + k.cards.length, 0); return n + ' zestaw(ów), ' + m + ' fiszek'; } };
+function toast(t){ const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
+function show(v){ ['vHome','vEdit','vStudy','vQuiz'].forEach(k => $(k).classList.toggle('hide', k !== v)); scrollTo(0,0); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* =================== odczyt plików =================== */
+function loadScript(src){ return new Promise((ok, no) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Nie udało się pobrać biblioteki – sprawdź internet.')); document.head.appendChild(s); }); }
+function decodeText(buf){ try { return new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch(e){ try { return new TextDecoder('windows-1250').decode(buf); } catch(e2){ return new TextDecoder().decode(buf); } } }
+// minimalny czytnik ZIP (docx, xlsx, odt)
+async function unzip(buf, want){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), out = {};
+  let e = buf.byteLength - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('To nie jest poprawny plik (ZIP).');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for (let i = 0; i < n; i++){
+    const meth = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (!want(name)) continue;
+    const lnl = dv.getUint16(off + 26, true), lxl = dv.getUint16(off + 28, true), data = u8.subarray(off + 30 + lnl + lxl, off + 30 + lnl + lxl + csize);
+    if (meth === 0) out[name] = new TextDecoder().decode(data);
+    else if (meth === 8){ const ds = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); out[name] = await new Response(ds).text(); }
+  }
+  return out;
+}
+const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+function* walk(n){ for (let c = n.firstElementChild; c; c = c.nextElementSibling){ yield c; } }
+async function fromDocx(buf){
+  const f = await unzip(buf, n => n === 'word/document.xml');
+  if (!f['word/document.xml']) throw new Error('Nie znalazłam treści dokumentu Word.');
+  const body = xml(f['word/document.xml']).getElementsByTagName('w:body')[0], lines = [];
+  const ptext = p => { let s = ''; p.querySelectorAll('*').forEach(el => { const ln = el.localName; if (ln === 't') s += el.textContent; else if (ln === 'tab') s += '\t'; else if (ln === 'br' || ln === 'cr') s += '\n'; }); return s; };
+  const visit = el => { for (const c of walk(el)){
+    if (c.localName === 'p') ptext(c).split('\n').forEach(l => lines.push(l));
+    else if (c.localName === 'tbl'){ for (const tr of c.getElementsByTagName('w:tr')){ const cells = []; for (const tc of walk(tr)) if (tc.localName === 'tc') cells.push([...tc.getElementsByTagName('w:p')].map(ptext).join(' ').trim()); lines.push(cells); } }
+    else if (c.localName === 'sdt' || c.localName === 'sdtContent' || c.localName === 'customXml') visit(c); } };
+  visit(body); return lines;
+}
+async function fromOdf(buf){
+  const f = await unzip(buf, n => n === 'content.xml'); if (!f['content.xml']) throw new Error('Nie znalazłam treści dokumentu.');
+  const doc = xml(f['content.xml']), lines = [];
+  const txt = el => { let s = ''; el.childNodes.forEach(c => { if (c.nodeType === 3) s += c.nodeValue; else if (c.localName === 'tab') s += '\t'; else if (c.localName === 's') s += ' '; else if (c.localName === 'line-break') s += '\n'; else s += txt(c); }); return s; };
+  const visit = el => { for (const c of walk(el)){
+    if (c.localName === 'table-row'){ const cells = []; for (const tc of walk(c)) if (tc.localName === 'table-cell'){ const rep = Math.min(+(tc.getAttribute('table:number-columns-repeated') || 1), 5); for (let k = 0; k < rep; k++) cells.push([...tc.children].map(txt).join(' ').trim()); } while (cells.length && !cells[cells.length-1]) cells.pop(); if (cells.length) lines.push(cells); }
+    else if (c.localName === 'p' || c.localName === 'h') txt(c).split('\n').forEach(l => lines.push(l));
+    else visit(c); } };
+  visit(doc.documentElement); return lines;
+}
+async function fromXlsx(buf){
+  const f = await unzip(buf, n => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+  const ss = f['xl/sharedStrings.xml'] ? [...xml(f['xl/sharedStrings.xml']).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const lines = [];
+  Object.keys(f).filter(n => n.includes('worksheets')).sort().forEach(n => { for (const row of xml(f[n]).getElementsByTagName('row')){ const cells = [];
+    for (const c of row.getElementsByTagName('c')){ const ref = c.getAttribute('r') || '', col = ref.replace(/\d+/g, '').split('').reduce((a, ch) => a*26 + ch.charCodeAt(0) - 64, 0) - 1, t = c.getAttribute('t');
+      let v = ''; if (t === 's') v = ss[+(c.getElementsByTagName('v')[0]?.textContent || 0)] || ''; else if (t === 'inlineStr') v = [...c.getElementsByTagName('t')].map(x => x.textContent).join(''); else v = c.getElementsByTagName('v')[0]?.textContent || '';
+      if (col >= 0 && col < 30) cells[col] = v; }
+    const arr = Array.from(cells, x => (x || '').trim()); if (arr.some(Boolean)) lines.push(arr); } });
+  return lines;
+}
+// grupowanie słów w wiersze i kolumny po położeniu (PDF, zdjęcia)
+function rowsFromBoxes(items){
+  // items: {x0, x1, y, h, s}
+  items.sort((a, b) => a.y - b.y || a.x0 - b.x0);
+  const rows = []; for (const it of items){ const r = rows.find(r => Math.abs(r.y - it.y) < Math.max(3, it.h*.45)); if (r) r.items.push(it); else rows.push({y:it.y, items:[it]}); }
+  rows.sort((a, b) => a.y - b.y);
+  return rows.map(r => { r.items.sort((a, b) => a.x0 - b.x0); const cells = []; let cur = '', prev = null;
+    for (const it of r.items){ const cw = Math.max(2, (it.x1 - it.x0) / Math.max(1, it.s.length));
+      if (prev){ const gap = it.x0 - prev.x1; if (gap > Math.max(cw*3.2, it.h*1.6)){ cells.push(cur.trim()); cur = ''; } else if (gap > cw*.2 && !/\s$/.test(cur)) cur += ' '; }
+      cur += it.s; prev = it; }
+    cells.push(cur.trim()); const c2 = cells.filter(Boolean); return c2.length > 1 ? c2 : (c2[0] || ''); });
+}
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+async function fromPdf(buf){
+  await loadScript(PDFJS); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const doc = await lib.getDocument({data:new Uint8Array(buf)}).promise, lines = []; let chars = 0;
+  for (let i = 1; i <= doc.numPages; i++){
+    const pg = await doc.getPage(i), tc = await pg.getTextContent(), items = [];
+    tc.items.forEach(it => { if (!it.str || !it.str.trim()) return; const h = Math.abs(it.transform[3]) || 10; items.push({x0:it.transform[4], x1:it.transform[4] + it.width, y:-it.transform[5], h, s:it.str}); chars += it.str.length; });
+    lines.push(...rowsFromBoxes(items));
+  }
+  if (chars < 20){ // zeskanowany PDF – rozpoznawanie tekstu ze stron
+    const out = []; for (let i = 1; i <= Math.min(doc.numPages, 8); i++){ busy('Rozpoznaję tekst ze strony ' + i + '…'); const pg = await doc.getPage(i), vp = pg.getViewport({scale:2}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({canvasContext:c.getContext('2d'), viewport:vp}).promise; out.push(...await ocr(c)); }
+    return out;
+  }
+  return lines;
+}
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+async function ocr(img){
+  await loadScript(TESS);
+  const r = await window.Tesseract.recognize(img, 'pol+eng', {logger: m => { if (m.status === 'recognizing text') busy('Rozpoznaję tekst… ' + Math.round(m.progress*100) + '%'); }});
+  const items = []; (r.data.words || []).forEach(w => { if (w.confidence < 35 || !w.text.trim()) return; items.push({x0:w.bbox.x0, x1:w.bbox.x1, y:(w.bbox.y0 + w.bbox.y1)/2, h:w.bbox.y1 - w.bbox.y0, s:w.text}); });
+  return items.length ? rowsFromBoxes(items) : (r.data.text || '').split('\n');
+}
+async function readFile(f){
+  const ext = (f.name.split('.').pop() || '').toLowerCase(), buf = await f.arrayBuffer();
+  if (ext === 'docx') return fromDocx(buf);
+  if (ext === 'odt' || ext === 'ods') return fromOdf(buf);
+  if (ext === 'xlsx') return fromXlsx(buf);
+  if (ext === 'pdf') return fromPdf(buf);
+  if (ext === 'doc' || ext === 'xls' || ext === 'ppt') throw new Error('To stary format Office (.' + ext + '). Zapisz plik jako .docx / .xlsx albo PDF i wrzuć jeszcze raz.');
+  if (f.type.startsWith('image/')) return ocr(f);
+  const t = decodeText(buf);
+  if (ext === 'csv' || ext === 'tsv'){ const sep = ext === 'tsv' || t.split('\t').length > t.split(';').length ? '\t' : (t.split(';').length > t.split(',').length ? ';' : ','); return t.split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, '').trim())); }
+  return t.split(/\r?\n/);
+}
+
+/* =================== wykrywanie par słówko–tłumaczenie =================== */
+const HEAD = /^(palabra|palabras|wort|w[öo]rter|mot|mots|parola|parole|vocabulary|vocabulario|deutsch|espa[nñ]ol|fran[cç]ais|italiano|ingl[eé]s|polaco|polnisch|s[łl]ow[oa]|s[łl][oó]wk[oa]|wyra[zż]eni[ea]|zwrot(y)?|t[łl]umaczeni[ea]|znaczeni[ea]|termin|definicja|angielski|polski|niemiecki|hiszpa[nń]ski|francuski|w[łl]oski|rosyjski|english|polish|german|word|words|translation|meaning|term|lp\.?|nr)$/i;
+const TITLE = /\b(unit|lesson|chapter|kapitel|lektion|rozdzia[łl]|lekcja|s[łl][oó]wka|s[łl]ownictwo|wortschatz|vocabulary|vocabulario|temat|topic|test|kartk[oó]wka)\b/i;
+function clean(s){ return String(s || '').replace(/\u00a0/g, ' ').replace(/^\s*(\(?\d{1,3}[.)]|[a-z][.)]|[-•*·▪●◦►✓☐□–—])\s+/i, '').replace(/\s+/g, ' ').trim(); }
+const SEPS = [/\t+/, /\s+[–—]\s+/, /\s+-{1,2}\s+/, /\s*(?:→|->|=>|⇒)\s*/, /\s+=\s+|\s*=\s*/, /\s*\|\s*/, /\s*;\s*/, /:\s+/];
+function splitLine(s){
+  if (s.includes('\t')){ const c = s.split(/\t+/).map(clean).filter(Boolean); if (c.length >= 2) return c; }
+  for (const re of SEPS.slice(1)){ const m = s.match(re); if (!m) continue; const i = m.index, a = clean(s.slice(0, i)), b = clean(s.slice(i + m[0].length)); if (a && b) return [a, b]; }
+  const m = s.match(/^(.{1,60}?)\s*\(([^()]{1,60})\)\s*$/); if (m) return [clean(m[1]), clean(m[2])];
+  return null;
+}
+const isNum = s => /^[\d\s.,)(]+$/.test(s);
+function extract(lines){
+  const pairs = [], textParts = []; let nonEmpty = 0;
+  for (const ln of lines){
+    let cells = null;
+    if (Array.isArray(ln)){ cells = ln.map(clean).filter(c => c && !isNum(c)); if (cells.length === 1){ const sp = splitLine(cells[0]); cells = sp || null; if (!sp) textParts.push(ln.join(' ')); } else if (!cells.length) continue; }
+    else { const s = String(ln); if (!s.trim()) continue; textParts.push(s); const raw = s.replace(/\u00a0/g, ' ').trim(); cells = splitLine(raw.replace(/^\s*(\(?\d{1,3}[.)]|[a-z][.)]|[-•*·▪●◦►])\s+/i, '')); }
+    nonEmpty++;
+    if (!cells || cells.length < 2) continue;
+    let [a, b] = cells; if (cells.length > 2 && cells[1].length < 2) b = cells[2];
+    if ((HEAD.test(a) && HEAD.test(b)) || (!pairs.length && (HEAD.test(a) || HEAD.test(b)))) continue;
+    if (a.length > 90 || b.length > 140 || a.split(' ').length > 9) continue;
+    pairs.push({a, b, on:!TITLE.test(a + ' ' + b)});
+  }
+  // usuń duplikaty
+  const seen = new Set(), out = pairs.filter(p => { const k = p.a.toLowerCase() + '|' + p.b.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  return {pairs:out, text:textParts.join('\n'), ratio:nonEmpty ? out.length/nonEmpty : 0};
+}
+// język tekstu (prosta heurystyka)
+const STOP = {
+  en:'the and of to is in that it you for was on are with as be this have from or by not but what all were when we there can an your which their if do will each about how up out them then she many some so these would other into has more her two like him see time could no make than first been its who now people my made over did down only way find use may water long little very after words called just where most know get through back much go good new write our me man too any day same right look think also around another came come work three must because does part even place well such here take why help put different away again off went old number',
+  pl:'i w na z się nie to że do jest jak o co ale po tak za od tylko jego jej ich już czy też przez dla może być było są ma mam ten ta te tym tego który która które mnie ci go mu nam was wam bardzo jeszcze kiedy gdy gdzie bo albo lub oraz więc jednak przy pod nad bez przed między tu tam teraz potem także nawet żeby aby',
+  de:'der die das und ist nicht ein eine zu den mit von sich des auf für im dem an auch es als wie aus bei nach wird war hat sind oder aber noch nur so wenn kann ich du er sie wir ihr mein dein sein über um vor durch',
+  es:'el la de que y en un una los las del se por con para es al lo como más pero sus le ya o este sí porque esta entre cuando muy sin sobre también me hasta hay donde quien desde todo nos durante todos uno les ni contra otros',
+  fr:'le la les de des et est un une du en que qui dans pour pas sur au avec ce il elle ne se plus par son sa ses nous vous ils on mais ou comme être avoir fait tout cette aux',
+  it:'il lo la di che e un una in per con non sono è del della le gli dei si ma come anche più nel alla questo quello essere avere fare tutto ci',
+  ru:'и в не на я что он с как а то все она так его но да ты к у же вы за бы по только ее мне было вот от меня еще нет о из ему'
+};
+const STOPSET = Object.fromEntries(Object.entries(STOP).map(([k, v]) => [k, new Set(v.split(' '))]));
+function guessLang(strs){
+  const t = strs.join(' ').toLowerCase(); if (!t.trim()) return 'en';
+  if (/[а-яё]/.test(t)) return /[іїєґ]/.test(t) ? 'uk' : 'ru';
+  const sc = {pl:(t.match(/[ąćęłńśźż]/g) || []).length*3, de:(t.match(/[äöüß]/g) || []).length*3, es:(t.match(/[ñ¿¡]/g) || []).length*4 + (t.match(/[áíú]/g) || []).length, fr:(t.match(/[çèêàùâîôœ]/g) || []).length*3, it:(t.match(/[àèìòù]/g) || []).length, en:0, pt:(t.match(/[ãõç]/g) || []).length*2};
+  t.split(/[^\p{L}']+/u).forEach(w => { for (const k in STOPSET) if (STOPSET[k].has(w)) sc[k] = (sc[k] || 0) + 1; });
+  if (/\b(the|to|a|an)\s/.test(t)) sc.en += 2;
+  let best = 'en', bv = -1; for (const k in sc) if (sc[k] > bv){ bv = sc[k]; best = k; }
+  return bv <= 0 ? 'en' : best;
+}
+function candidates(text, lang){
+  const words = text.split(/[^\p{L}'’-]+/u).map(w => w.replace(/^['’-]+|['’-]+$/g, '')).filter(w => w.length >= 3 && !/\d/.test(w));
+  const stop = new Set([...(STOPSET[lang] || []), ...STOPSET.pl]), seen = new Map();
+  words.forEach(w => { const k = w.toLowerCase(); if (stop.has(k)) return; if (!seen.has(k)) seen.set(k, {w: w === w.toUpperCase() && w.length > 1 ? k : (/^\p{Lu}/u.test(w) && w.slice(1) === w.slice(1).toLowerCase() ? k : w), n:0}); seen.get(k).n++; });
+  return [...seen.values()].filter(x => x.w.length >= 3).slice(0, 600);
+}
+
+/* =================== automatyczne tłumaczenie =================== */
+async function translate(list, from, to, onProg){
+  const res = [], src = from === 'auto' || from === 'other' ? 'en' : from; let i = 0, stop = false;
+  const one = async () => { while (i < list.length && !stop){ const k = i++, q = list[k];
+    try { const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=' + src + '|' + to); const j = await r.json(); let t = (j && j.responseData && j.responseData.translatedText) || '';
+      if (/MYMEMORY WARNING|QUERY LENGTH|INVALID/i.test(t) || j.quotaFinished){ stop = true; t = ''; }
+      if (t && t === t.toUpperCase() && q !== q.toUpperCase()) t = t.toLowerCase();
+      res[k] = t.trim(); } catch(e){ res[k] = ''; }
+    onProg && onProg(res.filter(x => x !== undefined).length, list.length); } };
+  await Promise.all([one(), one(), one()]);
+  return {res, stop};
+}
+
+/* =================== edytor zestawu =================== */
+let ED = null; // {deckId|null, name, la, lb, rows:[{a,b,on}], cands}
+function fillSel(sel, v){ sel.innerHTML = Object.entries(LANGS).filter(([k]) => k !== 'auto').map(([k, n]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + n + '</option>').join(''); }
+function openEditor(opt){
+  ED = Object.assign({deckId:null, name:'Nowy zestaw', la:'en', lb:'pl', rows:[], cands:null, info:''}, opt);
+  $('edT').textContent = ED.deckId ? 'Edycja zestawu' : 'Nowy zestaw – sprawdź słówka';
+  $('edName').value = ED.name; fillSel($('edLa'), ED.la); fillSel($('edLb'), ED.lb);
+  renderEdit(); show('vEdit');
+}
+function renderEdit(){
+  const pick = ED.cands && !ED.rows.length;
+  $('pairBox').classList.toggle('hide', pick); $('pickBox').classList.toggle('hide', !pick);
+  $('edInfo').innerHTML = ED.info ? '<div class="' + (ED.warn ? 'warn' : 'note') + '">' + ED.info + '</div>' : '';
+  $('hA').textContent = 'Słówko (' + LANGS[ED.la] + ')'; $('hB').textContent = 'Tłumaczenie (' + LANGS[ED.lb] + ')';
+  if (pick) return renderChips();
+  $('pairs').innerHTML = ED.rows.map((r, i) => '<div class="pr' + (r.on ? '' : ' off') + '" data-i="' + i + '"><input type="checkbox"' + (r.on ? ' checked' : '') + ' data-k="on"><input type="text" value="' + esc(r.a) + '" data-k="a"><input type="text" value="' + esc(r.b) + '" data-k="b" placeholder="(brak)"><button data-k="del" aria-label="Usuń">✕</button></div>').join('') || '<p class="note" style="padding:10px">Brak słówek – dodaj je przyciskiem poniżej.</p>';
+}
+$('pairs').addEventListener('input', e => { const pr = e.target.closest('.pr'); if (!pr) return; const r = ED.rows[+pr.dataset.i], k = e.target.dataset.k; if (k === 'on'){ r.on = e.target.checked; pr.classList.toggle('off', !r.on); } else if (k) r[k] = e.target.value; });
+$('pairs').addEventListener('click', e => { if (e.target.dataset.k === 'del'){ ED.rows.splice(+e.target.closest('.pr').dataset.i, 1); renderEdit(); } });
+$('bAdd').onclick = () => { ED.rows.push({a:'', b:'', on:true}); renderEdit(); const ins = $('pairs').querySelectorAll('.pr:last-child input[type=text]'); if (ins[0]){ ins[0].focus(); ins[0].scrollIntoView({block:'center'}); } };
+$('bSwap').onclick = () => { ED.rows.forEach(r => { [r.a, r.b] = [r.b, r.a]; }); [ED.la, ED.lb] = [ED.lb, ED.la]; fillSel($('edLa'), ED.la); fillSel($('edLb'), ED.lb); renderEdit(); };
+$('edLa').onchange = e => { ED.la = e.target.value; renderEdit(); };
+$('edLb').onchange = e => { ED.lb = e.target.value; renderEdit(); };
+$('bTr').onclick = async () => {
+  const todo = ED.rows.filter(r => r.on && r.a.trim() && !r.b.trim()); if (!todo.length) return toast('Wszystkie słówka mają już tłumaczenie 👍');
+  if (ED.la === ED.lb) return toast('Wybierz różne języki słówek i tłumaczenia');
+  const b = $('bTr'); b.disabled = true;
+  const {res, stop} = await translate(todo.map(r => r.a.trim()), ED.la, ED.lb, (d, n) => { b.textContent = '🌐 Tłumaczę… ' + d + '/' + n; });
+  todo.forEach((r, i) => { if (res[i]) r.b = res[i]; });
+  b.disabled = false; b.textContent = '🌐 Przetłumacz puste'; renderEdit();
+  const miss = todo.filter(r => !r.b).length;
+  toast(stop ? 'Limit darmowego tłumacza na dziś się skończył – resztę uzupełnij ręcznie' : miss ? 'Nie udało się przetłumaczyć ' + miss + ' słówek' : 'Gotowe! Sprawdź tłumaczenia – są automatyczne');
+};
+// wybór słów z tekstu
+let pickSel = new Set();
+function renderChips(){
+  const q = $('pickQ').value.trim().toLowerCase();
+  $('chips').innerHTML = ED.cands.filter(c => !q || c.w.toLowerCase().includes(q)).map(c => '<button class="chip' + (pickSel.has(c.w) ? ' on' : '') + '" data-w="' + esc(c.w) + '">' + esc(c.w) + (c.n > 1 ? ' <small style="opacity:.6">×' + c.n + '</small>' : '') + '</button>').join('');
+  $('bPickGo').textContent = 'Dodaj zaznaczone (' + pickSel.size + ') i przetłumacz 🌐';
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const w = b.dataset.w; pickSel.has(w) ? pickSel.delete(w) : pickSel.add(w); b.classList.toggle('on'); $('bPickGo').textContent = 'Dodaj zaznaczone (' + pickSel.size + ') i przetłumacz 🌐'; });
+$('pickQ').oninput = renderChips;
+$('pickAll').onclick = () => { const q = $('pickQ').value.trim().toLowerCase(); ED.cands.forEach(c => { if (!q || c.w.toLowerCase().includes(q)) pickSel.add(c.w); }); renderChips(); };
+$('pickNone').onclick = () => { pickSel.clear(); renderChips(); };
+$('bPickGo').onclick = async () => {
+  if (!pickSel.size) return toast('Zaznacz słowa, których chcesz się uczyć');
+  ED.rows = [...pickSel].map(w => ({a:w, b:'', on:true})); ED.info = 'Tłumaczenia poniżej są automatyczne – warto je sprawdzić.'; ED.warn = false; renderEdit(); $('bTr').click();
+};
+$('bCancel').onclick = () => { show('vHome'); };
+$('bSave').onclick = () => {
+  if (!ED.rows.length && ED.cands) return toast('Najpierw wybierz słowa');
+  const cards = ED.rows.filter(r => r.on && r.a.trim() && r.b.trim());
+  if (!cards.length) return toast('Zestaw jest pusty – każde słówko potrzebuje tłumaczenia');
+  const name = $('edName').value.trim() || 'Zestaw ' + (S.decks.length + 1);
+  if (ED.deckId){ const d = S.decks.find(d => d.id === ED.deckId); const old = new Map(d.cards.map(c => [c.a + '|' + c.b, c]));
+    d.name = name; d.la = ED.la; d.lb = ED.lb; d.cards = cards.map(r => Object.assign({box:0, ok:0, bad:0}, old.get(r.a.trim() + '|' + r.b.trim()) || {}, {a:r.a.trim(), b:r.b.trim()})); }
+  else S.decks.unshift({id:Date.now().toString(36), name, la:ED.la, lb:ED.lb, created:Date.now(), cards:cards.map(r => ({a:r.a.trim(), b:r.b.trim(), box:0, ok:0, bad:0}))});
+  const skipped = ED.rows.filter(r => r.on && r.a.trim() && !r.b.trim()).length;
+  save(); renderHome(); show('vHome'); toast('Zapisano ' + cards.length + ' fiszek' + (skipped ? ' (pominięto ' + skipped + ' bez tłumaczenia)' : '') + ' ✓');
+};
+
+/* =================== przyjęcie dokumentu =================== */
+function busy(t){ $('busy').classList.toggle('hide', !t); if (t) $('busyT').textContent = t; }
+function fromLines(lines, name){
+  const {pairs, text} = extract(lines);
+  const nonEmpty = lines.filter(l => Array.isArray(l) ? l.some(x => String(x).trim()) : String(l).trim()).length;
+  if (pairs.length >= 2 && pairs.length >= nonEmpty*.25){
+    let la = guessLang(pairs.map(p => p.a)), lb = guessLang(pairs.map(p => p.b));
+    if (la === 'pl' && lb !== 'pl'){ pairs.forEach(p => { [p.a, p.b] = [p.b, p.a]; }); [la, lb] = [lb, la]; }
+    if (la === lb) lb = la === 'pl' ? 'en' : 'pl';
+    const ons = pairs.filter(p => p.on);
+    if (ons.length) { la = guessLang(ons.map(p => p.a)); lb = guessLang(ons.map(p => p.b)); if (la === lb) lb = la === 'pl' ? 'en' : 'pl'; }
+    openEditor({name, la, lb, rows:pairs.map(p => ({a:p.a, b:p.b, on:p.on})), info:'Znalazłam <b>' + pairs.length + '</b> par słówko – tłumaczenie. Odznacz te, które nie pasują, i popraw błędy.'});
+  } else {
+    const lang = guessLang([text]), cands = candidates(text, lang);
+    if (!cands.length) return toast('Nie znalazłam w tym dokumencie słówek 😕');
+    pickSel = new Set();
+    openEditor({name, la:lang, lb:lang === 'pl' ? 'en' : 'pl', rows:[], cands, info:'W dokumencie nie ma gotowej listy „słówko – tłumaczenie”, więc wypisałam słowa z tekstu. <b>Zaznacz te, których chcesz się uczyć</b>, a przetłumaczę je automatycznie.', warn:false});
+  }
+}
+async function handleFile(f){
+  if (!f) return;
+  busy(f.type.startsWith('image/') ? 'Rozpoznaję tekst ze zdjęcia… (to może chwilę potrwać)' : 'Czytam dokument…');
+  try { const lines = await readFile(f); busy(''); fromLines(lines, f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')); }
+  catch(e){ busy(''); console.error(e); toast(e.message || 'Nie udało się odczytać pliku'); }
+  $('file').value = '';
+}
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') $('file').click(); };
+$('file').onchange = e => handleFile(e.target.files[0]);
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+$('bPaste').onclick = () => { const t = $('paste').value; if (!t.trim()) return toast('Wklej tekst albo wrzuć plik'); fromLines(t.split(/\r?\n/), 'Wklejone słówka'); };
+$('bSample').onclick = () => { $('paste').value = 'Unit 3 – Travel\n1. luggage – bagaż\n2. to book a room – zarezerwować pokój\n3. departure – odlot, wyjazd\n4. arrival – przyjazd\n5. boarding pass – karta pokładowa\n6. to miss a flight – spóźnić się na samolot\n7. delay – opóźnienie\n8. sightseeing – zwiedzanie\n9. souvenir – pamiątka\n10. return ticket – bilet powrotny'; $('bPaste').click(); };
+
+/* =================== lista zestawów =================== */
+function renderHome(){
+  const el = $('decks');
+  if (!S.decks.length){ el.innerHTML = '<p class="note">Nie masz jeszcze zestawów. Wrzuć dokument albo wklej słówka powyżej.</p>'; return; }
+  el.innerHTML = S.decks.map(d => { const n = d.cards.length, k = d.cards.filter(c => c.box >= 3).length, pct = n ? Math.round(k/n*100) : 0;
+    return '<div class="deck" data-id="' + d.id + '"><div style="flex:1;min-width:0"><div class="nm">' + esc(d.name) + '</div><div class="meta">' + n + ' fiszek · ' + LANGS[d.la] + ' → ' + LANGS[d.lb] + ' · opanowane ' + pct + '%</div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
+      '<div class="acts"><button class="btn sm" data-a="study">Fiszki</button><button class="btn ghost sm" data-a="quiz">Quiz</button><button class="btn ghost sm" data-a="edit" aria-label="Edytuj">✏️</button><button class="btn ghost sm" data-a="del" aria-label="Usuń">🗑</button></div></div>'; }).join('');
+}
+$('decks').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const d = S.decks.find(x => x.id === b.closest('.deck').dataset.id); if (!d) return; const a = b.dataset.a;
+  if (a === 'study') startStudy(d);
+  if (a === 'quiz') startQuiz(d);
+  if (a === 'edit') openEditor({deckId:d.id, name:d.name, la:d.la, lb:d.lb, rows:d.cards.map(c => ({a:c.a, b:c.b, on:true}))});
+  if (a === 'del' && confirm('Usunąć zestaw „' + d.name + '”?')){ S.decks = S.decks.filter(x => x !== d); save(); renderHome(); } });
+
+/* =================== mowa =================== */
+function say(t, lang){ try { if (!window.speechSynthesis || !TTS[lang]) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = TTS[lang]; const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.replace('_','-').toLowerCase().startsWith(TTS[lang].slice(0,2).toLowerCase())); if (v) u.voice = v; u.rate = .9; speechSynthesis.speak(u); } catch(e){} }
+
+/* =================== nauka fiszkami (pudełka Leitnera) =================== */
+let ST = null;
+function startStudy(d){
+  const q = d.cards.map((c, i) => i).sort((x, y) => d.cards[x].box - d.cards[y].box || Math.random() - .5);
+  ST = {d, q, dir:ST && ST.d === d ? ST.dir : 0, known:0, total:q.length, misses:0, first:new Set()};
+  $('stT').textContent = d.name; $('stDone').classList.add('hide'); $('stCardBox').classList.remove('hide');
+  show('vStudy'); showCard();
+}
+function cur(){ return ST.d.cards[ST.q[0]]; }
+function showCard(){
+  if (!ST.q.length) return studyDone();
+  const c = cur(), f = ST.dir ? c.b : c.a, b = ST.dir ? c.a : c.b, lf = ST.dir ? ST.d.lb : ST.d.la, lb = ST.dir ? ST.d.la : ST.d.lb;
+  const wasFlip = $('card').classList.contains('flip'); $('card').classList.remove('flip');
+  const setT = () => { $('wF').textContent = f; $('wB').textContent = b; $('lgF').textContent = LANGS[lf]; $('lgB').textContent = LANGS[lb]; };
+  if (wasFlip){ $('wF').style.visibility = 'hidden'; setTimeout(() => { setT(); $('wF').style.visibility = ''; }, 230); } else setT();
+  $('spkF').classList.toggle('hide', !TTS[lf]); $('spkB').classList.toggle('hide', !TTS[lb]);
+  $('stP').textContent = 'Zostało: ' + ST.q.length; $('stK').textContent = '✓ ' + ST.known + ' / ' + ST.total;
+  $('stBar').style.width = (ST.known/ST.total*100) + '%';
+  if ($('stAuto').checked) say(f, lf);
+}
+function flip(){ const c = $('card'); c.classList.toggle('flip'); if (c.classList.contains('flip') && $('stAuto').checked){ const k = cur(); say(ST.dir ? k.a : k.b, ST.dir ? ST.d.la : ST.d.lb); } }
+$('card').onclick = e => { if (e.target.closest('.spk')) return; flip(); };
+$('spkF').onclick = () => { const c = cur(); say(ST.dir ? c.b : c.a, ST.dir ? ST.d.lb : ST.d.la); };
+$('spkB').onclick = () => { const c = cur(); say(ST.dir ? c.a : c.b, ST.dir ? ST.d.la : ST.d.lb); };
+function answer(ok){
+  if (!ST || !ST.q.length) return;
+  const i = ST.q.shift(), c = ST.d.cards[i];
+  if (ok){ c.ok++; c.box = Math.min(5, c.box + (ST.first.has(i) ? 0 : 1)); ST.known++; }
+  else { c.bad++; c.box = 0; ST.first.add(i); ST.misses++; ST.q.splice(Math.min(ST.q.length, 3 + Math.floor(Math.random()*3)), 0, i); }
+  c.seen = Date.now(); save(); showCard();
+}
+$('bYes').onclick = () => answer(true);
+$('bNo').onclick = () => answer(false);
+$('stDir').onclick = () => { ST.dir = 1 - ST.dir; showCard(); };
+$('stShuf').onclick = () => { shuffle(ST.q); showCard(); };
+$('stBack').onclick = () => { renderHome(); show('vHome'); };
+function studyDone(){
+  $('stCardBox').classList.add('hide'); $('stBar').style.width = '100%';
+  $('stDone').classList.remove('hide');
+  $('stDone').innerHTML = '<div class="big">🎉</div><h2>Brawo, Domi!</h2><p>Przerobiłaś cały zestaw: ' + ST.total + ' fiszek' + (ST.misses ? ', ' + ST.misses + ' powtórek po drodze.' : ' – wszystko za pierwszym razem!') + '</p><div class="row c"><button class="btn" id="dAgain">Jeszcze raz</button><button class="btn ghost" id="dQuiz">Quiz</button><button class="btn ghost" id="dHome">Zestawy</button></div>';
+  $('dAgain').onclick = () => startStudy(ST.d); $('dQuiz').onclick = () => startQuiz(ST.d); $('dHome').onclick = () => { renderHome(); show('vHome'); };
+}
+addEventListener('keydown', e => {
+  if (!$('vStudy').classList.contains('hide') && !$('stCardBox').classList.contains('hide')){
+    if (e.key === ' '){ e.preventDefault(); flip(); } else if (e.key === 'ArrowRight') answer(true); else if (e.key === 'ArrowLeft') answer(false);
+  }
+  if (!$('vQuiz').classList.contains('hide') && e.key === 'Enter'){ if (!$('qzNext').classList.contains('hide')) $('qzNext').click(); else if (!$('qzType').classList.contains('hide')) $('qzCheck').click(); }
+});
+
+/* =================== quiz =================== */
+let QZ = null;
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/\(.*?\)/g, '').replace(/^(to|the|a|an|der|die|das|el|la|le|les|il)\s+/, '').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+function startQuiz(d){
+  if (d.cards.length < 2) return toast('Do quizu potrzeba co najmniej 2 fiszek');
+  QZ = {d, order:shuffle(d.cards.map((c, i) => i)).slice(0, Math.min(20, d.cards.length)), k:0, score:0, dir:QZ && QZ.d === d ? QZ.dir : 0, type:QZ ? QZ.type : (d.cards.length < 4)};
+  $('qzT').textContent = d.name; $('qzDone').classList.add('hide'); $('qzBox').classList.remove('hide'); show('vQuiz'); qShow();
+}
+function qShow(){
+  if (QZ.k >= QZ.order.length) return qDone();
+  const d = QZ.d, c = d.cards[QZ.order[QZ.k]], ask = QZ.dir ? c.b : c.a, ans = QZ.dir ? c.a : c.b, la = QZ.dir ? d.lb : d.la, lb = QZ.dir ? d.la : d.lb;
+  $('qzP').textContent = 'Pytanie ' + (QZ.k + 1) + ' / ' + QZ.order.length; $('qzS').textContent = 'Punkty: ' + QZ.score;
+  $('qzL').textContent = lb === 'other' ? 'Podaj tłumaczenie:' : 'Jak jest po ' + (lb === 'la' ? 'łacinie' : LANGS[lb].replace(/i$/, 'u')) + '?'; $('qzW').textContent = ask;
+  $('qzFb').textContent = ''; $('qzNext').classList.add('hide');
+  $('qzMode').textContent = QZ.type ? '🔘 Wybieranie' : '✍️ Wpisywanie';
+  const typing = QZ.type || d.cards.length < 4;
+  $('qzType').classList.toggle('hide', !typing); $('qzOpts').classList.toggle('hide', typing);
+  QZ.ans = ans; QZ.card = c; QZ.done = false;
+  if (typing){ $('qzIn').value = ''; $('qzIn').disabled = false; setTimeout(() => $('qzIn').focus(), 50); return; }
+  const others = shuffle(d.cards.filter(x => x !== c).map(x => QZ.dir ? x.a : x.b).filter(x => norm(x) !== norm(ans))).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
+  $('qzOpts').innerHTML = shuffle([ans, ...others]).map(o => '<button class="opt">' + esc(o) + '</button>').join('');
+}
+function qResult(ok, given){
+  if (QZ.done) return; QZ.done = true; const c = QZ.card;
+  if (ok){ QZ.score++; c.ok++; c.box = Math.min(5, c.box + 1); $('qzFb').innerHTML = '<span style="color:var(--ok)">✓ Dobrze!</span>'; }
+  else { c.bad++; c.box = Math.max(0, c.box - 1); $('qzFb').innerHTML = '<span style="color:var(--bad)">✗ Poprawnie: ' + esc(QZ.ans) + '</span>'; }
+  save(); $('qzS').textContent = 'Punkty: ' + QZ.score; $('qzNext').classList.remove('hide');
+}
+$('qzOpts').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || QZ.done) return; const ok = b.textContent === QZ.ans;
+  $('qzOpts').querySelectorAll('.opt').forEach(o => { if (o.textContent === QZ.ans) o.classList.add('good'); }); if (!ok) b.classList.add('wrong'); qResult(ok); });
+$('qzCheck').onclick = () => { if (QZ.done) return; const g = norm($('qzIn').value); if (!g) return; const okList = QZ.ans.split(/[,;/]| lub | or /).map(norm).filter(Boolean); const ok = okList.includes(g) || norm(QZ.ans) === g; $('qzIn').disabled = true; qResult(ok); };
+$('qzNext').onclick = () => { QZ.k++; qShow(); };
+$('qzDir').onclick = () => { QZ.dir = 1 - QZ.dir; qShow(); };
+$('qzMode').onclick = () => { QZ.type = !QZ.type; if (QZ.d.cards.length < 4 && !QZ.type) toast('Do wybierania potrzeba co najmniej 4 fiszek'); qShow(); };
+$('qzBack').onclick = () => { renderHome(); show('vHome'); };
+function qDone(){
+  $('qzBox').classList.add('hide'); $('qzDone').classList.remove('hide'); const n = QZ.order.length, p = Math.round(QZ.score/n*100);
+  $('qzDone').innerHTML = '<div class="big">' + QZ.score + ' / ' + n + '</div><h2>' + (p === 100 ? 'Perfekcyjnie! 🏆' : p >= 70 ? 'Świetnie! 🎉' : p >= 40 ? 'Dobrze idzie 💪' : 'Powtórz fiszki i spróbuj znowu 📚') + '</h2><div class="row c"><button class="btn" id="qAgain">Jeszcze raz</button><button class="btn ghost" id="qStudy">Fiszki</button><button class="btn ghost" id="qHome">Zestawy</button></div>';
+  $('qAgain').onclick = () => startQuiz(QZ.d); $('qStudy').onclick = () => startStudy(QZ.d); $('qHome').onclick = () => { renderHome(); show('vHome'); };
+}
+
+window.__sd = { extract, fromLines, readFile, guessLang, get S(){ return S; }, get ED(){ return ED; } };
+renderHome();
+})();
+</script>
+<script type="module" src="../konto.js"></script>
+</body>
+</html>
