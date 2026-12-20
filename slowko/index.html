@@ -43,6 +43,9 @@ h1 span{color:var(--accent)}
 .row{display:grid;grid-template-columns:repeat(5,var(--size));gap:6px;justify-content:center}
 .tile{width:var(--size);height:var(--size);border:2px solid var(--line);display:grid;place-items:center;font-size:calc(var(--size)*.56);font-weight:700;text-transform:uppercase;border-radius:6px;user-select:none;transition:border-color .1s}
 .tile.filled{border-color:var(--line-strong);animation:pop .12s ease-out}
+.row.typing .tile.filled{cursor:pointer}
+.tile.gap{border:2px dashed var(--line-strong);animation:gap 1s ease-in-out infinite}
+@keyframes gap{50%{transform:scale(.9);opacity:.6}}
 .tile.correct{--c:var(--correct)} .tile.present{--c:var(--present)} .tile.absent{--c:var(--absent)}
 .tile.correct,.tile.present,.tile.absent{background:var(--c);border-color:var(--c);color:var(--on-color)}
 .tile.flip{animation:flip .55s ease both;animation-delay:calc(var(--i)*.24s)}
@@ -148,6 +151,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <li><span class="chip y">B</span> litera jest w słowie, ale na innym miejscu,</li>
     <li><span class="chip x">C</span> tej litery nie ma w słowie (albo wszystkie jej wystąpienia zostały już oznaczone).</li>
   </ul>
+  <p>Chcesz poprawić jedną literkę? <b>Dotknij jej</b> we wpisywanym słowie – zniknie, a następna wpisana litera trafi dokładnie w to miejsce.</p>
   <p><b>Słowo dnia</b> jest jedno dla wszystkich i zmienia się o północy. <b>Losowe słowo</b> pozwala grać bez limitu – po każdej partii możesz wylosować kolejne.</p>
   <p>Wpisane słowo musi istnieć – gra sprawdza je we wbudowanym słowniku (ponad 28 tysięcy słów z 5 liter, razem z odmienionymi formami; źródło: <span class="note">sjp.pl</span>).</p>
   <p class="note">Postęp i statystyki są zapisywane w tej przeglądarce, a po zalogowaniu (☁️ u góry) także w chmurze – na wszystkich Twoich urządzeniach.</p>
@@ -350,9 +354,9 @@ function rowEl(r){ return board.children[r]; }
 function paintRow(r, letters, res, animate){
   const tiles = rowEl(r).children;
   for (let c = 0; c < LEN; c++){
-    const t = tiles[c], ch = letters[c] || "";
-    t.textContent = ch;
-    t.className = "tile" + (ch && !res ? " filled" : "") + (res ? " " + res[c] + (animate ? " flip" : "") : "");
+    const t = tiles[c], ch = letters[c] || "", hole = ch === " ";
+    t.textContent = hole ? "" : ch;
+    t.className = "tile" + (ch && !hole && !res ? " filled" : "") + (hole && !res ? " gap" : "") + (res ? " " + res[c] + (animate ? " flip" : "") : "");
   }
 }
 function renderBoard(){
@@ -361,8 +365,20 @@ function renderBoard(){
     else if (r === g.guesses.length && g.status === "playing") paintRow(r, cur, null, false);
     else paintRow(r, "", null, false);
   }
+  renderTyping();
 }
-function renderTyping(){ if (g.status === "playing" && g.guesses.length < TRIES) paintRow(g.guesses.length, cur, null, false); }
+function renderTyping(){
+  board.querySelectorAll(".row.typing").forEach(x => x.classList.remove("typing"));
+  if (g.status === "playing" && g.guesses.length < TRIES){ paintRow(g.guesses.length, cur, null, false); rowEl(g.guesses.length).classList.add("typing"); }
+}
+// dotknięcie wpisanej literki usuwa ją – kolejna wpisana litera trafi w to miejsce
+board.addEventListener("click", e => {
+  const t = e.target.closest(".tile"); if (!t || locked || g.status !== "playing") return;
+  const row = t.parentElement; if (+row.dataset.r !== g.guesses.length) return;
+  const c = [...row.children].indexOf(t); if (c < 0 || c >= cur.length || cur[c] === " ") return;
+  cur = (cur.slice(0, c) + " " + cur.slice(c + 1)).replace(/ +$/, "");
+  renderTyping();
+});
 
 function buildKeyboard(){
   kb.innerHTML = "";
@@ -440,8 +456,8 @@ function toast(msg, ms){
 function handleKey(k){
   if (locked || g.status !== "playing") return;
   if (k === "Enter") return submit();
-  if (k === "Backspace"){ cur = cur.slice(0,-1); return renderTyping(); }
-  if (ALPHA.test(k) && cur.length < LEN){ cur += k; renderTyping(); }
+  if (k === "Backspace"){ cur = cur.replace(/ +$/, "").slice(0,-1).replace(/ +$/, ""); return renderTyping(); }
+  if (ALPHA.test(k)){ const h = cur.indexOf(" "); if (h >= 0){ cur = cur.slice(0, h) + k + cur.slice(h + 1); renderTyping(); } else if (cur.length < LEN){ cur += k; renderTyping(); } }
 }
 function shake(){
   const row = rowEl(g.guesses.length); if (!row) return;
@@ -449,7 +465,7 @@ function shake(){
   setTimeout(() => row.classList.remove("shake"), 500);
 }
 function submit(){
-  if (cur.length < LEN){ shake(); toast("Za mało liter"); return; }
+  if (cur.length < LEN || cur.includes(" ")){ shake(); toast("Za mało liter"); return; }
   if (!isWord(cur)){
     shake();
     toast(dictState === "ready" ? "Nie ma takiego słowa w słowniku"
