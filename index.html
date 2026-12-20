@@ -48,7 +48,7 @@
       <div class="ico" style="background:#7b4fd6">
         <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="34" height="24" rx="4" fill="#e9dcff" transform="rotate(-10 25 26)"/><rect x="18" y="20" width="38" height="28" rx="5" fill="#fff" stroke="#3d2180" stroke-width="2"/><text x="37" y="32" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="10" fill="#5a33b0">apple</text><path d="M24 37h26" stroke="#d6c6f5" stroke-width="2" stroke-dasharray="3 3"/><text x="37" y="45" text-anchor="middle" font-family="Fredoka,Arial" font-weight="600" font-size="8" fill="#2e9a58">jabłko</text><path d="M10 50l8-4 8 4-8 4z" fill="#ffd23f"/><path d="M18 54v5m-6-7v4q6 4 12 0v-4" stroke="#ffd23f" stroke-width="2" fill="none"/></svg>
       </div>
-      <div><b>Studia Domi</b><span>Wrzuć dokument ze słówkami, a strona sama zrobi z niego fiszki i quiz do nauki.</span></div>
+      <div><b>Studia Domi</b><span>Fiszki i quiz z dokumentu ze słówkami oraz ładne notatki z prezentacji z zajęć.</span></div>
       <div class="go">›</div>
     </a>
     <a class="g" href="zgadnij/">
@@ -122,7 +122,7 @@
 <script>
 {
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();
-const KW={'studia-domi/':'studia domi fiszki slowka slowek nauka jezyki angielski niemiecki dokument quiz tlumaczenie','zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','zoo/':'zoo minigry zwierzeta szopy szop pupki dlon klaps alpaka pluje plucie zwiedzajacy losie los samochod auto droga jazda pasy','robociki/':'robociki roboty robot bomby bomb it bomberman wybuchy multiplayer internet znajomi pokoj','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las','rybki/':'fish restaurant ryby rybki rybka podwodna morze ocean rekin syrena posejdon rafa koralowa restauracja wodorosty'};
+const KW={'studia-domi/':'studia domi notatki prezentacja wyklad slajdy powerpoint fiszki slowka slowek nauka jezyki angielski niemiecki dokument quiz tlumaczenie','zgadnij/':'kto to postac postacie aktorzy dwie osoby pytania guess who','farma/':'farma farmer wies uprawy zwierzeta pole rosliny','parking/':'autobus autobusy auta samochody parking pasazerowie logiczna','bingo/':'bingo plansza hasla skreslanie impreza','slowko/':'slowko slowa wordle litery zgadywanie slowo dnia literki','zoo/':'zoo minigry zwierzeta szopy szop pupki dlon klaps alpaka pluje plucie zwiedzajacy losie los samochod auto droga jazda pasy','robociki/':'robociki roboty robot bomby bomb it bomberman wybuchy multiplayer internet znajomi pokoj','chomiki/':'chomiki chomik restauracja hamster restaurant kelner jedzenie stoliki las','rybki/':'fish restaurant ryby rybki rybka podwodna morze ocean rekin syrena posejdon rafa koralowa restauracja wodorosty'};
 const cards=[...document.querySelectorAll('a.g')].map(a=>({a,t:norm(a.textContent+' '+(KW[a.getAttribute('href')]||''))}));
 const q=document.getElementById('q'),qx=document.getElementById('qx');
 const h=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return(x>>>0).toString(36)};

@@ -77,6 +77,44 @@
   .busy{display:flex;align-items:center;gap:10px;justify-content:center;padding:14px;font-weight:800;color:var(--acc)}
   .spin{width:22px;height:22px;border:4px solid var(--soft);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
+  .seg{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+  .seg button{border:0;background:var(--card);color:var(--mut);font:800 13.5px Nunito,system-ui,sans-serif;padding:6px 10px;cursor:pointer}
+  .seg button.on{background:var(--acc);color:#fff}
+  #ntHead{background:linear-gradient(135deg,#8a5ce6,#5a33b0);color:#fff;border-radius:22px;padding:18px 18px 16px;margin:8px 0 14px;box-shadow:0 6px 0 #3d2180}
+  #ntHead h1{text-align:left;font-size:30px;margin:0 0 4px;color:#fff}
+  #ntHead .meta{opacity:.85;font-weight:800;font-size:14px}
+  .toc{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px 16px;margin-bottom:14px}
+  .toc ol{margin:6px 0 0;padding-left:22px;columns:2;column-gap:20px}
+  .toc li{break-inside:avoid;font-size:14px;margin:2px 0}
+  .toc a{color:var(--acc);text-decoration:none;font-weight:800}
+  .sl{position:relative;background:var(--card);border:3px solid var(--line);border-left:8px solid var(--acc);border-radius:18px;padding:14px 16px 12px 18px;margin-bottom:14px;box-shadow:0 4px 0 var(--line);break-inside:avoid}
+  .sl .num{position:absolute;top:-10px;right:12px;background:var(--acc);color:#fff;font:600 13px Fredoka,system-ui,sans-serif;border-radius:999px;padding:2px 10px}
+  .sl h3{font:600 21px/1.25 Fredoka,system-ui,sans-serif;margin:0 0 8px;color:var(--acc2)}
+  @media (prefers-color-scheme:dark){.sl h3{color:#c7a8ff}}
+  .sl ul{margin:4px 0;padding-left:22px}
+  .sl ul ul{padding-left:20px;font-size:.95em}
+  .sl li{margin:3px 0;line-height:1.45}
+  .sl li::marker{color:var(--acc)}
+  .sl b{background:linear-gradient(transparent 55%,#ffe58a 55%);color:inherit}
+  @media (prefers-color-scheme:dark){.sl b{background:linear-gradient(transparent 55%,#6a5a1a 55%)}}
+  .trl{display:block;font-size:.9em;color:var(--ok);font-style:italic;margin-top:1px}
+  .tw{overflow:auto;margin:8px 0}
+  .sl table{border-collapse:collapse;width:100%;font-size:14px}
+  .sl th,.sl td{border:1.5px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+  .sl th{background:var(--soft)}
+  .sn{background:var(--soft);border-radius:12px;padding:6px 10px;margin-top:8px;font-size:14px}
+  .sn summary{cursor:pointer;font-weight:800;color:var(--mut)}
+  .sn p{margin:4px 0}
+  .defs{border-left-color:#f2b51e}
+  .defs dt{font-weight:800;margin-top:8px}
+  .defs dd{margin:0 0 0 14px;color:var(--mut)}
+  @media print{
+    body{background:#fff;color:#000}
+    .top,#vHome,#vEdit,#vStudy,#vQuiz,.ntBar,.toast{display:none!important}
+    #ntHead{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .sl{box-shadow:none;border-color:#ccc;border-left-color:#7b4fd6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .wrap{max-width:none;padding:0}
+  }
   #kontoSlot{min-height:30px}
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:12px;font-weight:800;z-index:50;max-width:92%;text-align:center}
 </style>
@@ -99,6 +137,16 @@
       <p class="note" style="text-align:center">…albo wklej tekst:</p>
       <textarea id="paste" placeholder="np.&#10;apple – jabłko&#10;to borrow – pożyczać&#10;die Katze = kot"></textarea>
       <div class="row c" style="margin-top:8px"><button class="btn" id="bPaste">Zrób fiszki ✨</button><button class="btn ghost" id="bSample">Pokaż przykład</button></div>
+    </div>
+    <div class="panel">
+      <h2>📝 Notatki z prezentacji</h2>
+      <div class="drop" id="pdrop" tabindex="0" style="padding:16px 14px">
+        <b>📊 Wrzuć prezentację</b>
+        <small>PowerPoint (.pptx), OpenOffice (.odp) albo PDF ze slajdami – zrobię z niej ładne notatki</small>
+      </div>
+      <input type="file" id="pfile" class="hide" accept=".pptx,.odp,.pdf,.ppt">
+      <div id="nbusy" class="busy hide"><div class="spin"></div><span id="nbusyT">Czytam prezentację…</span></div>
+      <div id="notesL" style="margin-top:8px"></div>
     </div>
     <div class="panel" id="decksP">
       <h2>Moje zestawy</h2>
@@ -151,6 +199,14 @@
     <div id="stDone" class="panel hide" style="text-align:center"></div>
   </section>
 
+  <!-- ===== notatki ===== -->
+  <section id="vNotes" class="hide">
+    <div class="row ntBar" style="justify-content:space-between"><button class="btn ghost sm" id="ntBack">‹ Wróć</button><button class="btn ghost sm" id="ntPrint">🖨 Drukuj / PDF</button></div>
+    <div id="ntHead"><h1 id="ntTitle"></h1><div class="meta" id="ntMeta"></div></div>
+    <div class="row ntBar" style="margin-bottom:12px"><button class="btn sm" id="ntTr">🌐 Przetłumacz na polski</button><span class="seg hide" id="ntViews"><button data-v="org">Oryginał</button><button data-v="both">Oba</button><button data-v="pl">Polski</button></span><button class="btn ghost sm" id="ntFl">📇 Fiszki z pojęć</button></div>
+    <div id="ntBody"></div>
+  </section>
+
   <!-- ===== quiz ===== -->
   <section id="vQuiz" class="hide">
     <div class="row" style="justify-content:space-between"><h2 id="qzT" style="margin:0"></h2><button class="btn ghost sm" id="qzBack">‹ Zestawy</button></div>
@@ -178,11 +234,11 @@ function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d &&
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Brak miejsca w pamięci przeglądarki'); } }
 window.KONTO_GRA = { id:'studia-domi',
   get(){ return S; },
-  set(d){ if (d && Array.isArray(d.decks)){ S = d; save(); renderHome(); } },
-  isEmpty(d){ return !d || !d.decks || !d.decks.length; },
-  summary(d){ const n = (d.decks||[]).length, m = (d.decks||[]).reduce((a,k) => a + k.cards.length, 0); return n + ' zestaw(ów), ' + m + ' fiszek'; } };
+  set(d){ if (d && Array.isArray(d.decks)){ S = d; if (!S.notes) S.notes = []; save(); renderHome(); renderNotesList(); } },
+  isEmpty(d){ return !d || ((!d.decks || !d.decks.length) && (!d.notes || !d.notes.length)); },
+  summary(d){ const n = (d.decks||[]).length, m = (d.decks||[]).reduce((a,k) => a + k.cards.length, 0); return n + ' zestaw(ów), ' + m + ' fiszek, ' + (d.notes || []).length + ' notatek'; } };
 function toast(t){ const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
-function show(v){ ['vHome','vEdit','vStudy','vQuiz'].forEach(k => $(k).classList.toggle('hide', k !== v)); scrollTo(0,0); }
+function show(v){ ['vHome','vEdit','vStudy','vQuiz','vNotes'].forEach(k => $(k).classList.toggle('hide', k !== v)); scrollTo(0,0); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -347,12 +403,12 @@ function candidates(text, lang){
 /* =================== automatyczne tłumaczenie =================== */
 async function gtx(list, from, to, onProg){
   const out = [], sl = from === 'other' || from === 'auto' ? 'auto' : from;
-  for (let i = 0; i < list.length; i += 25){
-    const chunk = list.slice(i, i + 25).map(x => x.replace(/\n/g, ' '));
-    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + sl + '&tl=' + to + '&dt=t&q=' + encodeURIComponent(chunk.join('\n')));
-    if (!r.ok) throw new Error('gtx ' + r.status);
-    const j = await r.json(), parts = (j[0] || []).map(x => x[0] || '').join('').split('\n').map(x => x.trim());
-    if (parts.length !== chunk.length) throw new Error('gtx count');
+  const call = async q => { const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + sl + '&tl=' + to + '&dt=t&q=' + encodeURIComponent(q)); if (!r.ok) throw new Error('gtx ' + r.status); const j = await r.json(); return (j[0] || []).map(x => x[0] || '').join(''); };
+  let i = 0;
+  while (i < list.length){
+    const chunk = []; let len = 0; while (i < list.length && chunk.length < 25 && (len + list[i].length < 1400 || !chunk.length)){ const x = list[i++].replace(/\n/g, ' '); chunk.push(x); len += x.length + 1; }
+    let parts = (await call(chunk.join('\n'))).split('\n').map(x => x.trim());
+    if (parts.length !== chunk.length){ parts = []; for (const x of chunk) parts.push((await call(x)).trim()); }
     out.push(...parts); onProg && onProg(out.length, list.length);
   }
   return out;
@@ -584,7 +640,175 @@ function qDone(){
   $('qAgain').onclick = () => startQuiz(QZ.d); $('qStudy').onclick = () => startStudy(QZ.d); $('qHome').onclick = () => { renderHome(); show('vHome'); };
 }
 
-window.__sd = { extract, fromLines, readFile, guessLang, get S(){ return S; }, get ED(){ return ED; } };
+/* =================== notatki z prezentacji =================== */
+if (!S.notes) S.notes = [];
+const BUL = /^\s*([•▪●○◦■□➢➤►▸‣⁃✓✔✗☐–—-]|\d{1,2}[.)]|[a-z][.)])\s+/i;
+function cleanItem(s){ return String(s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim(); }
+// --- PPTX ---
+async function pptxNotes(buf){
+  const f = await unzip(buf, n => /^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/slide\d+\.xml|slides\/_rels\/slide\d+\.xml\.rels|notesSlides\/notesSlide\d+\.xml)$/.test(n));
+  let order = [];
+  try {
+    const rels = {}; for (const r of xml(f['ppt/_rels/presentation.xml.rels']).getElementsByTagName('Relationship')) rels[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\/?ppt\//, '');
+    for (const s of xml(f['ppt/presentation.xml']).getElementsByTagName('p:sldId')){ const t = rels[s.getAttribute('r:id')]; if (t) order.push('ppt/' + t); }
+  } catch(e){}
+  if (!order.length) order = Object.keys(f).filter(n => /slides\/slide\d+\.xml$/.test(n)).sort((a, b) => +a.match(/(\d+)\.xml/)[1] - +b.match(/(\d+)\.xml/)[1]);
+  const para = p => { let s = '', bold = false; const lvl = +((p.getElementsByTagName('a:pPr')[0] || {getAttribute:() => 0}).getAttribute('lvl') || 0);
+    for (const c of walk(p)){ if (c.localName === 'r'){ const t = c.getElementsByTagName('a:t')[0]?.textContent || '', rp = c.getElementsByTagName('a:rPr')[0], b = rp && (rp.getAttribute('b') === '1' || rp.getAttribute('b') === 'true') && t.trim().length > 1;
+        if (b && !bold){ s += '**'; bold = true; } if (!b && bold && t.trim()){ s = s.replace(/\s*$/, '') + '** '; bold = false; s += t.replace(/^\s+/, ''); continue; } s += t; }
+      else if (c.localName === 'br') s += ' '; }
+    if (bold) s = s.replace(/\s*$/, '') + '**'; s = s.replace(/\*\*\s*\*\*/g, ' ').replace(/\*\*(\s*)\*\*/g, '$1');
+    return {l:Math.min(3, lvl), s:cleanItem(s)}; };
+  return order.filter(n => f[n]).map(n => {
+    const d = xml(f[n]), sl = {t:'', items:[], tbls:[], n:''};
+    for (const sp of d.getElementsByTagName('p:sp')){
+      const ph = sp.getElementsByTagName('p:ph')[0], type = ph ? (ph.getAttribute('type') || 'body') : 'free';
+      if (['sldNum','dt','ftr','hdr'].includes(type)) continue;
+      const ps = [...sp.getElementsByTagName('a:p')].map(para).filter(p => p.s.replace(/\*/g, '').trim());
+      if (!ps.length) continue;
+      if ((type === 'title' || type === 'ctrTitle') && !sl.t){ sl.t = ps.map(p => p.s.replace(/\*\*/g, '')).join(' '); continue; }
+      ps.forEach(p => sl.items.push(p));
+    }
+    for (const tb of d.getElementsByTagName('a:tbl')){ const rows = []; for (const tr of tb.getElementsByTagName('a:tr')){ rows.push([...tr.getElementsByTagName('a:tc')].map(tc => cleanItem([...tc.getElementsByTagName('a:t')].map(t => t.textContent).join(' ')))); } if (rows.length) sl.tbls.push(rows); }
+    // notatki prowadzącego
+    const rel = f[n.replace('slides/', 'slides/_rels/') + '.rels'];
+    if (rel){ const m = rel.match(/Target="\.\.\/notesSlides\/(notesSlide\d+\.xml)"/); const nx = m && f['ppt/notesSlides/' + m[1]];
+      if (nx){ const nd = xml(nx); for (const sp of nd.getElementsByTagName('p:sp')){ const ph = sp.getElementsByTagName('p:ph')[0]; if (ph && ph.getAttribute('type') === 'body') sl.n = [...sp.getElementsByTagName('a:p')].map(p => cleanItem([...p.getElementsByTagName('a:t')].map(t => t.textContent).join(''))).filter(Boolean).join('\n'); } } }
+    return sl;
+  });
+}
+// --- ODP ---
+async function odpNotes(buf){
+  const f = await unzip(buf, n => n === 'content.xml'); const d = xml(f['content.xml']); const out = [];
+  const txt = el => { let s = ''; el.childNodes.forEach(c => { if (c.nodeType === 3) s += c.nodeValue; else if (c.localName === 's' || c.localName === 'tab' || c.localName === 'line-break') s += ' '; else if (c.localName !== 'list') s += txt(c); }); return s; };
+  for (const pg of d.getElementsByTagName('draw:page')){
+    const sl = {t:'', items:[], tbls:[], n:''};
+    for (const fr of walk(pg)){
+      if (fr.localName === 'notes'){ sl.n = [...fr.getElementsByTagName('text:p')].map(p => cleanItem(txt(p))).filter(Boolean).join('\n'); continue; }
+      const cls = fr.getAttribute('presentation:class') || '';
+      const add = (el, lvl) => { for (const c of walk(el)){ if (c.localName === 'list') add(c, lvl + 1); else if (c.localName === 'list-item') add(c, lvl); else if (c.localName === 'p' || c.localName === 'h'){ const s = cleanItem(txt(c)); if (s) sl.items.push({l:Math.max(0, Math.min(3, lvl)), s}); } else add(c, lvl); } };
+      if (cls === 'title' && !sl.t){ sl.t = cleanItem(txt(fr)); continue; }
+      add(fr, -1);
+    }
+    out.push(sl);
+  }
+  return out;
+}
+// --- PDF (strona = slajd) ---
+async function pdfNotes(buf){
+  await loadScript(PDFJS); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const doc = await lib.getDocument({data:new Uint8Array(buf)}).promise, out = [];
+  for (let i = 1; i <= doc.numPages; i++){
+    busy('Czytam slajd ' + i + ' z ' + doc.numPages + '…');
+    const pg = await doc.getPage(i), vp = pg.getViewport({scale:1}), tc = await pg.getTextContent(), its = [];
+    tc.items.forEach(it => { if (!it.str || !it.str.trim()) return; its.push({x:it.transform[4], x1:it.transform[4] + it.width, y:vp.height - it.transform[5], h:Math.abs(it.transform[3]) || 10, s:it.str}); });
+    its.sort((a, b) => a.y - b.y || a.x - b.x);
+    const lines = []; for (const it of its){ const L = lines.find(l => Math.abs(l.y - it.y) < Math.max(2.5, it.h*.4)); if (L){ L.p.push(it); L.h = Math.max(L.h, it.h); } else lines.push({y:it.y, h:it.h, p:[it]}); }
+    lines.forEach(l => { l.p.sort((a, b) => a.x - b.x); l.x = l.p[0].x; let s = '', prev = null; l.p.forEach(q => { if (prev && q.x - prev.x1 > q.h*.15 && !/\s$/.test(s)) s += ' '; s += q.s; prev = q; }); l.s = cleanItem(s); });
+    lines.sort((a, b) => a.y - b.y);
+    const sl = {t:'', items:[], tbls:[], n:''}; if (!lines.length){ out.push(sl); continue; }
+    const hs = lines.map(l => l.h).sort((a, b) => a - b), med = hs[Math.floor(hs.length/2)], maxH = hs[hs.length - 1];
+    let k = 0; if (maxH >= med*1.25){ const ti = lines.findIndex(l => l.h >= maxH*.92); if (ti >= 0 && ti < 3){ const tl = [lines[ti]]; while (lines[ti + tl.length] && lines[ti + tl.length].h >= maxH*.92) tl.push(lines[ti + tl.length]); sl.t = tl.map(l => l.s).join(' '); lines.splice(ti, tl.length); } }
+    else if (lines[0].s.length < 90 && lines.length > 1){ sl.t = lines.shift().s; }
+    const minX = Math.min(...lines.map(l => l.x)), unit = vp.width*.035;
+    lines.forEach(l => { const bul = BUL.test(l.s), s = l.s.replace(BUL, ''), lvl = Math.min(3, Math.round((l.x - minX)/unit)); const last = sl.items[sl.items.length - 1];
+      if (last && !bul && /^[\p{Ll}(]/u.test(s) && !/[.:!?]$/.test(last.s) && lvl >= last.l) last.s += ' ' + s; else sl.items.push({l:bul ? lvl : Math.max(0, lvl - 1), s}); });
+    out.push(sl);
+  }
+  return out;
+}
+// --- porządki: stopki, numery stron, pojęcia ---
+function tidy(slides){
+  const cnt = new Map(); slides.forEach(sl => new Set(sl.items.map(i => i.s)).forEach(s => cnt.set(s, (cnt.get(s) || 0) + 1)));
+  const rep = new Set([...cnt].filter(([s, n]) => slides.length >= 4 && n >= Math.max(3, slides.length*.4)).map(([s]) => s));
+  slides.forEach((sl, i) => { sl.items = sl.items.filter(it => !rep.has(it.s) && !/^\d{1,3}$/.test(it.s.trim()) && !/^(slajd|slide)\s*\d+$/i.test(it.s)); if (!sl.t){ const f = sl.items[0]; if (f && f.s.length < 70 && sl.items.length > 1){ sl.t = f.s.replace(/\*\*/g, ''); sl.items.shift(); } } });
+  return slides.filter(sl => sl.t || sl.items.length || sl.tbls.length || sl.n);
+}
+function terms(slides){
+  const out = [], seen = new Set();
+  slides.forEach((sl, si) => { if (si === 0 && sl.items.length <= 2) return; sl.items.forEach(it => { const s = it.s;
+    let m = s.match(/^\*\*([^*]{2,60})\*\*\s*[:–—-]?\s*(.{4,})$/) || s.replace(/\*\*/g, '').match(/^([^:–—]{2,50}?)\s*(?::|\s[–—-]\s)\s*(.{4,})$/);
+    if (m && m[1].split(' ').length <= 6){ const k = m[1].toLowerCase().trim(); if (!seen.has(k)){ seen.add(k); out.push({a:m[1].trim(), b:m[2].replace(/\*\*/g, '').trim()}); } } }); });
+  return out;
+}
+async function makeNotes(f){
+  const ext = (f.name.split('.').pop() || '').toLowerCase(), buf = await f.arrayBuffer();
+  let slides;
+  if (ext === 'pptx') slides = await pptxNotes(buf);
+  else if (ext === 'odp') slides = await odpNotes(buf);
+  else if (ext === 'pdf') slides = await pdfNotes(buf);
+  else if (ext === 'ppt') throw new Error('To stary format PowerPointa (.ppt). Zapisz prezentację jako .pptx albo PDF i wrzuć jeszcze raz.');
+  else throw new Error('Wrzuć prezentację .pptx, .odp albo PDF.');
+  slides = tidy(slides);
+  if (!slides.length) throw new Error('W tej prezentacji nie znalazłam tekstu 😕');
+  const all = slides.map(s => s.t + ' ' + s.items.map(i => i.s).join(' ')).join(' ');
+  const nt = {id:Date.now().toString(36), name:f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '), created:Date.now(), lang:guessLang([all.replace(/\*\*/g, '')]), slides, tr:{}, view:'org'};
+  S.notes.unshift(nt); save(); renderNotesList(); openNotes(nt);
+}
+// --- widok ---
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+let NT = null;
+function trOf(s){ return NT.tr[s.replace(/\*\*/g, '')]; }
+function line(s, cls){ const t = trOf(s), v = NT.view;
+  if (v === 'pl' && t) return '<span class="' + (cls || '') + '">' + esc(t) + '</span>';
+  return '<span class="' + (cls || '') + '">' + md(s) + '</span>' + (v === 'both' && t ? '<span class="trl">' + esc(t) + '</span>' : ''); }
+function renderNotes(){
+  const nt = NT, sl = nt.slides, defs = terms(sl), n = sl.length;
+  $('ntTitle').textContent = nt.name;
+  $('ntMeta').textContent = n + ' slajdów · ' + new Date(nt.created).toLocaleDateString('pl-PL') + (nt.lang !== 'pl' ? ' · ' + (LANGS[nt.lang] || '') : '');
+  $('ntTr').classList.toggle('hide', nt.lang === 'pl');
+  $('ntViews').classList.toggle('hide', !Object.keys(nt.tr).length);
+  $('ntViews').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === nt.view));
+  $('ntFl').classList.toggle('hide', !defs.length);
+  let h = '<nav class="toc"><b>Spis treści</b><ol>' + sl.map((s, i) => '<li><a href="#sl' + i + '">' + esc(trOf(s.t || '') && nt.view === 'pl' ? trOf(s.t) : (s.t || 'Slajd ' + (i + 1))) + '</a></li>').join('') + '</ol></nav>';
+  sl.forEach((s, i) => {
+    h += '<article class="sl" id="sl' + i + '"><div class="num">' + (i + 1) + '</div><h3>' + (s.t ? line(s.t) : 'Slajd ' + (i + 1)) + '</h3>';
+    if (s.items.length){ let lvl = -1; s.items.forEach(it => { while (lvl < it.l){ h += '<ul>'; lvl++; } while (lvl > it.l){ h += '</ul>'; lvl--; } h += '<li>' + line(it.s) + '</li>'; }); while (lvl >= 0){ h += '</ul>'; lvl--; } }
+    s.tbls.forEach(t => { h += '<div class="tw"><table>' + t.map((r, k) => '<tr>' + r.map(c => (k ? '<td>' : '<th>') + line(c) + (k ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table></div>'; });
+    if (s.n) h += '<details class="sn"><summary>🗣 Notatki prowadzącego</summary>' + s.n.split('\n').map(p => '<p>' + line(p) + '</p>').join('') + '</details>';
+    h += '</article>';
+  });
+  if (defs.length) h += '<article class="sl defs"><h3>📌 Najważniejsze pojęcia</h3><dl>' + defs.map(d => '<dt>' + line(d.a) + '</dt><dd>' + line(d.b) + '</dd>').join('') + '</dl></article>';
+  $('ntBody').innerHTML = h;
+}
+function openNotes(nt){ NT = nt; renderNotes(); show('vNotes'); }
+function renderNotesList(){
+  const el = $('notesL');
+  if (!S.notes.length){ el.innerHTML = '<p class="note">Wrzuć prezentację z zajęć (.pptx, .odp albo PDF), a zrobię z niej uporządkowane notatki.</p>'; return; }
+  el.innerHTML = S.notes.map(n => '<div class="deck" data-nid="' + n.id + '"><div style="flex:1;min-width:0"><div class="nm">📝 ' + esc(n.name) + '</div><div class="meta">' + n.slides.length + ' slajdów · ' + new Date(n.created).toLocaleDateString('pl-PL') + '</div></div><div class="acts"><button class="btn sm" data-na="open">Otwórz</button><button class="btn ghost sm" data-na="del" aria-label="Usuń">🗑</button></div></div>').join('');
+}
+$('notesL').addEventListener('click', e => { const b = e.target.closest('[data-na]'); if (!b) return; const n = S.notes.find(x => x.id === b.closest('.deck').dataset.nid); if (!n) return;
+  if (b.dataset.na === 'open') openNotes(n);
+  if (b.dataset.na === 'del' && confirm('Usunąć notatki „' + n.name + '”?')){ S.notes = S.notes.filter(x => x !== n); save(); renderNotesList(); } });
+async function handlePres(f){
+  if (!f) return; $('nbusy').classList.remove('hide');
+  const old = busy; busy = t => { $('nbusyT').textContent = t || 'Czytam prezentację…'; };
+  try { busy('Czytam prezentację…'); await makeNotes(f); } catch(e){ console.error(e); toast(e.message || 'Nie udało się odczytać prezentacji'); }
+  busy = old; $('nbusy').classList.add('hide'); $('pfile').value = '';
+}
+const pdrop = $('pdrop');
+pdrop.onclick = () => $('pfile').click();
+pdrop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') $('pfile').click(); };
+$('pfile').onchange = e => handlePres(e.target.files[0]);
+['dragenter','dragover'].forEach(ev => pdrop.addEventListener(ev, e => { e.preventDefault(); pdrop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => pdrop.addEventListener(ev, e => { e.preventDefault(); pdrop.classList.remove('over'); }));
+pdrop.addEventListener('drop', e => handlePres(e.dataTransfer.files[0]));
+$('ntBack').onclick = () => { renderNotesList(); show('vHome'); };
+$('ntPrint').onclick = () => { document.querySelectorAll('#ntBody details').forEach(d => d.open = true); print(); };
+$('ntViews').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; NT.view = b.dataset.v; save(); renderNotes(); });
+$('ntTr').onclick = async () => {
+  const set = new Set(); NT.slides.forEach(s => { [s.t, ...s.items.map(i => i.s), ...(s.n ? s.n.split('\n') : []), ...s.tbls.flat(2)].forEach(x => { x = (x || '').replace(/\*\*/g, '').trim(); if (x && !NT.tr[x] && /\p{L}/u.test(x)) set.add(x); }); });
+  terms(NT.slides).forEach(d => [d.a, d.b].forEach(x => { if (!NT.tr[x]) set.add(x); }));
+  const list = [...set]; if (!list.length){ NT.view = 'both'; renderNotes(); return; }
+  const b = $('ntTr'); b.disabled = true;
+  try { const res = await gtx(list, NT.lang, 'pl', (d, n) => { b.textContent = '🌐 Tłumaczę… ' + Math.round(d/n*100) + '%'; }); list.forEach((x, i) => { if (res[i]) NT.tr[x] = res[i]; }); NT.view = 'both'; save(); renderNotes(); toast('Gotowe! Tłumaczenie jest automatyczne'); }
+  catch(e){ console.error(e); toast('Tłumacz teraz nie odpowiada – spróbuj za chwilę'); }
+  b.disabled = false; b.textContent = '🌐 Przetłumacz na polski';
+};
+$('ntFl').onclick = () => { const d = terms(NT.slides); fromLines(d.map(x => x.a + ' – ' + x.b), 'Pojęcia: ' + NT.name); };
+renderNotesList();
+
+window.__sd = { extract, fromLines, readFile, guessLang, get S(){ return S; }, get ED(){ return ED; }, makeNotes, get NT(){ return NT; } };
 renderHome();
 })();
 </script>
