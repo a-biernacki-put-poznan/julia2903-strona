@@ -21,6 +21,8 @@ body{background:#1b1530;color:#fff;font:800 15px/1.35 Nunito,"Trebuchet MS",syst
 #pad .dg{background:linear-gradient(#6a5acd,#4a3aa8);box-shadow:0 4px 0 #2e2270}
 #pad .pu{background:linear-gradient(#ff7a5a,#d9432b);box-shadow:0 4px 0 #8a2418}
 #pad .bl{background:linear-gradient(#4fb0ff,#2a78d0);box-shadow:0 4px 0 #1a4a8a}
+#pad button.hint{animation:hint .45s ease-in-out infinite alternate;outline:4px solid #5fe08a;outline-offset:-2px}
+@keyframes hint{to{filter:brightness(1.35);transform:scale(1.05)}}
 #pad button.on{transform:translateY(3px);box-shadow:none;filter:brightness(1.2)}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,6,25,.6);z-index:20;padding:14px}
 .ov[hidden]{display:none}
@@ -68,7 +70,7 @@ let state = 'menu', lvl = 1, T = 0, lt = performance.now();
 let P, K, fxs, shake, flash, introT;
 function cfg(){ const k = Math.pow(.9, lvl - 1); return { tele:Math.max(.36, .78*k), kickTele:Math.max(.7, 1.15*k), idle:[Math.max(.35, .9*k), Math.max(.8, 1.7*k)], kickP:Math.min(.3, .12 + lvl*.03), combo:lvl >= 3 ? Math.min(.55, .15*(lvl - 2)) : 0, guard:Math.min(.72, .42 + lvl*.04), maxHp:150 + (lvl - 1)*25, dmg:1 + (lvl - 1)*.08 }; }
 function reset(){
-  P = {hp:100, st:100, dodge:0, dodgeT:0, dodgeCd:0, block:false, punch:null, punchCd:0, hitT:0};
+  P = {hp:100, st:100, dodge:0, dodgeT:0, dodgeCd:0, dodgeHold:false, dodgeHeld:0, dA:0, dDir:0, block:false, punch:null, punchCd:0, hitT:0};
   K = {hp:cfg().maxHp, max:cfg().maxHp, st:'idle', t:0, dur:1.2, atk:null, queue:[], open:0, hurt:0, guard:0, bob:0, mood:'', kickN:0};
   fxs = []; shake = 0; flash = 0; introT = 2.2;
 }
@@ -88,7 +90,7 @@ function impact(){
   const a = K.atk, c = cfg();
   // L = cios z lewej strony ekranu (uskocz w prawo), R = z prawej (uskocz w lewo), S = prosty (uskocz w dowolną stronę)
   const dodged = P.dodgeT > 0 && (a === 'S' || (a === 'L' && P.dodge > 0) || (a === 'R' && P.dodge < 0));
-  if (dodged){ say('UNIK!', '#7fe0ff'); K.open = .85; sfx('woosh'); return 'miss'; }
+  if (dodged){ say('UNIK! Teraz kontra! 👊', '#7fe0ff'); K.open = 1.1; sfx('woosh'); return 'miss'; }
   if (P.block){ hurtP(3*c.dmg); say('Blok', '#9fd0ff'); sfx('block'); return 'block'; }
   hurtP(12*c.dmg); say('Auć!', '#ff8a7a'); sfx('hit'); return 'hit';
 }
@@ -110,7 +112,11 @@ function update(dt){
   // gracz
   P.st = Math.min(100, P.st + dt*28);
   P.dodgeCd = Math.max(0, P.dodgeCd - dt); P.punchCd = Math.max(0, P.punchCd - dt); P.hitT = Math.max(0, P.hitT - dt);
-  if (P.dodgeT > 0){ P.dodgeT -= dt; if (P.dodgeT <= 0) P.dodge = 0; }
+  if (P.dodgeT > 0){
+    if (P.dodgeHold){ P.dodgeHeld += dt; if (P.dodgeHeld < 1.8) P.dodgeT = Math.max(P.dodgeT, .3); }
+    P.dodgeT -= dt; if (P.dodgeT <= 0){ P.dodge = 0; P.dodgeHold = false; P.dodgeCd = .12; } }
+  P.dA += ((P.dodgeT > 0 ? 1 : 0) - P.dA)*Math.min(1, dt*(P.dodgeT > 0 ? 16 : 9)); if (P.dodgeT > 0) P.dDir = P.dodge;
+  hintPad();
   if (P.punch){ P.punch.t += dt; if (!P.punch.done && P.punch.t > .1){ P.punch.done = true; landPunch(P.punch.side); } if (P.punch.t > .26) P.punch = null; }
   // kangur
   K.t += dt; K.hurt = Math.max(0, K.hurt - dt*2.5); K.open = Math.max(0, K.open - dt); K.guard = Math.max(0, K.guard - dt);
@@ -125,6 +131,7 @@ function update(dt){
 }
 function punch(side){
   if (state !== 'fight' || introT > 0 || P.punch || P.punchCd > 0 || P.block) return;
+  if (P.dodgeT > 0){ P.dodgeT = 0; P.dodge = 0; P.dodgeHold = false; }
   if (P.st < 15){ say('Brak sił…', '#c8c0e0'); return; }
   P.st -= 15; P.punch = {side, t:0}; P.punchCd = .3; sfx('woosh');
 }
@@ -141,7 +148,14 @@ function landPunch(side){
   if (K.st === 'idle' && Math.random() < .5) K.t = Math.min(K.t, K.dur - .15);
   if (K.hp <= 0) endFight(true);
 }
-function dodge(d){ if (state !== 'fight' || introT > 0 || P.dodgeCd > 0) return; P.dodge = d; P.dodgeT = .42; P.dodgeCd = .62; sfx('swish'); }
+const DODGE = .8;   // unik po krótkim dotknięciu; przytrzymanie = dłuższy unik
+function dodge(d, hold){ if (state !== 'fight' || introT > 0) return; if (P.dodgeCd > 0 && P.dodge !== -d) return;
+  if (P.dodge !== d || P.dodgeT <= 0) sfx('swish'); P.dodge = d; P.dodgeT = DODGE; P.dodgeHold = !!hold; P.dodgeHeld = 0; }
+function undodge(){ if (P.dodgeHold){ P.dodgeHold = false; P.dodgeT = Math.min(P.dodgeT, .22); } }
+let lastHint = '';
+function hintPad(){ let h = '';
+  if (state === 'fight' && introT <= 0){ if (K.st === 'rise' || K.st === 'kick') h = 'bl'; else if (K.st === 'wind') h = K.atk === 'L' ? 'dr' : K.atk === 'R' ? 'dl' : 'dl dr bl'; else if (K.open > 0 || K.st === 'tired') h = 'pl pr'; }
+  if (h === lastHint) return; lastHint = h; document.querySelectorAll('#pad button').forEach(b => b.classList.toggle('hint', h.split(' ').includes(b.dataset.k))); }
 function setBlock(b){ if (state !== 'fight') { P.block = false; return; } P.block = b; }
 function say(s, c){ fxs.push({k:'txt', s, c, t:0, life:1}); }
 
@@ -233,13 +247,13 @@ function rooPose(){
   return p;
 }
 function drawPlayer(c){
-  const dx = -P.dodge*ease(P.dodgeT/.42 > .5 ? (1 - P.dodgeT/.42)*2 : 1)*0;
+  const dx = P.dDir*P.dA*70;
   for (const sd of [-1, 1]){
     let x = CXK + sd*130, y = H - 70, s = 1.25, rot = sd*.25;
     if (P.block){ x = CXK + sd*48; y = H - 230; s = 1.6; rot = sd*.1; }
     if (P.punch && P.punch.side === sd){ const u = P.punch.t < .1 ? ease(P.punch.t/.1) : 1 - ease((P.punch.t - .1)/.16); x = lerp(x, CXK + sd*30, u); y = lerp(y, FEET - 330, u); s = lerp(s, .7, u); }
     if (P.st < 15 && !P.block && !P.punch) y += 30;
-    c.save(); c.translate(x + dx, y); c.rotate(rot); c.scale(s, s);
+    c.save(); c.translate(x + dx, y + P.dA*20); c.rotate(rot + P.dDir*P.dA*.3); c.scale(s, s);
     ell(c, 0, 0, 52, 48, '#2a78d0', '#123a6a', 4); ell(c, sd*34, -4, 16, 24, '#2a78d0', '#123a6a', 3); ell(c, -14, -20, 18, 11, 'rgba(255,255,255,.35)');
     c.fillStyle = '#fff'; c.fillRect(-34, 34, 68, 22); c.fillStyle = '#123a6a'; c.font = 'bold 13px Nunito,sans-serif'; c.textAlign = 'center'; c.fillText('ZOO', 0, 50);
     c.restore();
@@ -254,11 +268,11 @@ function bar(c, x, y, w, h, v, col, label, right){
 function draw(){
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const sh = shake > 0 ? (Math.random() - .5)*20*shake : 0;
-  const camX = P.dodgeT > 0 ? -P.dodge*130*Math.sin(Math.PI*(1 - P.dodgeT/.42)) : 0;
-  cx.save(); cx.translate(sh + camX*.35, sh*.6);
+  const camX = -P.dDir*170*P.dA;
+  cx.save(); cx.translate(sh + camX*.35, sh*.6); cx.translate(W/2, H/2); cx.rotate(P.dDir*P.dA*.05); cx.translate(-W/2, -H/2);
   drawRing(cx);
   cx.restore();
-  cx.save(); cx.translate(sh + camX, sh*.6);
+  cx.save(); cx.translate(sh + camX, sh*.6); cx.translate(W/2, H/2); cx.rotate(P.dDir*P.dA*.05); cx.translate(-W/2, -H/2);
   if (state !== 'menu') drawRoo(cx, CXK, FEET, rooPose());
   cx.restore();
   // ostrzeżenie o ataku
@@ -268,6 +282,8 @@ function draw(){
     else { const side = K.atk === 'L' ? 0 : K.atk === 'R' ? 1 : -1; const g = cx.createLinearGradient(side === 1 ? W : 0, 0, side === 1 ? W - 140 : 140, 0); g.addColorStop(0, 'rgba(255,60,40,' + (.45*a) + ')'); g.addColorStop(1, 'rgba(255,60,40,0)'); cx.fillStyle = g; if (side >= 0) cx.fillRect(side ? W - 140 : 0, 0, 140, H); else { cx.fillStyle = 'rgba(255,60,40,' + (.1*a) + ')'; cx.fillRect(0, 0, W, H); } }
     const msg = K.st === 'rise' ? '⚠ KANGUR NA OGONIE – BLOKUJ! 🛡' : K.atk === 'L' ? '👊 z lewej → uskocz w PRAWO' : K.atk === 'R' ? 'uskocz w LEWO ← z prawej 👊' : '👊 prosty – uskocz albo blokuj';
     cx.font = 'bold 25px Nunito,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#2a0a0a'; cx.fillStyle = K.st === 'rise' ? '#ffd23f' : '#fff'; cx.strokeText(msg, W/2, 128); cx.fillText(msg, W/2, 128);
+    const arrow = (d) => { const x = W/2 + d*190, y = 470, b = Math.sin(T*14)*8*d; cx.save(); cx.translate(x + b, y); cx.scale(d, 1); cx.fillStyle = 'rgba(80,230,120,.9)'; cx.strokeStyle = '#0a3a1a'; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(-40, -22); cx.lineTo(6, -22); cx.lineTo(6, -48); cx.lineTo(56, 0); cx.lineTo(6, 48); cx.lineTo(6, 22); cx.lineTo(-40, 22); cx.closePath(); cx.stroke(); cx.fill(); cx.restore(); };
+    if (K.st === 'wind' && P.dodgeT <= 0){ if (K.atk !== 'R') arrow(1); if (K.atk !== 'L') arrow(-1); }
   }
   if (state !== 'menu') drawPlayer(cx);
   // efekty
@@ -287,10 +303,10 @@ function draw(){
 function loop(now){ const dt = Math.min(.05, (now - lt)/1000); lt = now; update(dt); draw(); requestAnimationFrame(loop); }
 
 /* ---------- sterowanie ---------- */
-const act = k => { unlockAudio(); if (k === 'dl') dodge(-1); if (k === 'dr') dodge(1); if (k === 'pl') punch(-1); if (k === 'pr') punch(1); if (k === 'bl') setBlock(true); };
+const act = k => { unlockAudio(); if (k === 'dl') dodge(-1, true); if (k === 'dr') dodge(1, true); if (k === 'pl') punch(-1); if (k === 'pr') punch(1); if (k === 'bl') setBlock(true); };
 document.querySelectorAll('#pad button').forEach(b => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); act(b.dataset.k); try { b.setPointerCapture(e.pointerId); } catch(_){} });
-  const up = () => { b.classList.remove('on'); if (b.dataset.k === 'bl') setBlock(false); };
+  const up = () => { b.classList.remove('on'); if (b.dataset.k === 'bl') setBlock(false); if (b.dataset.k === 'dl' || b.dataset.k === 'dr') undodge(); };
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
 });
 let sw = null;
@@ -299,7 +315,7 @@ cv.addEventListener('pointermove', e => { if (!sw || sw.used) return; const dx =
 cv.addEventListener('pointerup', () => { if (!sw) return; if (sw.used === 'b') setBlock(false); else if (!sw.used) punch(sw.rx < .5 ? -1 : 1); sw = null; });
 const KEYS = {ArrowLeft:'dl', a:'dl', A:'dl', ArrowRight:'dr', d:'dr', D:'dr', j:'pl', J:'pl', z:'pl', Z:'pl', k:'pr', K:'pr', x:'pr', X:'pr', ArrowDown:'bl', s:'bl', S:'bl', ' ':'bl'};
 addEventListener('keydown', e => { const k = KEYS[e.key]; if (!k || e.repeat) return; e.preventDefault(); act(k); });
-addEventListener('keyup', e => { if (KEYS[e.key] === 'bl') setBlock(false); });
+addEventListener('keyup', e => { if (KEYS[e.key] === 'bl') setBlock(false); if (KEYS[e.key] === 'dl' || KEYS[e.key] === 'dr') undodge(); });
 
 /* ---------- dźwięk ---------- */
 let ac = null;
@@ -331,7 +347,7 @@ function preview(el){ const c = document.createElement('canvas'); c.width = 400;
 function menu(){
   state = 'menu';
   showBox('<h1>🥊 Boks z kangurem</h1><div id="pv"></div><p>Kangury z zoo Julii trenują boks i szukają przeciwnika!</p>' +
-    '<p><b>Unikaj ciosów:</b> gdy kangur bierze zamach, czerwony brzeg ekranu pokazuje, skąd leci cios – uskocz w drugą stronę. Prosty cios możesz też zablokować.</p>' +
+    '<p><b>Unikaj ciosów:</b> gdy kangur bierze zamach, czerwony brzeg ekranu pokazuje, skąd leci cios, a <b>zielona strzałka</b> i świecący przycisk – gdzie uskoczyć. Przytrzymaj Unik, żeby dłużej zostać w uniku. Prosty cios możesz też zablokować.</p>' +
     '<p><b>Kangur na ogonie ⚠</b> wyskakuje i kopie obiema nogami – przed tym nie da się uciec, trzymaj <b>Blok 🛡</b>! Potem jest zmęczony – bij!</p>' +
     '<p><b>Zadawaj ciosy</b> lewą i prawą rękawicą. Najmocniej bijesz zaraz po udanym uniku (<b>KONTRA!</b>). Uważaj na pasek siły.</p>' +
     '<p class="keys">Na ekranie: dotknij lewej/prawej połowy = cios, przesuń w bok = unik, przytrzymaj w dół = blok. Klawiatura: ← → unik, Z/X cios, spacja blok.</p>' +
