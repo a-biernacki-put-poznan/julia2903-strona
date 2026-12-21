@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Chodziarz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(circle at 50% 0,#3b2370,#140b2a 70%);color:#fff;font:800 16px/1.4 Nunito,system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center}
+.wrap{width:100%;max-width:460px;padding:12px 16px 30px;display:flex;flex-direction:column;align-items:center}
+.top{align-self:stretch;min-height:32px}
+.top a{color:#cdb8ff;text-decoration:none;font-size:14px}
+h1{font:600 34px Fredoka,system-ui,sans-serif;margin:6px 0 2px;letter-spacing:.5px}
+.sub{color:#bba8e8;margin:0 0 14px;text-align:center}
+#clock{width:min(78vw,300px);height:min(78vw,300px);filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+.card{width:100%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14);border-radius:20px;padding:16px;margin-top:16px}
+label{display:block;font-size:14px;color:#cdb8ff;margin:0 0 6px}
+input{width:100%;font:900 24px Nunito,system-ui,sans-serif;text-align:center;letter-spacing:1px;color:#fff;background:rgba(0,0,0,.3);border:3px solid rgba(255,255,255,.2);border-radius:14px;padding:10px;margin-bottom:6px;transition:border-color .2s,background .2s}
+input:focus{outline:none;border-color:#a78bfa}
+input.ok{border-color:#22c55e;background:rgba(34,197,94,.15)}
+input.bad{border-color:#ef4444;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.hint{font-size:13px;color:#9d8cc8;min-height:20px;margin:0 0 10px;text-align:center}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font:900 18px Nunito,system-ui,sans-serif;cursor:pointer;background:linear-gradient(#a78bfa,#7c3aed);color:#fff;box-shadow:0 5px 0 #4c1d95;margin-top:6px}
+.btn.g{background:rgba(255,255,255,.12);box-shadow:none;font-size:15px;padding:10px}
+#fw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:12}
+#win{position:fixed;inset:0;background:rgba(10,5,25,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:11;pointer-events:none;opacity:0;transition:opacity .4s}
+#win.on{opacity:1;pointer-events:auto}
+#win b{font:600 clamp(46px,14vw,92px)/1 Fredoka,system-ui,sans-serif;text-align:center;background:linear-gradient(90deg,#22c55e,#a3e635,#22c55e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 30px rgba(34,197,94,.45);animation:pulse 1s ease-in-out infinite alternate;padding:0 10px}
+#win .gem{font-size:70px;margin-bottom:10px;animation:pulse .8s ease-in-out infinite alternate}
+#win .btn{width:auto;padding:12px 22px;margin-top:26px}
+@keyframes pulse{to{transform:scale(1.08)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">‹ Wszystkie gry</a></div>
+  <h1>🕰️ Chodziarz</h1>
+  <p class="sub">Odczytaj godzinę z zegara i wpisz tajne hasło</p>
+  <svg id="clock" viewBox="0 0 200 200" aria-label="Zegar"></svg>
+  <div class="card">
+    <label for="tm">Która godzina?</label>
+    <input id="tm" inputmode="numeric" autocomplete="off" placeholder="--:--" maxlength="5">
+    <p class="hint" id="h1">np. 7:45</p>
+    <label for="pw">Hasło</label>
+    <input id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…">
+    <p class="hint" id="h2"></p>
+    <button class="btn" id="go">Sprawdź</button>
+    <button class="btn g" id="nw">🔄 Inna godzina</button>
+  </div>
+</div>
+<canvas id="fw"></canvas>
+<div id="win">
+  <div class="gem">🎆</div>
+  <b>WŁĄCZ SIMSY</b>
+  <button class="btn" id="again">Jeszcze raz</button>
+</div>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+let H = 0, M = 0;
+/* ---------- zegar ---------- */
+function drawClock(){
+  const svg = $('clock'); let s = '<circle cx="100" cy="100" r="96" fill="#fdfbff" stroke="#7c3aed" stroke-width="6"/><circle cx="100" cy="100" r="88" fill="none" stroke="#ede4ff" stroke-width="2"/>';
+  for (let i = 0; i < 60; i++){ const a = i/60*Math.PI*2, big = i % 5 === 0, r1 = big ? 74 : 80, r2 = 86; s += '<line x1="' + (100 + Math.sin(a)*r1) + '" y1="' + (100 - Math.cos(a)*r1) + '" x2="' + (100 + Math.sin(a)*r2) + '" y2="' + (100 - Math.cos(a)*r2) + '" stroke="#2a1a4a" stroke-width="' + (big ? 3.5 : 1.2) + '" stroke-linecap="round"/>'; }
+  for (let n = 1; n <= 12; n++){ const a = n/12*Math.PI*2; s += '<text x="' + (100 + Math.sin(a)*61) + '" y="' + (100 - Math.cos(a)*61 + 6) + '" text-anchor="middle" font-family="Fredoka,Arial" font-weight="600" font-size="17" fill="#2a1a4a">' + n + '</text>'; }
+  const ha = ((H % 12) + M/60)/12*360, ma = M/60*360;
+  s += '<g id="hh" style="transform-origin:100px 100px;transform:rotate(' + ha + 'deg);transition:transform .8s cubic-bezier(.3,1.4,.5,1)"><line x1="100" y1="108" x2="100" y2="52" stroke="#2a1a4a" stroke-width="7" stroke-linecap="round"/></g>';
+  s += '<g style="transform-origin:100px 100px;transform:rotate(' + ma + 'deg);transition:transform .8s cubic-bezier(.3,1.4,.5,1)"><line x1="100" y1="112" x2="100" y2="26" stroke="#7c3aed" stroke-width="4.5" stroke-linecap="round"/></g>';
+  s += '<circle cx="100" cy="100" r="6" fill="#7c3aed"/><circle cx="100" cy="100" r="2.5" fill="#fff"/>';
+  svg.innerHTML = s;
+}
+function newTime(){ H = Math.floor(Math.random()*12) + 1; M = Math.floor(Math.random()*12)*5; drawClock(); ['tm','pw'].forEach(k => { $(k).value = ''; $(k).className = ''; }); $('h1').textContent = 'np. 7:45'; $('h2').textContent = ''; }
+/* ---------- sprawdzanie ---------- */
+$('tm').addEventListener('input', e => { let v = e.target.value.replace(/[^\d:.]/g, '').replace('.', ':'); if (/^\d{3,4}$/.test(v)) v = v.slice(0, v.length - 2) + ':' + v.slice(-2); e.target.value = v.slice(0, 5); e.target.className = ''; });
+$('pw').addEventListener('input', e => { e.target.className = ''; });
+function okTime(v){ const m = v.trim().match(/^(\d{1,2})[:.](\d{2})$/); if (!m) return false; const h = +m[1], mm = +m[2]; return mm === M && (h % 12 === H % 12) && h <= 24; }
+const okWord = v => v.trim().toLowerCase().normalize('NFC') === 'gotówka';
+function check(){
+  const a = okTime($('tm').value), b = okWord($('pw').value);
+  $('tm').className = a ? 'ok' : 'bad'; $('pw').className = b ? 'ok' : 'bad';
+  $('h1').textContent = a ? '✓ Zgadza się!' : ($('tm').value ? 'Popatrz jeszcze raz na wskazówki' : 'Wpisz godzinę, np. 7:45');
+  $('h2').textContent = b ? '✓ Dobre hasło' : ($('pw').value ? 'To nie to hasło' : 'Wpisz hasło');
+  if (a && b) setTimeout(celebrate, 250);
+  else { setTimeout(() => { ['tm','pw'].forEach(k => { if ($(k).className === 'bad') $(k).className = ''; }); }, 400); }
+}
+$('go').onclick = check;
+['tm','pw'].forEach(k => $(k).addEventListener('keydown', e => { if (e.key === 'Enter') check(); }));
+$('nw').onclick = newTime;
+/* ---------- fajerwerki ---------- */
+const cv = $('fw'), cx = cv.getContext('2d'); let parts = [], rockets = [], running = false, until = 0;
+function size(){ const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth*d; cv.height = innerHeight*d; cx.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener('resize', size); size();
+const COLS = ['#22c55e','#a3e635','#facc15','#f472b6','#60a5fa','#c084fc','#fb923c','#ffffff'];
+function launch(){ const W = innerWidth, Hh = innerHeight; rockets.push({x:W*(.15 + Math.random()*.7), y:Hh + 10, vx:(Math.random() - .5)*60, vy:-(Hh*.9 + Math.random()*Hh*.4), ty:Hh*(.12 + Math.random()*.35), c:COLS[Math.floor(Math.random()*COLS.length)]}); }
+function burst(r){ const n = 70 + Math.floor(Math.random()*40), c2 = COLS[Math.floor(Math.random()*COLS.length)];
+  for (let i = 0; i < n; i++){ const a = Math.random()*Math.PI*2, sp = 80 + Math.random()*260; parts.push({x:r.x, y:r.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:1.2 + Math.random()*.9, t:0, c:Math.random() < .7 ? r.c : c2, s:1.5 + Math.random()*2}); }
+  boom(); }
+let last = 0, nextL = 0;
+function frame(now){
+  const dt = Math.min(.05, (now - last)/1000 || .016); last = now;
+  cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = 'rgba(0,0,0,.22)'; cx.fillRect(0, 0, innerWidth, innerHeight); cx.globalCompositeOperation = 'lighter';
+  if (now < until && now > nextL){ launch(); if (Math.random() < .4) launch(); nextL = now + 260 + Math.random()*380; }
+  rockets.forEach(r => { r.x += r.vx*dt; r.y += r.vy*dt; r.vy += 500*dt; cx.fillStyle = r.c; cx.beginPath(); cx.arc(r.x, r.y, 2.6, 0, Math.PI*2); cx.fill(); if (r.y <= r.ty || r.vy > -60){ r.dead = true; burst(r); } });
+  rockets = rockets.filter(r => !r.dead);
+  parts.forEach(p => { p.t += dt; p.vx *= Math.pow(.25, dt); p.vy = p.vy*Math.pow(.25, dt) + 140*dt; p.x += p.vx*dt; p.y += p.vy*dt; const k = Math.max(0, 1 - p.t/p.life); cx.globalAlpha = k; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.s*(.5 + k*.6), 0, Math.PI*2); cx.fill(); });
+  cx.globalAlpha = 1; parts = parts.filter(p => p.t < p.life);
+  if (now < until || rockets.length || parts.length) requestAnimationFrame(frame); else { running = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
+}
+function startFw(ms){ until = performance.now() + ms; if (!running){ running = true; last = performance.now(); nextL = 0; requestAnimationFrame(frame); } }
+/* ---------- dźwięk ---------- */
+let ac = null;
+function boom(){ try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); const d = .6, b = ac.createBuffer(1, ac.sampleRate*d, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random()*2 - 1)*Math.pow(1 - i/a.length, 3); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 600 + Math.random()*900; g.gain.value = .22; s.buffer = b; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(); } catch(e){} }
+function celebrate(){ $('win').classList.add('on'); startFw(9000); }
+$('again').onclick = () => { $('win').classList.remove('on'); newTime(); };
+newTime();
+window.__ch = { get H(){ return H; }, get M(){ return M; }, celebrate };
+})();
+</script>
+</body>
+</html>
