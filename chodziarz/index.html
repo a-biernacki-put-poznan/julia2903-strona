@@ -56,13 +56,13 @@ input.bad{border-color:#ef4444;animation:shake .35s}
 <div class="wrap">
   <div class="top"><a href="../">‹ Wszystkie gry</a></div>
   <h1>🕰️ Chodziarz</h1>
-  <p class="sub">Odczytaj godzinę z zegara i wpisz tajne hasło</p>
+  <p class="sub">Odczytaj godzinę z zegara i odpowiedz na zagadkę</p>
   <svg id="clock" viewBox="0 0 200 200" aria-label="Zegar"></svg>
   <div class="card">
     <label for="tm">Która godzina?</label>
     <input id="tm" inputmode="numeric" autocomplete="off" placeholder="--:--" maxlength="5">
     <p class="hint" id="h1">np. 7:45</p>
-    <label for="pw">Hasło</label>
+    <label for="pw">Z czym się rymuje podwyżka?</label>
     <input id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…">
     <p class="hint" id="h2"></p>
     <button class="btn" id="go">Sprawdź</button>
@@ -104,7 +104,7 @@ function check(){
   const a = okTime($('tm').value), b = okWord($('pw').value);
   $('tm').className = a ? 'ok' : 'bad'; $('pw').className = b ? 'ok' : 'bad';
   $('h1').textContent = a ? '✓ Zgadza się!' : ($('tm').value ? 'Popatrz jeszcze raz na wskazówki' : 'Wpisz godzinę, np. 7:45');
-  $('h2').textContent = b ? '✓ Dobre hasło' : ($('pw').value ? 'To nie to hasło' : 'Wpisz hasło');
+  $('h2').textContent = b ? '✓ Zgadza się!' : ($('pw').value ? 'Nie to słowo – pomyśl jeszcze' : 'Wpisz odpowiedź');
   if (a && b) setTimeout(celebrate, 250);
   else { setTimeout(() => { ['tm','pw'].forEach(k => { if ($(k).className === 'bad') $(k).className = ''; }); }, 400); }
 }
