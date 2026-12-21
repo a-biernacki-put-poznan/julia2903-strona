@@ -78,7 +78,6 @@ input.bad{border-color:#ef4444;animation:shake .35s}
     <input id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…">
     <p class="hint" id="h2"></p>
     <button class="btn" id="go">Sprawdź</button>
-    <button class="btn g" id="nw">🔄 Inna godzina</button>
   </div>
 </div>
 <canvas id="fw"></canvas>
@@ -128,7 +127,6 @@ function check(){
 }
 $('go').onclick = check;
 ['tm','pw'].forEach(k => $(k).addEventListener('keydown', e => { if (e.key === 'Enter') check(); }));
-$('nw').onclick = newTime;
 /* ---------- fajerwerki ---------- */
 const cv = $('fw'), cx = cv.getContext('2d'); let parts = [], rockets = [], running = false, until = 0;
 function size(){ const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth*d; cv.height = innerHeight*d; cx.setTransform(d, 0, 0, d, 0, 0); }
