@@ -80,7 +80,6 @@ button.ok{background:var(--done);color:#fff;box-shadow:0 3px 0 #1d6e47}
     <div class="tools">
       <button id="ideasB">💡 Podpowiedzi celów</button>
       <button id="fillB">🎲 Uzupełnij losowo</button>
-      <button id="shuffle">🔀 Wymieszaj</button>
       <button id="clearT">🧹 Wyczyść</button>
     </div>
     <label class="chk"><input type="checkbox" id="free"> Darmowe pole w środku</label>
@@ -163,8 +162,6 @@ $('ideasB').onclick = () => { const y = Y(), used = new Set(y.cells);
   $('okI').onclick = close; };
 $('fillB').onclick = () => { const y = Y(), s = emptySlots(y); if (!s.length) return toast('Wszystkie pola są już wpisane');
   const pool = IDEAS.filter(t => !y.cells.includes(t)).sort(() => Math.random() - .5); s.forEach((i, k) => { if (pool[k]){ y.cells[i] = pool[k]; y.done[i] = null; } }); render(); toast('Uzupełniono ' + Math.min(s.length, pool.length) + ' pól – możesz je zmienić'); };
-$('shuffle').onclick = () => { const y = Y(), ce = centre(y), idx = y.cells.map((_, i) => i).filter(i => i !== ce), vals = idx.map(i => [y.cells[i], y.done[i]]);
-  for (let i = vals.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; } idx.forEach((i, k) => { [y.cells[i], y.done[i]] = vals[k]; }); render(); toast('Pola wymieszane'); };
 $('clearT').onclick = () => { const y = Y(); if (!y.cells.some(Boolean)) return;
   modal('<h2>Wyczyścić planszę ' + S.cur + '?</h2><p>Wszystkie cele i odhaczenia z tego roku znikną.</p><div class="btns"><button class="pri" id="yesC">Tak, wyczyść</button><button id="noC">Anuluj</button></div>');
   $('yesC').onclick = () => { S.years[S.cur] = Object.assign(blank(), {free:y.free}); close(); render(); }; $('noC').onclick = close; };
