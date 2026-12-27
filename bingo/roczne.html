@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo roczne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f0fb;--ink:#221d3a;--card:#fdfcff;--line:#ddd8f2;--mut:#7a7396;--acc:#6c4ee0;--acc2:#f7b733;--cell:#fff;--done:#2fa36b;--win:#dff5e9}
+@media (prefers-color-scheme:dark){:root{--bg:#16141f;--ink:#efeaff;--card:#211d2e;--line:#3a3350;--mut:#aaa2c8;--cell:#2a2540;--win:#1f4434}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:620px;margin:0 auto;padding:12px 12px 40px}
+.back{display:inline-block;margin-bottom:6px;color:var(--mut);font-weight:800;text-decoration:none;font-size:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);border-radius:14px;padding:4px;margin:0 0 12px}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:11px;text-decoration:none;color:var(--ink);font-weight:800}
+.tabs a.on{background:var(--card);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+h1{font:700 32px/1 Fredoka,system-ui,sans-serif;margin:4px 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1 span{color:var(--acc)}
+.yr{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:2px}
+.yr button{min-height:36px;padding:4px 10px;background:transparent;font-size:18px}
+.yr b{font:700 26px Fredoka,system-ui,sans-serif;color:var(--acc);min-width:70px;text-align:center}
+button{font:800 14px Nunito,system-ui,sans-serif;border:0;border-radius:12px;padding:10px 14px;background:var(--line);color:var(--ink);cursor:pointer;min-height:44px}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--acc);color:#fff;box-shadow:0 3px 0 #4a30b0}
+button.ok{background:var(--done);color:#fff;box-shadow:0 3px 0 #1d6e47}
+.modes{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:10px}
+.modes button{background:transparent;min-height:42px;font-size:15px}
+.modes button.on{background:var(--card);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{flex:1 1 auto;font-size:13px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer;margin-top:10px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.prog{margin:0 0 10px}
+.prog .t{display:flex;justify-content:space-between;font-weight:800;margin-bottom:6px}
+.prog .t b{font:700 20px Fredoka,system-ui,sans-serif}
+.bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#9b7bff,#2fa36b);border-radius:9px;transition:width .4s}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:linear-gradient(135deg,#6c4ee0,#9b5de5);padding:8px;border-radius:18px;box-shadow:0 6px 0 #4a30b0;user-select:none}
+.c{position:relative;aspect-ratio:1;background:var(--cell);border:0;border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;color:var(--ink);font-weight:800;font-size:13.5px;line-height:1.12;overflow:hidden;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08);transition:transform .1s}
+.c:active{transform:scale(.95)}
+.c span{position:relative;z-index:1;width:100%;overflow-wrap:normal}
+.c.empty span{color:var(--mut);opacity:.6;font-size:20px}
+.c.free{background:var(--acc2);color:#3a2a10}
+.c.d{background:#e9f8f0;padding:13px 4px 14px}
+@media (prefers-color-scheme:dark){.c.d{background:#1d3a2c}}
+.c.d::after{content:"✓";position:absolute;right:4px;top:0;z-index:2;font:700 15px Fredoka,system-ui,sans-serif;color:var(--done);animation:stamp .3s ease-out}
+.c.d span{opacity:.8}
+.c .dt{position:absolute;left:0;right:0;bottom:3px;font-size:9.5px;color:var(--done);font-weight:800;z-index:1}
+.c.w{box-shadow:inset 0 0 0 3px var(--done)}
+@keyframes stamp{from{transform:scale(2);opacity:0}to{transform:scale(1);opacity:1}}
+.note{font-size:13px;color:var(--mut);margin:12px 2px 0;line-height:1.45}
+.modal{position:fixed;inset:0;background:rgba(15,10,30,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal.show{display:flex}
+.modal>div{background:var(--card);border-radius:18px;padding:16px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
+.modal h2{font:700 22px Fredoka,system-ui,sans-serif;margin:0 0 8px}
+.modal textarea{width:100%;min-height:80px;resize:vertical;font:700 16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:9px 10px}
+.modal .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modal .btns button{flex:1 1 auto}
+.ideas{display:flex;flex-wrap:wrap;gap:6px;max-height:50vh;overflow:auto}
+.ideas button{min-height:34px;padding:6px 10px;font-size:13px;background:var(--bg);border:2px solid var(--line)}
+.ideas button.used{opacity:.35}
+.banner{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.3);font:700 56px/1 Fredoka,system-ui,sans-serif;color:var(--acc);text-shadow:0 4px 0 #fff,0 8px 20px rgba(0,0,0,.25);pointer-events:none;opacity:0;z-index:20;white-space:nowrap}
+.banner.show{animation:bang 1.6s ease-out}
+@keyframes bang{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}35%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:19;width:100%;height:100%}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">‹ Wszystkie gry</a>
+  <nav class="tabs"><a href="./">🎉 Bingo</a><a href="roczne.html" class="on">📅 Bingo roczne</a></nav>
+  <h1>Bingo <span>roczne</span> <span class="yr"><button id="yPrev" aria-label="Poprzedni rok">‹</button><b id="year"></b><button id="yNext" aria-label="Następny rok">›</button></span></h1>
+  <div class="modes"><button id="mEdit">✏️ Wpisz cele</button><button id="mPlay">✅ Odhaczaj</button></div>
+  <div class="panel" id="editPanel">
+    <div class="tools">
+      <button id="ideasB">💡 Podpowiedzi celów</button>
+      <button id="fillB">🎲 Uzupełnij losowo</button>
+      <button id="shuffle">🔀 Wymieszaj</button>
+      <button id="clearT">🧹 Wyczyść</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="free"> Darmowe pole w środku</label>
+    <p class="note" style="margin-top:8px">Wpisz 25 rzeczy, które chcesz zrobić w tym roku. Stuknij pole, żeby wpisać cel.</p>
+  </div>
+  <div class="prog" id="prog"><div class="t"><span id="cnt"></span><b id="lines"></b></div><div class="bar"><i id="barI"></i></div></div>
+  <div class="board" id="board"></div>
+  <p class="note" id="foot"></p>
+</div>
+<div class="banner" id="banner">BINGO!</div>
+<canvas id="fx"></canvas>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div id="mbody"></div></div>
+<script>
+{
+const KEY = 'bingo-roczne-v1', N = 5, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IDEAS = ['Przeczytać 10 książek','Ugotować nową potrawę','Pójść na koncert','Wyjechać nad morze','Wejść na wysoką górę','Zrobić album ze zdjęciami','Nauczyć się 100 nowych słówek','Pojechać w miejsce, gdzie nigdy nie byłam','Zrobić komuś niespodziankę','Obejrzeć wschód słońca','Spać pod namiotem','Nauczyć się żonglować','Zrobić porządek w szafie','Oddać niepotrzebne rzeczy','Zasadzić roślinę','Pójść do teatru','Upiec ciasto','Nauczyć się nowej gry','30 dni bez słodyczy','Napisać list do siebie za rok','Pojeździć na rolkach','Zrobić piknik','Pomóc w schronisku','10 000 kroków w jeden dzień','Pójść na basen','Zrobić coś pierwszy raz','Nauczyć się piosenki na pamięć','Odwiedzić dziadków','Zrobić maraton filmowy','Ulepić bałwana','Pójść do muzeum','Sfotografować zachód słońca','Spróbować kuchni z innego kraju','Prowadzić dziennik przez miesiąc','Przejechać 20 km rowerem','Pójść na łyżwy','Spacer bez telefonu','Wieczór planszówek z rodziną','Ugotować obiad dla rodziny','Nauczyć się nowego tańca','Zrobić ręcznie kartkę urodzinową','Obejrzeć spadające gwiazdy','Pójść do zoo','Nauczyć się zwrotów w nowym języku','Ułożyć puzzle 1000 elementów','Zorganizować nocowanie','Zrobić własną biżuterię','Nauczyć się robić na drutach','Kąpiel w jeziorze','Zwiedzić zamek','Zrobić sesję zdjęciową','Nauczyć się grać na instrumencie','Wysłać pocztówkę z wakacji','Pobiec 5 km','Zrobić domową pizzę','Przeczytać książkę po angielsku','Pójść na mecz','Zrobić tydzień bez social mediów','Posprzątać las albo park','Zjeść lody w zimie'];
+const blank = () => ({cells:Array(N*N).fill(''), done:Array(N*N).fill(null), free:true});
+let S = null; try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.years) S = d; } catch(e){}
+const now = new Date(), defYear = now.getMonth() === 11 && now.getDate() >= 15 ? now.getFullYear() + 1 : now.getFullYear();
+if (!S) S = {years:{}, cur:defYear, mode:'edit'};
+const Y = () => { if (!S.years[S.cur]) S.years[S.cur] = blank(); const y = S.years[S.cur]; if (!Array.isArray(y.done) || y.done.length !== N*N) y.done = Array(N*N).fill(null); return y; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+let tt; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); };
+const modal = h => { $('mbody').innerHTML = h; $('modal').classList.add('show'); }, close = () => $('modal').classList.remove('show');
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') close(); });
+const CE = 12, centre = y => y.free ? CE : -1;
+const isOn = (y, i) => !!y.done[i] || i === centre(y);
+function lines(y){ const L = []; for (let r = 0; r < N; r++) L.push([...Array(N)].map((_, c) => r*N + c)); for (let c = 0; c < N; c++) L.push([...Array(N)].map((_, r) => r*N + c)); L.push([0,6,12,18,24], [4,8,12,16,20]); return L.filter(l => l.every(i => isOn(y, i))); }
+const fmt = iso => { const d = new Date(iso); return d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
+function fitCells(){ document.querySelectorAll('#board .c:not(.free) span.tx').forEach(sp => { const c = sp.parentElement; if (!sp.textContent.trim()) return; const cs = getComputedStyle(c), H = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const ok = () => sp.scrollWidth <= sp.clientWidth + .5 && sp.offsetHeight <= H + .5; let hi = 14, lo = 7; sp.style.fontSize = hi + 'px'; if (ok()) return;
+  for (let k = 0; k < 12; k++){ const m = (lo + hi)/2; sp.style.fontSize = m + 'px'; if (ok()) lo = m; else hi = m; } sp.style.fontSize = lo + 'px'; if (!ok()) sp.style.overflowWrap = 'anywhere'; }); }
+addEventListener('resize', () => { clearTimeout(fitCells.t); fitCells.t = setTimeout(fitCells, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCells());
+
+function render(){
+  const y = Y(), play = S.mode === 'play', win = new Set(lines(y).flat()), ce = centre(y);
+  $('year').textContent = S.cur;
+  $('mEdit').classList.toggle('on', !play); $('mPlay').classList.toggle('on', play);
+  $('editPanel').style.display = play ? 'none' : 'block'; $('free').checked = y.free;
+  $('board').innerHTML = y.cells.map((t, i) => { const fr = i === ce, d = y.done[i];
+    const cls = ['c', fr ? 'free' : '', !t && !fr ? 'empty' : '', d && !fr ? 'd' : '', play && win.has(i) && !fr ? 'w' : ''].join(' ');
+    const inner = fr ? '<span><b style="font:700 26px Fredoka,system-ui;line-height:1">★</b><br><small style="font-size:12px">' + S.cur + '</small></span>' : !t ? '<span>' + (play ? '' : '+') + '</span>' : '<span class="tx">' + esc(t) + '</span>' + (d ? '<span class="dt">' + fmt(d) + '</span>' : '');
+    return '<button class="' + cls + '" data-i="' + i + '" aria-label="' + esc(fr ? 'darmowe pole' : t || 'puste pole') + (d ? ', zrobione' : '') + '">' + inner + '</button>'; }).join('');
+  const total = N*N - (ce >= 0 ? 1 : 0), dn = y.done.filter((d, i) => d && i !== ce).length, ln = lines(y).length;
+  $('cnt').textContent = 'Zrobione: ' + dn + ' / ' + total;
+  $('lines').textContent = ln === 0 ? '0 linii' : ln === 1 ? '1 linia' : (ln % 10 >= 2 && ln % 10 <= 4 && !(ln % 100 >= 12 && ln % 100 <= 14)) ? ln + ' linie' : ln + ' linii';
+  $('barI').style.width = Math.round(dn/total*100) + '%';
+  const emptyN = y.cells.filter((t, i) => !t && i !== ce).length;
+  $('foot').textContent = play ? (emptyN ? 'Zostało ' + emptyN + ' pustych pól – uzupełnij je w „✏️ Wpisz cele”.' : 'Stuknij cel, gdy go zrealizujesz – zapisze się data. Ułóż linię, żeby mieć BINGO!') : (emptyN ? 'Do wpisania: ' + emptyN + ' ' + (emptyN === 1 ? 'cel' : emptyN < 5 ? 'cele' : 'celów') + '.' : 'Wszystkie cele wpisane ✔ Przejdź do „✅ Odhaczaj”.');
+  fitCells(); save();
+}
+function editCell(i){ const y = Y(), ce = centre(y); if (i === ce) return toast('To darmowe pole – możesz je wyłączyć wyżej.');
+  modal('<h2>Cel ' + (i + 1) + ' z 25</h2><textarea id="cellTxt" maxlength="70" placeholder="np. Przeczytać 10 książek">' + esc(y.cells[i]) + '</textarea><div class="btns"><button id="prevC" ' + (i === 0 ? 'disabled' : '') + '>◀</button><button class="pri" id="nextC">' + (i < 24 ? 'Zapisz i dalej ▶' : 'Zapisz') + '</button><button id="doneC">Gotowe</button></div>');
+  const ta = $('cellTxt'); setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 50);
+  const put = () => { const v = ta.value.replace(/\s+/g, ' ').trim().slice(0, 70); if (v !== y.cells[i]) y.done[i] = null; y.cells[i] = v; };
+  const go = j => { put(); if (j === ce) j += j > i ? 1 : -1; if (j < 0 || j > 24){ close(); render(); return; } render(); editCell(j); };
+  $('prevC').onclick = () => go(i - 1); $('nextC').onclick = () => go(i + 1); $('doneC').onclick = () => { put(); close(); render(); };
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); go(i + 1); } });
+}
+function toggle(i){ const y = Y(); if (i === centre(y)) return; if (!y.cells[i]) return toast('To pole jest puste – wpisz cel w „✏️ Wpisz cele”.');
+  if (y.done[i]){ modal('<h2>Cofnąć?</h2><p>„' + esc(y.cells[i]) + '” – zrobione ' + fmt(y.done[i]) + '.</p><div class="btns"><button class="pri" id="undo">Cofnij odhaczenie</button><button id="no">Zostaw</button></div>');
+    $('undo').onclick = () => { y.done[i] = null; close(); render(); }; $('no').onclick = close; return; }
+  const before = lines(y).length; y.done[i] = new Date().toISOString(); render();
+  const after = lines(y).length, full = y.done.every((d, k) => d || k === centre(y));
+  if (full) celebrate('CAŁY ROK! 🏆'); else if (after > before) celebrate('BINGO!'); else toast('Brawo! ✓ ' + y.cells[i]);
+}
+$('board').addEventListener('click', e => { const c = e.target.closest('.c'); if (!c) return; const i = +c.dataset.i; if (S.mode === 'edit') editCell(i); else toggle(i); });
+$('mEdit').onclick = () => { S.mode = 'edit'; render(); };
+$('mPlay').onclick = () => { S.mode = 'play'; render(); };
+$('yPrev').onclick = () => { S.cur--; render(); };
+$('yNext').onclick = () => { S.cur++; render(); };
+$('free').onchange = e => { const y = Y(); y.free = e.target.checked; if (y.free && y.cells[CE]){ const j = y.cells.findIndex((t, k) => !t && k !== CE); if (j >= 0){ y.cells[j] = y.cells[CE]; y.done[j] = y.done[CE]; } } if (y.free){ y.cells[CE] = ''; y.done[CE] = null; } render(); };
+function emptySlots(y){ const ce = centre(y); return y.cells.map((t, i) => i).filter(i => !y.cells[i] && i !== ce); }
+$('ideasB').onclick = () => { const y = Y(), used = new Set(y.cells);
+  modal('<h2>💡 Podpowiedzi</h2><p style="margin:0 0 8px;font-size:14px">Stuknij pomysł, żeby wstawić go w pierwsze wolne pole.</p><div class="ideas" id="ideasL">' + IDEAS.map(t => '<button class="' + (used.has(t) ? 'used' : '') + '">' + esc(t) + '</button>').join('') + '</div><div class="btns"><button class="pri" id="okI">Gotowe</button></div>');
+  $('ideasL').onclick = e => { const b = e.target.closest('button'); if (!b || b.classList.contains('used')) return; const s = emptySlots(y); if (!s.length) return toast('Plansza jest pełna'); y.cells[s[0]] = b.textContent; y.done[s[0]] = null; b.classList.add('used'); render(); toast('Dodano: ' + b.textContent); };
+  $('okI').onclick = close; };
+$('fillB').onclick = () => { const y = Y(), s = emptySlots(y); if (!s.length) return toast('Wszystkie pola są już wpisane');
+  const pool = IDEAS.filter(t => !y.cells.includes(t)).sort(() => Math.random() - .5); s.forEach((i, k) => { if (pool[k]){ y.cells[i] = pool[k]; y.done[i] = null; } }); render(); toast('Uzupełniono ' + Math.min(s.length, pool.length) + ' pól – możesz je zmienić'); };
+$('shuffle').onclick = () => { const y = Y(), ce = centre(y), idx = y.cells.map((_, i) => i).filter(i => i !== ce), vals = idx.map(i => [y.cells[i], y.done[i]]);
+  for (let i = vals.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; } idx.forEach((i, k) => { [y.cells[i], y.done[i]] = vals[k]; }); render(); toast('Pola wymieszane'); };
+$('clearT').onclick = () => { const y = Y(); if (!y.cells.some(Boolean)) return;
+  modal('<h2>Wyczyścić planszę ' + S.cur + '?</h2><p>Wszystkie cele i odhaczenia z tego roku znikną.</p><div class="btns"><button class="pri" id="yesC">Tak, wyczyść</button><button id="noC">Anuluj</button></div>');
+  $('yesC').onclick = () => { S.years[S.cur] = Object.assign(blank(), {free:y.free}); close(); render(); }; $('noC').onclick = close; };
+function celebrate(t){ const e = $('banner'); e.textContent = t; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); confetti(); try { navigator.vibrate && navigator.vibrate([60,40,120]); } catch(_){} }
+function confetti(){ const cv = $('fx'), c = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight, cols = ['#6c4ee0','#f7b733','#2fa36b','#4a90e2','#e8505b'];
+  const ps = Array.from({length:150}, () => ({x:W/2, y:H*.4, vx:(Math.random() - .5)*15, vy:-Math.random()*13 - 4, r:Math.random()*6 + 4, c:cols[Math.floor(Math.random()*5)], a:Math.random()*6, va:(Math.random() - .5)*.4}));
+  let f = 0; (function step(){ c.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.a += p.va; c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.c; c.fillRect(-p.r/2, -p.r/4, p.r, p.r/2); c.restore(); }); if (++f < 140) requestAnimationFrame(step); else c.clearRect(0, 0, W, H); })(); }
+window.KONTO_GRA = { id:'bingo-roczne',
+  get: () => S,
+  set: d => { if (!d || !d.years) return; S = JSON.parse(JSON.stringify(d)); close(); render(); },
+  isEmpty: d => !d || !d.years || !Object.values(d.years).some(y => y.cells.some(Boolean)),
+  summary: d => Object.keys(d.years || {}).filter(k => d.years[k].cells.some(Boolean)).map(k => k + ': ' + d.years[k].done.filter(Boolean).length + ' zrobionych').join(', ') };
+render();
+}
+</script>
+<script type="module" src="../konto.js"></script>
+</body>
+</html>

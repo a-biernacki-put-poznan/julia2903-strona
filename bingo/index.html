@@ -64,12 +64,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .modal .btns button{flex:1 1 auto}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);border-radius:14px;padding:4px;margin:0 0 12px}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:11px;text-decoration:none;color:var(--ink);font-weight:800}
+.tabs a.on{background:var(--card);box-shadow:0 2px 0 rgba(0,0,0,.08)}
 .back{display:inline-block;margin-bottom:6px;color:var(--mut);font-weight:800;text-decoration:none;font-size:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">‹ Wszystkie gry</a>
+  <nav class="tabs"><a href="./" class="on">🎉 Bingo</a><a href="roczne.html">📅 Bingo roczne</a></nav>
   <h1>BIN<span>GO</span></h1>
   <div class="row">
     <select id="boards" aria-label="Wybierz planszę"></select>
